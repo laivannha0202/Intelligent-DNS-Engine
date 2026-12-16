@@ -4,7 +4,7 @@ This guide adopts an existing AdGuard Home installation, for example the Phase 5
 
 Migration is different from a fresh install. A fresh install refuses to overwrite an existing AdGuard Home unless you pass `--migrate` to `install.sh`; the dedicated path is `installer/migrate.sh`.
 
-Status: `migrate.sh` dry run is implemented. `migrate.sh --apply` has **not** been tested on a real host.
+Status: `migrate.sh` dry run is implemented. The integration test (WSL2, Ubuntu 20.04, 22.04 and 24.04) runs `migrate.sh --apply` on a Phase 5-style fixture. The production host is still on the Phase 5 layout; `migrate.sh --apply` has **not** been run there.
 
 ## What `migrate.sh` does
 
@@ -87,7 +87,7 @@ If the result is wrong:
 
 Do not restart AdGuard Home unless you have checked the restored configuration. Use `ide rollback` only to return to the previous Master, not to undo the migration.
 
-Migration has not been tested on a real host. Test on a copy first if you can, using `--ide-home` and `--agh-dir` pointing at it.
+Migration has not been run on a production host. Test on a copy first if you can, using `--ide-home` and `--agh-dir` pointing at it.
 
 ---
 
@@ -97,7 +97,7 @@ Hướng dẫn này tiếp nhận một cài đặt AdGuard Home đang có, ví 
 
 Chuyển đổi khác với cài mới. Cài mới từ chối ghi đè AdGuard Home đang có nếu không truyền `--migrate` cho `install.sh`; đường dành riêng là `installer/migrate.sh`.
 
-Trạng thái: chạy thử (dry run) `migrate.sh` đã triển khai. `migrate.sh --apply` **chưa** được kiểm thử trên máy thật.
+Trạng thái: chạy thử (dry run) `migrate.sh` đã triển khai. Integration test (WSL2, Ubuntu 20.04, 22.04 và 24.04) chạy `migrate.sh --apply` trên một fixture kiểu Phase 5. Máy production vẫn ở bố cục Phase 5; `migrate.sh --apply` **chưa** được chạy ở đó.
 
 ## `migrate.sh` làm gì
 
@@ -180,4 +180,4 @@ Nếu kết quả sai:
 
 Không khởi động lại AdGuard Home trừ khi bạn đã kiểm tra cấu hình được khôi phục. Chỉ dùng `ide rollback` để quay về Master trước đó, không dùng để hoàn tác chuyển đổi.
 
-Chuyển đổi chưa được kiểm thử trên máy thật. Nếu có thể, thử trên một bản sao trước, bằng cách trỏ `--ide-home` và `--agh-dir` tới bản sao đó.
+Chuyển đổi chưa được chạy trên máy production. Nếu có thể, thử trên một bản sao trước, bằng cách trỏ `--ide-home` và `--agh-dir` tới bản sao đó.

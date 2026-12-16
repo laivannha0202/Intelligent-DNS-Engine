@@ -38,7 +38,10 @@ IDE works at DNS level. It answers or refuses names. It cannot:
 ## Platform support
 
 - Ubuntu 20.04 is past standard support. It is allowed for compatibility and is **not recommended** for new Internet-facing deployments.
-- Ubuntu 22.04, Ubuntu 24.04, Debian and ARM64 are **not tested** (see [TESTING_GUIDE.md](TESTING_GUIDE.md)).
+- Ubuntu 20.04, 22.04 and 24.04 (x86_64) have passed the integration test, but only inside WSL2 with systemd. That is not a cloud image or bare-metal result.
+- Ubuntu 22.04 and 24.04 have not been installed on a bare-metal or cloud host.
+- Debian is **not tested**.
+- ARM64 is **emulated only** (qemu-user, no systemd). Real ARM64 hardware is **not tested**.
 
 ## Untested or unverified
 
@@ -46,18 +49,19 @@ These items have no test result in the project records:
 
 | Item | Status |
 |------|--------|
-| Real fresh install end to end (bootstrap and AGH start) | Not tested |
-| Ubuntu 22.04 and 24.04 install | Not tested on a host. CI job written, not run |
+| Fresh install on a real production host (bootstrap and AGH start) | Not tested on a production host. Passed in the integration test under WSL2 |
+| Ubuntu 22.04 and 24.04 on bare metal or cloud images | Not tested. Integration test passed under WSL2 only |
 | Debian | Not tested |
-| ARM64 | Not tested |
-| `upgrade.sh` on a real host | Not tested |
-| `uninstall.sh` on a real host | Not tested |
-| `migrate.sh --apply` on a real host | Not tested |
+| ARM64 hardware | Not tested. Emulated only |
+| `upgrade.sh` on a production host | Not tested on a production host. Integration test (failed-upgrade rollback and healthy upgrade) passed under WSL2 |
+| `uninstall.sh` on a production host | Not tested on a production host. Integration test passed under WSL2 |
+| `migrate.sh --apply` on a production host | Not run. Integration test passed on a Phase-5-style fixture under WSL2 |
 | `cdn-bench.ps1` with PowerShell 7 | Not tested |
-| CI (GitHub Actions) workflows | Written and pinned; **not run yet** |
-| Publish, confirm and rollback steps of the update pipeline with the parameterised scripts | Not run (the production dry run stops before publishing); unchanged Phase 5 code |
+| GitHub Actions workflows | **Never run** (account-level `startup_failure`, not investigated). Optional; not a release condition. Local CI is the gate |
+| Publish, confirm and rollback steps of the update pipeline with the parameterised scripts | Published in the scheduled Phase 5 update at 05:31 UTC; the native refresh was confirmed without restart. The rollback path is covered by the integration test only. Production code is still unchanged Phase 5 |
 | Balanced and performance profiles | Values defined; no separate measurements |
 | DNSSEC validation logic inside dnsproxy | Unverified in research |
+| DoQ transport | Not measured. The benchmark measures it only if `aioquic` is installed |
 | Tranco and Public Suffix List licence terms | Not verified in research files (see THIRD_PARTY_LICENSES.md) |
 
 ## Known conflicts and gaps
@@ -68,7 +72,7 @@ These items have no test result in the project records:
 - **Download pinning.** The URL download in `deduplicate.py` uses `curl` after `safefetch.validate_url`. The pinned fetch (`safefetch.fetch`) is used by discovery. See [SECURITY.md](../SECURITY.md).
 - **Hard-coded memory thresholds.** `update-blocklists.sh` contains fixed `MemAvailable` values (335872 kB and 320000 kB) in addition to the governor thresholds.
 - **Source name.** The `config/sources.json` entry for 646 is named `HaGeZi Pro++:` with a trailing colon. It is reported as-is.
-- **Python version.** Unit tests pass on Python 3.8 (Ubuntu 20.04) and 3.15 (Windows). CI targets 3.8, 3.10 and 3.12. 3.10 and 3.12 are not recorded as run.
+- **Python version.** Unit tests are recorded on Python 3.8 (Ubuntu 20.04) and 3.15 (Windows). The integration runs used Python 3.8.10 (Ubuntu 20.04), 3.10.12 (Ubuntu 22.04) and 3.12.3 (Ubuntu 24.04). A separate unit-test run on 3.10 and 3.12 is not recorded.
 - **Governor errors.** A governor error exits with its own code, not 75, so it shows as a unit failure. This is intended but may look like a fault.
 
 ## Operational limits
@@ -78,6 +82,7 @@ These items have no test result in the project records:
 - The query-log intelligence is read-only and produces candidates only. It does not edit the Master.
 - Without `config/psl.dat`, query-log analysis uses a heuristic for registrable domains.
 - Discovery quality depends on the status of upstream repositories and their licences.
+- WSL2 test results share the host kernel and network namespace. Do not read them as proof of behaviour on a separate machine.
 
 ---
 
@@ -122,17 +127,24 @@ IDE hoạt động ở tầng DNS. Nó trả lời hoặc từ chối tên miề
 ## Hỗ trợ nền tảng
 
 - Ubuntu 20.04 đã hết hỗ trợ chuẩn. Chỉ cho tương thích, **không khuyến nghị** cho triển khai mới hướng Internet.
-- Ubuntu 22.04, 24.04, Debian và ARM64 **chưa được kiểm thử**.
+- Ubuntu 20.04, 22.04 và 24.04 (x86_64) đã qua integration test, nhưng chỉ trong WSL2 có systemd. Đây không phải kết quả trên image cloud hay bare metal.
+- Ubuntu 22.04 và 24.04 chưa được cài trên máy bare metal hay cloud.
+- Debian **chưa kiểm thử**.
+- ARM64 **chỉ giả lập** (qemu-user, không systemd). Phần cứng ARM64 thật **chưa kiểm thử**.
 
 ## Chưa kiểm thử hoặc chưa xác minh
 
-- Cài đặt mới đầu cuối trên máy thật (bootstrap và khởi động AGH): chưa kiểm thử.
-- `upgrade.sh`, `uninstall.sh`, `migrate.sh --apply` trên máy thật: chưa kiểm thử.
+- Cài đặt mới trên máy production (bootstrap và khởi động AGH): chưa kiểm thử trên máy production. Đã đạt integration test dưới WSL2.
+- Ubuntu 22.04 và 24.04 trên bare metal hay image cloud: chưa kiểm thử. Chỉ đạt integration test dưới WSL2.
+- `upgrade.sh` trên máy production: chưa kiểm thử trên máy production. Integration test (rollback khi upgrade lỗi và upgrade thành công) đã đạt dưới WSL2.
+- `uninstall.sh` trên máy production: chưa kiểm thử trên máy production. Integration test đã đạt dưới WSL2.
+- `migrate.sh --apply` trên máy production: chưa chạy. Integration test đã đạt trên fixture kiểu Phase 5 dưới WSL2.
 - `cdn-bench.ps1` với PowerShell 7: chưa kiểm thử.
-- Workflow CI trên GitHub Actions: đã viết và ghim phiên bản, **chưa chạy**.
-- Các bước publish, confirm và rollback của pipeline với script tham số hóa: chưa chạy (dry run dừng trước khi publish); là mã Phase 5 không đổi.
+- Workflow GitHub Actions: **chưa từng chạy** (tài khoản báo `startup_failure`, chưa điều tra). Tùy chọn; không phải điều kiện phát hành. Local CI là cổng kiểm tra.
+- Các bước publish, confirm và rollback của pipeline với script tham số hóa: bản cập nhật Phase 5 theo lịch lúc 05:31 UTC đã publish; làm mới native được xác nhận mà không khởi động lại. Đường rollback chỉ được kiểm tra trong integration test. Mã production vẫn là Phase 5 không đổi.
 - Profile balanced và performance: đã định nghĩa giá trị, chưa đo riêng.
 - Logic xác thực DNSSEC bên trong dnsproxy: chưa xác minh trong nghiên cứu.
+- Transport DoQ: chưa đo. Benchmark chỉ đo khi đã cài `aioquic`.
 - Điều khoản giấy phép của Tranco và Public Suffix List: không có trong các file nghiên cứu.
 
 ## Mâu thuẫn và khoảng trống đã biết
@@ -143,7 +155,7 @@ IDE hoạt động ở tầng DNS. Nó trả lời hoặc từ chối tên miề
 - **Ghim tải xuống**: tải URL trong `deduplicate.py` dùng `curl` sau `validate_url`; khám phá dùng `safefetch.fetch` có ghim IP.
 - **Ngưỡng bộ nhớ cố định** trong `update-blocklists.sh` (335872 kB và 320000 kB), ngoài ngưỡng governor.
 - **Tên nguồn 646** có dấu hai chấm cuối (`HaGeZi Pro++:`), báo cáo nguyên văn.
-- **Phiên bản Python**: test đạt trên 3.8 và 3.15 (Windows). CI nhắm 3.8, 3.10, 3.12; 3.10 và 3.12 chưa được ghi nhận là đã chạy.
+- **Phiên bản Python**: unit test được ghi nhận trên 3.8 và 3.15 (Windows). Integration run dùng Python 3.8.10 (Ubuntu 20.04), 3.10.12 (Ubuntu 22.04) và 3.12.3 (Ubuntu 24.04). Chưa có lần chạy unit test riêng trên 3.10 và 3.12.
 - **Lỗi governor** thoát với mã riêng, không phải 75, nên hiện như lỗi unit.
 
 ## Giới hạn vận hành
@@ -152,3 +164,5 @@ IDE hoạt động ở tầng DNS. Nó trả lời hoặc từ chối tên miề
 - Health restart AGH sau 3 lần lỗi liên tiếp. Master xấu vượt qua cổng nhưng hỏng ở health sẽ được quay lui, không bị chặn trước.
 - qlog-intel chỉ đọc và chỉ đưa ra ứng viên; không sửa Master.
 - Không có `config/psl.dat` thì phân tích query log dùng heuristic.
+- Chất lượng khám phá phụ thuộc vào trạng thái và giấy phép của các repository upstream.
+- Kết quả integration trên WSL2 dùng chung kernel và không gian mạng với máy chủ. Không coi đó là bằng chứng hành vi trên máy khác.

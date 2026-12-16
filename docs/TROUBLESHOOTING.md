@@ -12,6 +12,8 @@ ide drift
 
 `ide status` prints the governor metrics. `ide doctor` checks the installation. `ide drift` reports changes from the recorded state; it never reverts them.
 
+`ide doctor` retries the DNS healthcheck three times before it reports a failure. An integration run on Ubuntu 24.04 once showed four doctor failures that did not reproduce on rerun; the retry was added for that case.
+
 ## Exit code 75 (deferred)
 
 A task that needs the governor or the update lock exits 75 when it is deferred. The systemd units set `SuccessExitStatus=75`, so a deferred run is not a failure.
@@ -159,9 +161,10 @@ For YouTube or Reddit specifically: the optional NextDNS relay (`IDE_NEXTDNS_ID`
 
 - Preflight blocks: RAM below 700 MiB, free disk below 3072 MiB, Python below 3.8, no systemd, or port 53 in use. Fix the reason and rerun.
 - `install.sh` refuses to overwrite an existing AdGuard Home: use `--migrate` or [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md).
-- Re-applying files to an existing install: `--repair`.
+- Re-applying files to an existing install: `--repair`. It keeps `AdGuardHome.yaml` and the Master. After an uninstall, reinstall needs `--repair` too.
 - Installer log: `/var/log/ide-install.log`.
-- `upgrade.sh` and `uninstall.sh` have not been tested on a real host. Take a backup first.
+- `upgrade.sh` and `uninstall.sh`: the integration test (WSL2) covers a failed upgrade that rolls back, a healthy upgrade, keep-data uninstall, repair and purge. Neither has run on a production host. Take a backup first.
+- Developers: `tools/local-ci.sh` (or `tools/local-ci.ps1` on Windows) runs the repository checks; `tools/integration-test.sh` runs the installer integration test on a disposable Linux host. See [TESTING_GUIDE.md](TESTING_GUIDE.md).
 
 ## Known limits (not bugs)
 
@@ -185,6 +188,8 @@ ide drift
 ```
 
 `ide status` in các chỉ số của bộ điều tiết. `ide doctor` kiểm tra cài đặt. `ide drift` báo các thay đổi so với trạng thái đã ghi; nó không bao giờ hoàn lại.
+
+`ide doctor` thử lại kiểm tra DNS ba lần trước khi báo lỗi. Một lần chạy integration trên Ubuntu 24.04 từng báo bốn lỗi doctor không tái hiện khi chạy lại; việc thử lại được thêm để xử lý trường hợp đó.
 
 ## Mã thoát 75 (bị hoãn)
 
@@ -333,9 +338,10 @@ Riêng YouTube hoặc Reddit: chuyển tiếp NextDNS tùy chọn (`IDE_NEXTDNS_
 
 - Preflight chặn: RAM dưới 700 MiB, đĩa trống dưới 3072 MiB, Python dưới 3.8, không có systemd, hoặc cổng 53 đang dùng. Sửa nguyên nhân rồi chạy lại.
 - `install.sh` từ chối ghi đè AdGuard Home đang có: dùng `--migrate` hoặc [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md).
-- Áp dụng lại tệp cho cài đặt có sẵn: `--repair`.
+- Áp dụng lại tệp cho cài đặt có sẵn: `--repair`. Giữ `AdGuardHome.yaml` và Master. Sau khi gỡ cài đặt, cài lại cũng cần `--repair`.
 - Nhật ký cài đặt: `/var/log/ide-install.log`.
-- `upgrade.sh` và `uninstall.sh` chưa được kiểm thử trên máy thật. Sao lưu trước.
+- `upgrade.sh` và `uninstall.sh`: integration test (WSL2) bao phủ nâng cấp lỗi được rollback, nâng cấp thành công, gỡ cài đặt giữ dữ liệu, sửa chữa và purge. Cả hai chưa chạy trên máy production. Sao lưu trước.
+- Nhà phát triển: `tools/local-ci.sh` (hoặc `tools/local-ci.ps1` trên Windows) chạy các kiểm tra của repository; `tools/integration-test.sh` chạy integration test của trình cài đặt trên máy Linux dùng một lần. Xem [TESTING_GUIDE.md](TESTING_GUIDE.md).
 
 ## Giới hạn đã biết (không phải lỗi)
 

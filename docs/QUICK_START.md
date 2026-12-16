@@ -2,7 +2,7 @@
 
 Goal: a DNS resolver on a Linux VPS with AdGuard Home and the Master blocklist, served only to your own networks. Full details: [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md).
 
-Requirements: Linux with systemd, root access, a fixed public IP (example `203.0.113.10`), port 53 free on that address, at least 700 MiB RAM and 3 GiB free disk. Ubuntu 20.04 works but is not recommended for new Internet-facing hosts.
+Requirements: Linux with systemd, root access, a fixed public IP (example `203.0.113.10`), port 53 free on that address, at least 700 MiB RAM and 3 GiB free disk. Ubuntu 20.04 works but is not recommended for new Internet-facing hosts. The installer was integration-tested under WSL2 on Ubuntu 20.04, 22.04 and 24.04 (x86_64). Debian is not tested.
 
 ## 1. Get a verified release
 
@@ -15,6 +15,8 @@ sha256sum -c SHA256SUMS
 ```
 
 Do not pipe a remote script into a shell. The `sha256sum -c` line must print `OK`.
+
+Releases are built locally with `tools/build-release.sh` into `dist/`. If a release is published, its archive and `SHA256SUMS` are uploaded to the release page by hand. To check a local build, run `tools/verify-release.sh dist`.
 
 ## 2. Unpack and preflight
 
@@ -61,7 +63,7 @@ Set the DNS server on one device to `203.0.113.10` and confirm blocking. See the
 
 Mục tiêu: một bộ phân giải DNS trên VPS Linux với AdGuard Home và danh sách Master, chỉ phục vụ mạng của bạn. Chi tiết đầy đủ: [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md).
 
-Yêu cầu: Linux có systemd, quyền root, địa chỉ IP công cộng cố định (ví dụ `203.0.113.10`), cổng 53 trống trên địa chỉ đó, tối thiểu 700 MiB RAM và 3 GiB đĩa trống. Ubuntu 20.04 chạy được nhưng không khuyến nghị cho máy mới hướng Internet.
+Yêu cầu: Linux có systemd, quyền root, địa chỉ IP công cộng cố định (ví dụ `203.0.113.10`), cổng 53 trống trên địa chỉ đó, tối thiểu 700 MiB RAM và 3 GiB đĩa trống. Ubuntu 20.04 chạy được nhưng không khuyến nghị cho máy mới hướng Internet. Trình cài đặt đã chạy integration test trong WSL2 trên Ubuntu 20.04, 22.04 và 24.04 (x86_64). Debian chưa được kiểm thử.
 
 ## 1. Lấy bản phát hành đã xác minh
 
@@ -74,6 +76,8 @@ sha256sum -c SHA256SUMS
 ```
 
 Không đưa script từ xa vào shell. Dòng `sha256sum -c` phải in `OK`.
+
+Bản phát hành được dựng cục bộ bằng `tools/build-release.sh` vào `dist/`. Nếu có phát hành công khai, tệp nén và `SHA256SUMS` được tải lên trang phát hành thủ công. Để kiểm tra bản dựng cục bộ, chạy `tools/verify-release.sh dist`.
 
 ## 2. Giải nén và kiểm tra trước
 

@@ -140,6 +140,27 @@ sha256sum config/sources.json > config/p2/source-manifest.sha
 
 The manifest `config/p2/source-manifest.sha` must match `sources.json` for the updater to run (`sha256sum --quiet -c`). Rewrite it after the edit, as shown above. `drift.py --accept` does not update the manifest; it only records the current drift baseline.
 
+## Evaluating candidate sources
+
+`tools/evaluate_sources.py` assesses candidate blocklists before anyone adds them. It runs on a development machine, never on the DNS host. For each candidate URL it fetches the list through `safefetch`, then compares the parsed domains with a local Master file. It reports:
+
+- domains parsed and skipped;
+- domains already covered by the Master (exact or parent rule);
+- NEW domains, the marginal contribution;
+- growth of the rule count, the RAM budget;
+- collisions with protected corpora: the valid corpus, operator exclusions, and top-ranked sites (`--top-rank`, default 5000);
+- with `--qcounts`, how many real household queries the new domains would have blocked. The file holds domain counts only, no client data.
+
+The decision rule the script follows: add a source only with marginal value, zero protected collisions, an acceptable licence and an acceptable rule growth.
+
+Usage:
+
+```bash
+python3 tools/evaluate_sources.py --master master.txt --config-dir config [--top config/top20k.txt] [--qcounts counts.json] NAME=URL [NAME=URL ...]
+```
+
+The result of the last evaluation round: none of the 11 candidate lists were added. See [docs/reports/FINAL_ADBLOCK_REPORT.md](reports/FINAL_ADBLOCK_REPORT.md).
+
 ## Licence rule
 
 `discover-sources.py` only promotes a candidate to `qualified` with an open licence (`OPEN_LIC`) or when the source is curated. A candidate with an unknown or closed licence stays in `watch`. The licence of each **configured** source is listed in [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md); where the licence was not verified, it says so.
@@ -194,6 +215,27 @@ Các trạng thái registry: `discovered`, `rejected`, `watch`, `qualified`, `pr
 - Rà soát chất lượng: `sudo ide quality` (chỉ báo cáo). Timer `ide-quality` chạy `--apply` tự động hằng tháng; chạy `--apply` thủ công chỉ sau khi đọc báo cáo.
 - Cách ly, rà soát, khôi phục, gỡ bản ghi bằng `ide source` (cần root, trừ `list`): `quarantine ID --reason TEXT` đưa nguồn ra khỏi production và ghi `config/quarantine/<id>.json`; `review ID [--accept-license NAME]` tải nguồn một lần và chạy các cổng (kích thước, cú pháp, phạm vi, ngân sách, giấy phép); `restore ID [--force]` đưa nguồn trở lại, cần review đạt trong 7 ngày trừ khi có `--force`; `remove ID` xóa bản ghi cách ly. Lệnh thoát 75 khi `update.lock` đang bận; nhật ký ở `logs/source-lifecycle.jsonl`.
 - Tắt một nguồn mà không xóa: đặt `"enabled": false`, rồi ghi lại manifest: `sha256sum config/sources.json > config/p2/source-manifest.sha`. `drift.py --accept` không cập nhật manifest.
+
+## Đánh giá nguồn ứng viên
+
+`tools/evaluate_sources.py` đánh giá các danh sách chặn ứng viên trước khi ai đó thêm chúng vào. Công cụ chạy trên máy phát triển, không bao giờ chạy trên máy DNS. Với mỗi URL ứng viên, công cụ tải danh sách qua `safefetch`, rồi so sánh các tên miền đã phân tích với một tệp Master cục bộ. Báo cáo gồm:
+
+- số tên miền đã phân tích và bỏ qua;
+- tên miền đã được Master bao phủ (quy tắc khớp chính xác hoặc quy tắc cha);
+- tên miền MỚI, tức phần đóng góp biên;
+- mức tăng số quy tắc, tức ngân sách RAM;
+- va chạm với các kho được bảo vệ: kho hợp lệ, danh sách loại trừ của người vận hành, và các trang xếp hạng cao (`--top-rank`, mặc định 5000);
+- với `--qcounts`, số truy vấn thực của hộ gia đình mà các tên miền mới sẽ chặn. Tệp chỉ chứa số đếm theo tên miền, không có dữ liệu client.
+
+Quy tắc quyết định công cụ áp dụng: chỉ thêm nguồn khi có giá trị biên, không va chạm với kho được bảo vệ, giấy phép chấp nhận được và mức tăng quy tắc chấp nhận được.
+
+Cách dùng:
+
+```bash
+python3 tools/evaluate_sources.py --master master.txt --config-dir config [--top config/top20k.txt] [--qcounts counts.json] NAME=URL [NAME=URL ...]
+```
+
+Kết quả của lượt đánh giá gần nhất: không có danh sách ứng viên nào trong 11 danh sách được thêm vào. Xem [docs/reports/FINAL_ADBLOCK_REPORT.md](reports/FINAL_ADBLOCK_REPORT.md).
 
 ## Quy tắc giấy phép
 

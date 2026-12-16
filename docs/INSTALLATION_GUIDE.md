@@ -19,7 +19,9 @@ Do not run `curl ... | bash`. Install from a tagged release, verify the checksum
 | Ubuntu 20.04 | warns (allowed, not recommended for new public hosts) |
 | OS not in the tested list | warns |
 
-Tested list: Ubuntu 20.04, 22.04, 24.04, Debian 11–13. Only Ubuntu 20.04 x86_64 has been exercised by the project (see [Status](../README.md#status)).
+Tested list: Ubuntu 20.04, 22.04, 24.04, Debian 11–13. Debian is not tested. The integration test passed 58/58 on Ubuntu 20.04.5, 22.04.5 and 24.04.5 under WSL2 with systemd (x86_64); ARM64 is emulated only (see [Status](../README.md#status)).
+
+Port 53 detection ignores this installation's own AdGuard Home listener, so re-running or repairing an install is not blocked by it.
 
 Profile is chosen from RAM unless you pass `--profile`:
 
@@ -33,7 +35,7 @@ The `lite` profile was measured on a 2 vCPU / 952 MiB host: AdGuard Home RSS abo
 
 ## 1. Get a verified release
 
-Pick a tag from the repository's releases (for example `v1.0.0-rc.1`). The release workflow publishes `intelligent-dns-engine-<tag>.tar.gz` and `SHA256SUMS`, built with `git archive` from the tagged commit, so only tracked files are included.
+Pick a tag from the repository's releases (for example `v1.0.0-rc.1`). Releases are built locally with `tools/build-release.sh`, which writes `intelligent-dns-engine-<tag>.tar.gz`, a `.zip`, `MANIFEST.json`, `RELEASE_NOTES.md` and `SHA256SUMS` to `dist/`, built with `git archive` from the tagged commit, so only tracked files are included. A GitHub Release, if one is created, is uploaded manually from `dist/`. Verify a build with `tools/verify-release.sh [dist] [--rebuild]`.
 
 Public repository:
 
@@ -81,7 +83,7 @@ sudo ./installer/install.sh --dry-run --listen-ip 203.0.113.10 --allow-client 19
 
 `--dry-run` runs preflight and prints the plan without changing the system.
 
-To stage files without starting services, use `--destdir`. It writes to a directory you choose, starts nothing, and can be run twice with identical results:
+To stage files without starting services, use `--destdir`. It writes to a directory you choose, starts nothing, skips the systemd check in preflight, and can be run twice with identical results:
 
 ```bash
 sudo ./installer/install.sh --destdir /tmp/ide-stage --listen-ip 203.0.113.10 --allow-client 198.51.100.0/24 -y
@@ -121,6 +123,7 @@ Behaviour to know:
 - The installer refuses to overwrite an existing AdGuard Home without `--migrate`.
 - The installer refuses a non-loopback `--listen-ip` without `--allow-client`. There is no open resolver by default.
 - Installing the same `VERSION` again is a no-op. A different `VERSION` should go through `upgrade.sh`.
+- `--repair` re-applies files, units and config to an existing install. It keeps `AdGuardHome.yaml` and the Master. If the install was uninstalled (`VERSION.uninstalled` exists), reinstall needs `--repair`.
 - The pinned AdGuard Home version is in `installer/versions.env` (currently `v1.0.2`). It is downloaded over HTTPS and checked against the vendor `checksums.txt`.
 - The Tranco ranking and the Public Suffix List are downloaded at install time and are not redistributed.
 - The first Master is built by `engine/bootstrap.sh` before AdGuard Home first starts. An undo stack rolls back changes if the install fails.
@@ -156,6 +159,8 @@ ide doctor
 ide health
 dig @203.0.113.10 pagead2.googlesyndication.com +short   # 0.0.0.0 when the Master is active
 ```
+
+`ide doctor` retries the DNS healthcheck three times before reporting a failure, so one transient failure does not fail the check.
 
 The admin UI is reachable only from the server itself by default. Use an SSH tunnel:
 
@@ -206,6 +211,7 @@ Also:
 - The router's own queries and the clients must be inside the `--allow-client` CIDR.
 - If your ISP sends IPv6 DNS through router advertisements, IPv6 clients can bypass the resolver. Either configure IPv6 DNS the same way or disable IPv6 DNS on those clients.
 - Some devices use hard-coded DNS or their own encrypted DNS. These bypass the resolver; the project cannot block that.
+- Measured in one home setup: the router's own resolver returned real addresses for 13 of 13 ad hosts, while the VPS returned sinks for 13 of 13. The router path is not filtered. Pointing the router at the VPS is an owner action; check the router's DNS setting.
 
 ## 8. Android (Private DNS)
 
@@ -315,7 +321,7 @@ Reports are written to `$IDE_HOME/reports/`.
 ide benchmark --help
 ```
 
-`ide benchmark` runs `performance/dns_bench.py`. See [performance/README.md](../performance/README.md) for the flags and the host sets. The PowerShell 7 path (`performance/cdn-bench.ps1`) is not tested.
+`ide benchmark` runs `performance/dns_bench.py`. `performance/dns_transport_bench.py` measures UDP, TCP, DoT and DoH latency. DoQ is not measured in the project's runs. See [performance/README.md](../performance/README.md) for the flags and the host sets. The PowerShell 7 path (`performance/cdn-bench.ps1`) is not tested.
 
 ## 15. Rollback
 
@@ -336,7 +342,7 @@ cd /opt/src/intelligent-dns-engine-NEW
 sudo ./installer/upgrade.sh
 ```
 
-`upgrade.sh` takes a backup, installs the engine files, re-renders units, runs `ide doctor`, and restores the scripts if it fails. It has not been tested on a real host.
+`upgrade.sh` takes a backup, installs the engine files, re-renders units, runs `ide doctor`, and restores the scripts, units and `VERSION` if it fails. The integration test (WSL2, Ubuntu 20.04, 22.04 and 24.04) covers a failed upgrade that rolls back and a healthy upgrade. It has not been run on a production host.
 
 ## 17. Uninstall
 
@@ -345,7 +351,7 @@ cd /opt/src/intelligent-dns-engine
 sudo ./installer/uninstall.sh
 ```
 
-Data is kept by default. `--purge` removes engine data; `--remove-agh` also removes AdGuard Home. Uninstall has not been tested on a real host. Take a backup first.
+Data is kept by default. `--purge` removes engine data; `--remove-agh` also removes AdGuard Home. The integration test (WSL2) covers keep-data uninstall, repair and purge. It has not been run on a production host. Uninstall marks the install with `VERSION.uninstalled`; a reinstall then needs `install.sh --repair`. Take a backup first.
 
 ---
 
@@ -370,7 +376,9 @@ Không chạy `curl ... | bash`. Cài từ bản phát hành có tag, kiểm tra
 | Ubuntu 20.04 | cảnh báo (cho phép, không khuyến nghị cho máy mới hướng Internet) |
 | Hệ điều hành không nằm trong danh sách đã kiểm thử | cảnh báo |
 
-Danh sách đã kiểm thử: Ubuntu 20.04, 22.04, 24.04, Debian 11–13. Dự án chỉ thực sự chạy Ubuntu 20.04 x86_64 (xem [Trạng thái](../README.vi.md#trạng-thái)).
+Danh sách đã kiểm thử: Ubuntu 20.04, 22.04, 24.04, Debian 11–13. Chưa kiểm thử Debian. Integration test đạt 58/58 trên Ubuntu 20.04.5, 22.04.5 và 24.04.5 dưới WSL2 có systemd (x86_64); ARM64 chỉ giả lập (xem [Trạng thái](../README.vi.md#trạng-thái)).
+
+Kiểm tra cổng 53 bỏ qua listener AdGuard Home của chính bản cài đặt này, nên chạy lại hoặc sửa chữa cài đặt không bị nó chặn.
 
 Hồ sơ được chọn theo RAM nếu không truyền `--profile`:
 
@@ -384,7 +392,7 @@ Hồ sơ `lite` được đo trên máy 2 vCPU / 952 MiB: RSS của AdGuard Home
 
 ## 1. Lấy bản phát hành đã xác minh
 
-Chọn một tag từ mục releases của kho mã (ví dụ `v1.0.0-rc.1`). Quy trình phát hành tạo `intelligent-dns-engine-<tag>.tar.gz` và `SHA256SUMS`, dựng bằng `git archive` từ commit có tag, nên chỉ chứa tệp đã được theo dõi.
+Chọn một tag từ mục releases của kho mã (ví dụ `v1.0.0-rc.1`). Bản phát hành được build cục bộ bằng `tools/build-release.sh`, ghi vào `dist/` gồm `intelligent-dns-engine-<tag>.tar.gz`, `.zip`, `MANIFEST.json`, `RELEASE_NOTES.md` và `SHA256SUMS`, dựng bằng `git archive` từ commit có tag, nên chỉ chứa tệp đã được theo dõi. GitHub Release, nếu được tạo, được tải lên thủ công từ `dist/`. Xác minh bản build bằng `tools/verify-release.sh [dist] [--rebuild]`.
 
 Kho công khai:
 
@@ -432,7 +440,7 @@ sudo ./installer/install.sh --dry-run --listen-ip 203.0.113.10 --allow-client 19
 
 `--dry-run` chạy kiểm tra trước và in kế hoạch mà không thay đổi hệ thống.
 
-Để đặt tệp vào một thư mục mà không khởi động dịch vụ, dùng `--destdir`. Lệnh ghi vào thư mục bạn chọn, không khởi động gì, và chạy hai lần cho kết quả giống nhau:
+Để đặt tệp vào một thư mục mà không khởi động dịch vụ, dùng `--destdir`. Lệnh ghi vào thư mục bạn chọn, không khởi động gì, bỏ qua kiểm tra systemd trong kiểm tra trước, và chạy hai lần cho kết quả giống nhau:
 
 ```bash
 sudo ./installer/install.sh --destdir /tmp/ide-stage --listen-ip 203.0.113.10 --allow-client 198.51.100.0/24 -y
@@ -472,6 +480,7 @@ Hành vi cần biết:
 - Trình cài đặt từ chối ghi đè AdGuard Home đang có nếu không có `--migrate`.
 - Trình cài đặt từ chối `--listen-ip` không phải loopback nếu không có `--allow-client`. Mặc định không có bộ phân giải mở.
 - Cài lại cùng `VERSION` là không làm gì. `VERSION` khác nên dùng `upgrade.sh`.
+- `--repair` áp dụng lại tệp, unit và cấu hình cho cài đặt có sẵn. Giữ `AdGuardHome.yaml` và Master. Nếu đã gỡ cài đặt (có `VERSION.uninstalled`), cài lại cần `--repair`.
 - Phiên bản AdGuard Home được ghim trong `installer/versions.env` (hiện là `v1.0.2`). Tệp được tải qua HTTPS và kiểm tra với `checksums.txt` của nhà cung cấp.
 - Danh sách xếp hạng Tranco và Public Suffix List được tải khi cài và không được phân phối lại.
 - Master đầu tiên do `engine/bootstrap.sh` dựng trước khi AdGuard Home khởi động lần đầu. Ngăn xếp hoàn tác sẽ khôi phục thay đổi nếu cài đặt thất bại.
@@ -507,6 +516,8 @@ ide doctor
 ide health
 dig @203.0.113.10 pagead2.googlesyndication.com +short   # 0.0.0.0 khi Master đang hoạt động
 ```
+
+`ide doctor` thử lại kiểm tra DNS ba lần trước khi báo lỗi, nên một lỗi tạm thời không làm hỏng kết quả.
 
 Mặc định giao diện quản trị chỉ truy cập được từ chính máy chủ. Dùng đường hầm SSH:
 
@@ -557,6 +568,7 @@ Lưu ý thêm:
 - Router và các client phải nằm trong CIDR `--allow-client`.
 - Nếu nhà mạng gửi DNS IPv6 qua router advertisement, client IPv6 có thể đi vòng qua bộ phân giải. Hoặc cấu hình DNS IPv6 tương tự, hoặc tắt DNS IPv6 trên các client đó.
 - Một số thiết bị dùng DNS cố định hoặc DNS mã hóa riêng sẽ đi vòng qua bộ phân giải. Dự án không thể chặn điều đó.
+- Đã đo trong một mạng gia đình: bộ phân giải của chính router trả địa chỉ thật cho 13/13 host quảng cáo, trong khi VPS trả về sink cho 13/13. Đường đi qua router không được lọc. Trỏ router về VPS là việc của chủ sở hữu; kiểm tra cài đặt DNS của router.
 
 ## 8. Android (Private DNS)
 
@@ -666,7 +678,7 @@ Báo cáo được ghi vào `$IDE_HOME/reports/`.
 ide benchmark --help
 ```
 
-`ide benchmark` chạy `performance/dns_bench.py`. Xem [performance/README.md](../performance/README.md) để biết tham số và các tập máy chủ. Đường PowerShell 7 (`performance/cdn-bench.ps1`) chưa được kiểm thử.
+`ide benchmark` chạy `performance/dns_bench.py`. `performance/dns_transport_bench.py` đo độ trễ UDP, TCP, DoT và DoH. DoQ chưa được đo trong các lần chạy của dự án. Xem [performance/README.md](../performance/README.md) để biết tham số và các tập máy chủ. Đường PowerShell 7 (`performance/cdn-bench.ps1`) chưa được kiểm thử.
 
 ## 15. Quay lui (rollback)
 
@@ -687,7 +699,7 @@ cd /opt/src/intelligent-dns-engine-NEW
 sudo ./installer/upgrade.sh
 ```
 
-`upgrade.sh` sao lưu, cài các tệp engine, dựng lại unit, chạy `ide doctor`, và khôi phục script nếu thất bại. Chưa được kiểm thử trên máy thật.
+`upgrade.sh` sao lưu, cài các tệp engine, dựng lại unit, chạy `ide doctor`, và khôi phục script, unit và `VERSION` nếu thất bại. Integration test (WSL2, Ubuntu 20.04, 22.04 và 24.04) bao phủ trường hợp nâng cấp lỗi được rollback và nâng cấp thành công. Chưa chạy trên máy production.
 
 ## 17. Gỡ cài đặt
 
@@ -696,4 +708,4 @@ cd /opt/src/intelligent-dns-engine
 sudo ./installer/uninstall.sh
 ```
 
-Mặc định giữ dữ liệu. `--purge` xóa dữ liệu engine; `--remove-agh` xóa cả AdGuard Home. Gỡ cài đặt chưa được kiểm thử trên máy thật. Hãy sao lưu trước.
+Mặc định giữ dữ liệu. `--purge` xóa dữ liệu engine; `--remove-agh` xóa cả AdGuard Home. Integration test (WSL2) bao phủ gỡ cài đặt giữ dữ liệu, sửa chữa và purge. Chưa chạy trên máy production. Gỡ cài đặt đánh dấu bản cài đặt bằng `VERSION.uninstalled`; cài lại khi đó cần `install.sh --repair`. Hãy sao lưu trước.

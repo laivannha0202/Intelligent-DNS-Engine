@@ -19,6 +19,24 @@ These figures come from the project fact sheet. They were measured by the mainta
 
 The lite profile's `MemoryMax` and governor thresholds are set against these numbers (see [CONFIGURATION.md](CONFIGURATION.md)).
 
+## Measured: client to VPS
+
+Measured from a client in Vietnam to a VPS in Tokyo (round-trip time about 80 ms). These are observations from one client and one VPS, not CI results.
+
+| Item | Value |
+|------|-------|
+| Client to VPS RTT | about 80 ms |
+| VPS, warm median (UDP, TCP and DoH with reused connections) | about 80 to 83 ms |
+| VPS, DoT with a new connection | about 400 ms total |
+| VPS, cold | about 148 ms |
+| Public anycast resolvers, same client | about 35 ms |
+
+- EDNS Client Subnet is forwarded: the upstream sees the client's /24.
+- For CDN answers, the median TCP connect time through the VPS was 57.5 ms, against 44 to 46 ms through the other resolvers. This is suggestive (two rounds), not conclusive.
+- The weakest groups through the VPS were Apple, Microsoft, streaming, gaming and CDN infrastructure. Google, Meta and Vietnamese services were equal or better.
+- UDP/53 and TCP/53 to the VPS are reachable from the client.
+- Full data: [docs/reports/FINAL_PERFORMANCE_REPORT.md](reports/FINAL_PERFORMANCE_REPORT.md).
+
 ## Implemented settings
 
 Set by the renderer (see [CONFIGURATION.md](CONFIGURATION.md) for the full list):
@@ -68,7 +86,8 @@ Recommendation 4 is the one that matters for operators. Check the value you depl
 
 | Tool | Where | Purpose | Status |
 |------|-------|---------|--------|
-| `performance/dns_bench.py` | repository | Upstream ranking. Invoked by `ide benchmark` | Included. Not run in CI |
+| `performance/dns_bench.py` | repository | Upstream ranking. Invoked by `ide benchmark` | Included. Not a local CI step |
+| `performance/dns_transport_bench.py` | repository | Latency over UDP, TCP, DoT and DoH to a resolver | Included. DoQ not measured |
 | `performance/cdn-bench.ps1` | repository | CDN benchmark for Windows | Included. PowerShell 7 not tested |
 | `performance/hostsets` | repository | Host sets used by the benchmarks | Included |
 | dns-bench (external) | research | Reliability-aware scoring. Research describes the method | Not used by IDE |
@@ -105,6 +124,7 @@ Lowering a threshold lets heavy tasks run on a more loaded host. Raising it defe
 ## Limits of this document
 
 - Measurements are from one host class. Balanced and performance profiles have no separate measurements.
+- The client-to-VPS measurements come from one client location and one VPS.
 - No load test of the DNS path is included in the repository.
 - Research files cite the pinned AGH tag; upstream behaviour may change at later tags. Check the schema before upgrading (recommendation 8).
 
@@ -130,6 +150,24 @@ Các số này lấy từ fact sheet của dự án, do người bảo trì đo 
 | Đỉnh RSS của qlog-intel, log 130.917 dòng | khoảng 148 MiB |
 | Thời gian chạy qlog-intel, cùng log | khoảng 15 s |
 | `MemAvailable` khi nhàn rỗi | khoảng 414 đến 444 MiB |
+
+## Đo từ client đến VPS
+
+Đo từ client ở Việt Nam tới VPS ở Tokyo (độ trễ khứ hồi khoảng 80 ms). Đây là quan sát từ một client và một VPS, không phải kết quả CI.
+
+| Hạng mục | Giá trị |
+|----------|---------|
+| Độ trễ khứ hồi client tới VPS | khoảng 80 ms |
+| VPS, trung vị khi ấm (UDP, TCP và DoH dùng lại kết nối) | khoảng 80 đến 83 ms |
+| VPS, DoT với kết nối mới | khoảng 400 ms tổng |
+| VPS, khi nguội | khoảng 148 ms |
+| Resolver anycast công cộng, cùng client | khoảng 35 ms |
+
+- EDNS Client Subnet được chuyển tiếp: upstream thấy /24 của client.
+- Với câu trả lời CDN, trung vị thời gian bắt tay TCP qua VPS là 57,5 ms, so với 44 đến 46 ms qua các resolver khác. Đây là gợi ý (hai vòng đo), chưa kết luận.
+- Các nhóm yếu nhất qua VPS là Apple, Microsoft, streaming, game và hạ tầng CDN. Google, Meta và dịch vụ Việt Nam ngang bằng hoặc tốt hơn.
+- UDP/53 và TCP/53 tới VPS truy cập được từ client.
+- Dữ liệu đầy đủ: [docs/reports/FINAL_PERFORMANCE_REPORT.md](reports/FINAL_PERFORMANCE_REPORT.md).
 
 ## Thiết lập đã triển khai
 
@@ -167,7 +205,8 @@ Khuyến nghị 4 quan trọng nhất với người vận hành. Hãy kiểm tr
 
 ## Công cụ benchmark
 
-- `performance/dns_bench.py`: xếp hạng upstream, được gọi bởi `ide benchmark`. Không chạy trong CI.
+- `performance/dns_bench.py`: xếp hạng upstream, được gọi bởi `ide benchmark`. Không phải bước của local CI.
+- `performance/dns_transport_bench.py`: đo độ trễ UDP, TCP, DoT và DoH tới một resolver. DoQ chưa được đo.
 - `performance/cdn-bench.ps1`: benchmark CDN cho Windows. PowerShell 7 chưa được kiểm thử.
 - dns-bench và dnspyre là công cụ bên ngoài, chỉ được nêu trong nghiên cứu; IDE không dùng.
 
@@ -200,5 +239,6 @@ Hạ ngưỡng cho phép tác vụ nặng chạy khi máy bận hơn. Nâng ngư
 ## Giới hạn của tài liệu này
 
 - Số đo đến từ một loại máy. Profile balanced và performance chưa có số đo riêng.
+- Số đo từ client đến VPS đến từ một vị trí client và một VPS.
 - Repository không có kiểm thử tải cho đường DNS.
 - Tệp nghiên cứu tham chiếu thẻ AGH đã ghim; hành vi có thể đổi ở các thẻ sau.

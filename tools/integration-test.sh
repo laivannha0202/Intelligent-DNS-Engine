@@ -75,6 +75,30 @@ cp -a "$b" /tmp/ide-bad; echo x >> /tmp/ide-bad/engine.tar.gz; ng "tampered back
 
 # -- update path (normal run) and rollback machinery
 ide update >"$L/update.out" 2>&1; rc=$?; [[ $rc == 0 ]] && ok "ide update completes (exit 0): $(tail -1 "$L/update.out")" || { bad "ide update (exit $rc)"; tail -15 "$L/update.out"; }
+# -- fault injection on the update path: a bad source must abort the run and leave the Master, serving link and DNS untouched
+cd "$P" || exit 1
+cp config/sources.json /tmp/sources.keep; cp config/policy.json /tmp/policy.keep; cp config/p2/source-manifest.sha /tmp/manifest.keep
+serving0=$(readlink filters/serving); sha0=$(sha256sum filters/serving/master.txt | cut -d' ' -f1)
+inject(){ # name url
+  python3 - "$1" "$2" <<'PY'
+import json,hashlib,sys
+n,u=sys.argv[1:3]
+s=json.load(open('config/sources.json'));p=json.load(open('config/policy.json'))
+s[n]={'enabled':True,'url':u,'name':'fault '+n,'id':1990000000};p[n]={'hours':1,'group':'ads-tracking'}
+json.dump(s,open('config/sources.json','w'),indent=1);json.dump(p,open('config/policy.json','w'),indent=1)
+open('config/p2/source-manifest.sha','w').write('%s  config/sources.json\n'%hashlib.sha256(open('config/sources.json','rb').read()).hexdigest())
+PY
+}
+restore_cfg(){ cp /tmp/sources.keep config/sources.json; cp /tmp/policy.keep config/policy.json; cp /tmp/manifest.keep config/p2/source-manifest.sha; }
+for case in "http404|https://example.com/this-list-does-not-exist.txt" "htmlpage|https://example.com/" "ssrf-localhost|https://127.0.0.1/list.txt" "ssrf-metadata|https://169.254.169.254/latest/meta-data/" "plain-http|http://example.com/list.txt"; do
+  n=${case%%|*}; u=${case#*|}; inject "zz$RANDOM" "$u"
+  ide update >"$L/fault.out" 2>&1; rc=$?
+  restore_cfg
+  [[ $rc != 0 && $rc != 75 ]] && ok "bad source ($n): update aborts with exit $rc" || bad "bad source ($n): exit $rc"
+  [[ $(readlink filters/serving) == "$serving0" && ! -L filters/pending && $(sha256sum filters/serving/master.txt | cut -d' ' -f1) == "$sha0" && -z $(ls -d filters/rev.* 2>/dev/null | grep -v "${serving0}") ]] && ok "bad source ($n): Master, serving link and revisions untouched, nothing pending" || bad "bad source ($n): state changed"
+done
+[[ $(dnsq pagead2.googlesyndication.com) == 0.0.0.0 ]] && ok "DNS healthy and blocking after all injected source faults" || bad "DNS after faults"
+cd "$REPO" || exit 1
 ng "ide rollback refuses when previous == serving" ide rollback
 # rejected candidate: a pending revision whose master does not match what AdGuard reads must be rejected and the Last Known Good restored
 cd "$P" || exit 1
