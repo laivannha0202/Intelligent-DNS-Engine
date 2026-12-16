@@ -23,7 +23,7 @@ timers_active(){ systemctl list-timers --all --no-legend 'adguard-*.timer' 'ide-
 
 # ---- save the ide layout and build the Phase-5-style copy ----
 rm -rf "$SAVE" "$L5"; mkdir -p "$SAVE"
-cp -a /etc/ide "$SAVE/etc-ide"; cp -a "$S"/ide-* "$SAVE/"; readlink /usr/local/bin/ide >"$SAVE/cli"; systemctl list-timers --all --no-legend 'ide-*.timer' | awk '{print $NF}' >"$SAVE/timers"
+cp -a /etc/ide "$SAVE/etc-ide"; cp -a "$S"/ide-* "$SAVE/"; readlink /usr/local/bin/ide >"$SAVE/cli"; systemctl list-unit-files --no-legend 'ide-*.timer' | awk '{print $1}' | while read -r t; do systemctl is-active --quiet "$t" && echo "$t"; done >"$SAVE/timers"   # timer unit names (not the services they activate: enabling a .service with --now would RUN it)
 cp -a "$P" "$L5"; rm -rf "$L5/scripts" "$L5/VERSION" "$L5/config/drift-manifest.json" "$L5/.migrate"; mkdir "$L5/scripts"
 for f in $(git ls-tree --name-only v0.5.0 engine/); do git show "v0.5.0:$f" >"$L5/scripts/$(basename "$f")"; done; chmod 755 "$L5"/scripts/*
 declare -A scr=([master-update]=update-blocklists.sh [discover]=discover-sources.py [quality]=source-quality.py [qlog-intel]=qlog-intel.py [source-watch]=source-watch.py [relay-health]=relay-health.py)
