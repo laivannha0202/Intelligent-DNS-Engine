@@ -23,7 +23,7 @@ jobs:
           n="intelligent-dns-engine-${GITHUB_REF_NAME}"
           git archive --format=tar.gz --prefix="$n/" -o "$n.tar.gz" HEAD
           sha256sum "$n.tar.gz" > SHA256SUMS
-          tar -tzf "$n.tar.gz" | grep -E '(^|/)(\.env|ide\.conf|.*\.key|.*\.pem)$' && { echo "secret-like file in archive"; exit 1; } || true
+          if tar -tzf "$n.tar.gz" | grep -qE '(^|/)(\.env|ide\.conf|.*\.key|.*\.pem)$'; then echo "secret-like file in archive"; exit 1; fi
       - name: publish GitHub release (pre-release when the tag has a suffix)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -95,7 +95,7 @@ for case in "http404|https://example.com/this-list-does-not-exist.txt" "htmlpage
   ide update >"$L/fault.out" 2>&1; rc=$?
   restore_cfg
   [[ $rc != 0 && $rc != 75 ]] && ok "bad source ($n): update aborts with exit $rc" || bad "bad source ($n): exit $rc"
-  [[ $(readlink filters/serving) == "$serving0" && ! -L filters/pending && $(sha256sum filters/serving/master.txt | cut -d' ' -f1) == "$sha0" && -z $(ls -d filters/rev.* 2>/dev/null | grep -v "${serving0}") ]] && ok "bad source ($n): Master, serving link and revisions untouched, nothing pending" || bad "bad source ($n): state changed"
+  [[ $(readlink filters/serving) == "$serving0" && ! -L filters/pending && $(sha256sum filters/serving/master.txt | cut -d' ' -f1) == "$sha0" && $(find filters -maxdepth 1 -name 'rev.*' ! -name "$serving0" | wc -l) == 0 ]] && ok "bad source ($n): Master, serving link and revisions untouched, nothing pending" || bad "bad source ($n): state changed"
 done
 [[ $(dnsq pagead2.googlesyndication.com) == 0.0.0.0 ]] && ok "DNS healthy and blocking after all injected source faults" || bad "DNS after faults"
 cd "$REPO" || exit 1
