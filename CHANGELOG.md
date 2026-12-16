@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased (planned 1.0.0-rc.4)
+## 1.0.0-rc.4 - release candidate
+Patch release on top of rc.3 (tag rc.3 is unchanged). The only code change is the fix below; everything else in the rc.3 notes applies. Production is not migrated by this release yet.
+Verify/download exactly as for rc.3 with `v1.0.0-rc.4`. Upgrading from rc.3: `git fetch --depth 1 origin tag v1.0.0-rc.4 && git checkout v1.0.0-rc.4 && sudo bash installer/upgrade.sh`.
 ### Fixed
 - `migrate.sh --apply` / `ide-backup.sh --secrets` refused a Let's Encrypt host ("unsafe or corrupt backup: world-writable .../fullchain.pem"): the certificate path named in `AdGuardHome.yaml` is also inside `/etc/letsencrypt`, so GNU tar stored the second mention as a 0777 hard-link member and the archive safety check mistook it for a world-writable file. The check now evaluates hard links by their target member and the backup no longer names certificate paths that the `/etc/letsencrypt` tree already covers. Found by the first production migration attempt (rolled back automatically, nothing changed); regression tests in `tests/test_backup_safety.py` and `tools/restore-test.sh`. (rc.3 is affected on hosts whose certificate lives under `/etc/letsencrypt`.)
 

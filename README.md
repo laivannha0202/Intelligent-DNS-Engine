@@ -10,9 +10,9 @@
 
 | | |
 |---|---|
-| **Version** | `1.0.0-rc.3` - **release candidate**, not a stable release |
+| **Version** | `1.0.0-rc.4` - **release candidate**, not a stable release |
 | **AdGuard Home** | official binary `v1.0.2`, pinned in `installer/versions.env`, downloaded over HTTPS and verified against the vendor `checksums.txt` |
-| **Release** | [v1.0.0-rc.3 pre-release](https://github.com/laivannha0202/Intelligent-DNS-Engine/releases/tag/v1.0.0-rc.3) (private repository: sign in to GitHub to open it) |
+| **Release** | [v1.0.0-rc.4 pre-release](https://github.com/laivannha0202/Intelligent-DNS-Engine/releases/tag/v1.0.0-rc.4) (private repository: sign in to GitHub to open it) |
 | **Architectures** | `x86_64` tested; `arm64` only emulated (see [Testing](#15-testing-and-validation)) |
 | **Operating systems tested** | Ubuntu 20.04, 22.04, 24.04 (full install under systemd). Debian, other distributions: **not tested** |
 | **Resources** | validated on **2 vCPU / 952 MiB RAM**; the installer refuses below 700 MiB RAM or 3 GiB free disk; typical AdGuard Home RSS 175-183 MiB with a 577k-rule Master |
@@ -27,17 +27,17 @@
 **1. Get the code at the release tag** (the repository is private: GitHub asks for a username and a *read-only fine-grained token*; never put the token in the URL):
 
 ```bash
-git clone --branch v1.0.0-rc.3 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+git clone --branch v1.0.0-rc.4 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
 cd Intelligent-DNS-Engine
 # or with a read-only deploy key:
 # GIT_SSH_COMMAND='ssh -i ~/.ssh/ide_deploy -o IdentitiesOnly=yes' \
-#   git clone --branch v1.0.0-rc.3 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
+#   git clone --branch v1.0.0-rc.4 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
 ```
 
 **2. Check what you got:**
 
 ```bash
-cat VERSION                       # 1.0.0-rc.3
+cat VERSION                       # 1.0.0-rc.4
 git describe --tags --exact-match # v1.0.0-rc.3
 ```
 

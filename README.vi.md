@@ -27,17 +27,17 @@
 **1. Lấy mã nguồn tại thẻ phát hành** (repository là riêng tư: GitHub sẽ hỏi tên người dùng và một *token chỉ đọc dạng fine-grained*; không bao giờ đặt token vào URL):
 
 ```bash
-git clone --branch v1.0.0-rc.3 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+git clone --branch v1.0.0-rc.4 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
 cd Intelligent-DNS-Engine
 # or with a read-only deploy key:
 # GIT_SSH_COMMAND='ssh -i ~/.ssh/ide_deploy -o IdentitiesOnly=yes' \
-#   git clone --branch v1.0.0-rc.3 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
+#   git clone --branch v1.0.0-rc.4 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
 ```
 
 **2. Kiểm tra những gì đã tải về:**
 
 ```bash
-cat VERSION                       # 1.0.0-rc.3
+cat VERSION                       # 1.0.0-rc.4
 git describe --tags --exact-match # v1.0.0-rc.3
 ```
 
