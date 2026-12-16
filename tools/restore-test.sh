@@ -29,8 +29,8 @@ bash "$ide/verify-backup.sh" "$b" >/root/rt.out 2>&1 && ok 'verify-backup accept
 # regression (production migration attempt 2): the archive holds the serving AND the previous revision; the Master hash must be checked against the SERVING one, whatever order tar/find return them
 F=$P/filters; srv0=$(readlink "$F/serving"); prv0=$(readlink "$F/previous" 2>/dev/null || true); okp=1
 for n in rev.A0prev rev.m1prev rev.zzprev; do
-  rm -rf "$F/$n"; cp -a "$F/$srv0" "$F/$n"; echo '||x-previous-only' >>"$F/$n/master.txt"; ln -sfn "$n" "$F/previous"
-  bkp=$(bash "$ide/ide-backup.sh" --dir "$W/bk" 2>&1 | tail -1); bash "$ide/verify-backup.sh" "$bkp" >/dev/null 2>&1 || okp=0; rm -rf "$F/$n"
+  rm -rf "${F:?}/$n"; cp -a "$F/$srv0" "$F/$n"; echo '||x-previous-only' >>"$F/$n/master.txt"; ln -sfn "$n" "$F/previous"
+  bkp=$(bash "$ide/ide-backup.sh" --dir "$W/bk" 2>&1 | tail -1); bash "$ide/verify-backup.sh" "$bkp" >/dev/null 2>&1 || okp=0; rm -rf "${F:?}/$n"
 done
 if [[ -n $prv0 ]]; then ln -sfn "$prv0" "$F/previous"; else rm -f "$F/previous"; fi
 (( okp )) && ok 'backup holding serving + a different previous revision verifies against the serving Master (3 orderings)' || bad 'verify-backup compared the wrong revision Master'
