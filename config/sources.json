@@ -1,0 +1,144 @@
+{
+ "646": {
+  "enabled": true,
+  "url": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/pro.plus.txt",
+  "name": "HaGeZi Pro++:",
+  "id": 1797006646
+ },
+ "647": {
+  "enabled": true,
+  "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_16.txt",
+  "name": "ABPVN Viet Nam",
+  "id": 1797006647
+ },
+ "651": {
+  "enabled": true,
+  "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_12.txt",
+  "name": "Dandelion Sprout Anti-Malware",
+  "id": 1797006651
+ },
+ "656": {
+  "enabled": true,
+  "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_39.txt",
+  "name": "Dandelion Sprout Anti Push Notifications",
+  "id": 1797006656
+ },
+ "658": {
+  "enabled": true,
+  "url": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/gambling.mini.txt",
+  "name": "HaGeZi Gambling Mini",
+  "id": 1797006658
+ },
+ "659": {
+  "enabled": true,
+  "url": "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Adguard-Only.Ads.txt",
+  "name": "AWAvenue – Only Ads",
+  "id": 1797006659
+ },
+ "664": {
+  "enabled": true,
+  "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_7.txt",
+  "name": "Perflyst & Dandelion Sprout – Smart-TV",
+  "id": 1797006664
+ },
+ "670": {
+  "enabled": true,
+  "url": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/tif.mini.txt",
+  "name": "TIF Mini",
+  "id": 1797006670
+ },
+ "671": {
+  "enabled": true,
+  "url": "https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/doh-vpn-proxy-bypass.txt",
+  "name": "Encrypted DNS Bypass",
+  "id": 1797006671
+ },
+ "673": {
+  "enabled": true,
+  "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_1.txt",
+  "name": "AdGuard DNS filter",
+  "id": 1797006673
+ },
+ "674": {
+  "enabled": true,
+  "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_11.txt",
+  "name": "URLhaus – Malware Protection",
+  "id": 1797006674
+ },
+ "675": {
+  "enabled": true,
+  "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_30.txt",
+  "name": "PhishTank + OpenPhish – Anti Phishing",
+  "id": 1797006675
+ },
+ "ep": {
+  "id": 1910001,
+  "name": "EasyPrivacy (plain ||host^ only)",
+  "url": "https://easylist.to/easylist/easyprivacy.txt",
+  "enabled": true,
+  "convert": "plain"
+ },
+ "el": {
+  "id": 1910002,
+  "name": "EasyList (plain ||host^ only)",
+  "url": "https://easylist.to/easylist/easylist.txt",
+  "enabled": true,
+  "convert": "plain"
+ },
+ "ag3": {
+  "id": 1910003,
+  "name": "AdGuard Tracking Protection (plain only)",
+  "url": "https://filters.adtidy.org/extension/ublock/filters/3.txt",
+  "enabled": true,
+  "convert": "plain"
+ },
+ "ag2": {
+  "id": 1910004,
+  "name": "AdGuard Base (plain only)",
+  "url": "https://filters.adtidy.org/extension/ublock/filters/2.txt",
+  "enabled": true,
+  "convert": "plain"
+ },
+ "ag11": {
+  "id": 1910005,
+  "name": "AdGuard Mobile Ads (plain only)",
+  "url": "https://filters.adtidy.org/extension/ublock/filters/11.txt",
+  "enabled": true,
+  "convert": "plain"
+ },
+ "ubof": {
+  "id": 1910006,
+  "name": "uBlock filters (plain only)",
+  "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/filters.txt",
+  "enabled": true,
+  "convert": "plain"
+ },
+ "ubop": {
+  "id": 1910007,
+  "name": "uBlock privacy (plain only)",
+  "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/privacy.txt",
+  "enabled": true,
+  "convert": "plain"
+ },
+ "ubob": {
+  "id": 1910008,
+  "name": "uBlock badware (plain only)",
+  "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/badware.txt",
+  "enabled": true,
+  "convert": "plain"
+ },
+ "ubou": {
+  "id": 1910009,
+  "name": "uBlock unbreak (exceptions only)",
+  "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/unbreak.txt",
+  "enabled": false,
+  "convert": "exceptions"
+ },
+ "ubq": {
+  "id": 1910010,
+  "name": "uBlock quick-fixes (exceptions only)",
+  "url": "https://raw.githubusercontent.com/uBlockOrigin/uAssets/master/filters/quick-fixes.txt",
+  "enabled": false,
+  "convert": "exceptions"
+ }
+}

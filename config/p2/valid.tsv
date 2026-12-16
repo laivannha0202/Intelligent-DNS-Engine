@@ -1,0 +1,1155 @@
+api	stripe.com	curated seed; top-1m.csv rank 231; not in raw blocklists
+api	twilio.com	curated seed; top-1m.csv rank 1078; not in raw blocklists
+api	sendgrid.com	curated seed; top-1m.csv rank 6911; not in raw blocklists
+api	mailgun.com	curated seed; top-1m.csv rank 20903; not in raw blocklists
+api	algolia.net	curated seed; top-1m.csv rank 1496; not in raw blocklists
+api	auth0.com	curated seed; top-1m.csv rank 731; not in raw blocklists
+api	okta.com	curated seed; top-1m.csv rank 349; not in raw blocklists
+api	openai.com	curated seed; top-1m.csv rank 123; not in raw blocklists
+api	anthropic.com	curated seed; top-1m.csv rank 276; not in raw blocklists
+api	googleapis.com	curated seed; top-1m.csv rank 7; not in raw blocklists
+api	azure.com	curated seed; top-1m.csv rank 18; not in raw blocklists
+api	gitlab.com	curated seed; top-1m.csv rank 418; not in raw blocklists
+api	bitbucket.org	curated seed; top-1m.csv rank 2062; not in raw blocklists
+api	postman.com	curated seed; top-1m.csv rank 3276; not in raw blocklists
+api	rapidapi.com	curated seed; top-1m.csv rank 17427; not in raw blocklists
+api	zapier.com	curated seed; top-1m.csv rank 2878; not in raw blocklists
+api	mapbox.com	curated seed; top-1m.csv rank 1908; not in raw blocklists
+api	openweathermap.org	curated seed; top-1m.csv rank 6496; not in raw blocklists
+api	pusher.com	curated seed; top-1m.csv rank 1805; not in raw blocklists
+api	ably.io	curated seed; top-1m.csv rank 3270; not in raw blocklists
+api	pagerduty.com	curated seed; top-1m.csv rank 15205; not in raw blocklists
+api	twitch.tv	curated seed; top-1m.csv rank 239; not in raw blocklists
+api	contentful.com	curated seed; top-1m.csv rank 6348; not in raw blocklists
+api	sanity.io	curated seed; top-1m.csv rank 3538; not in raw blocklists
+api	shopify.com	curated seed; top-1m.csv rank 144; not in raw blocklists
+api	hubspot.com	curated seed; top-1m.csv rank 282; not in raw blocklists
+api	mailchimp.com	curated seed; top-1m.csv rank 798; not in raw blocklists
+api	sendinblue.com	curated seed; top-1m.csv rank 8935; not in raw blocklists
+api	zendesk.com	curated seed; top-1m.csv rank 281; not in raw blocklists
+api	freshworks.com	curated seed; top-1m.csv rank 4664; not in raw blocklists
+api	notion.so	curated seed; top-1m.csv rank 2186; not in raw blocklists
+api	airtable.com	curated seed; top-1m.csv rank 2734; not in raw blocklists
+api	cloudinary.com	curated seed; top-1m.csv rank 742; not in raw blocklists
+api	imgix.net	curated seed; top-1m.csv rank 3080; not in raw blocklists
+api	vercel.com	curated seed; top-1m.csv rank 2775; not in raw blocklists
+api	netlify.com	curated seed; top-1m.csv rank 3532; not in raw blocklists
+api	heroku.com	curated seed; top-1m.csv rank 6995; not in raw blocklists
+api	render.com	curated seed; top-1m.csv rank 14944; not in raw blocklists
+api	fly.io	curated seed; top-1m.csv rank 24265; not in raw blocklists
+api	supabase.com	curated seed; top-1m.csv rank 3962; not in raw blocklists
+authentication	microsoftonline.com	curated seed; top-1m.csv rank 71; not in raw blocklists
+authentication	duosecurity.com	curated seed; top-1m.csv rank 2654; not in raw blocklists
+authentication	1password.com	curated seed; top-1m.csv rank 2068; not in raw blocklists
+authentication	lastpass.com	curated seed; top-1m.csv rank 2433; not in raw blocklists
+authentication	bitwarden.com	curated seed; top-1m.csv rank 3477; not in raw blocklists
+authentication	keepersecurity.com	curated seed; top-1m.csv rank 10916; not in raw blocklists
+authentication	dashlane.com	curated seed; top-1m.csv rank 5146; not in raw blocklists
+authentication	yubico.com	curated seed; top-1m.csv rank 9224; not in raw blocklists
+authentication	openid.net	curated seed; top-1m.csv rank 16431; not in raw blocklists
+authentication	passport.com	curated seed; top-1m.csv rank 11026; not in raw blocklists
+authentication	id.me	curated seed; top-1m.csv rank 1345; not in raw blocklists
+authentication	login.gov	curated seed; top-1m.csv rank 1379; not in raw blocklists
+authentication	passkeys.dev	curated seed; top-1m.csv rank 898379; not in raw blocklists
+authentication	ldap.com	curated seed; top-1m.csv rank 932147; not in raw blocklists
+authentication	keycloak.org	curated seed; top-1m.csv rank 38061; not in raw blocklists
+authentication	gluu.org	curated seed; top-1m.csv rank 964640; not in raw blocklists
+authentication	stytch.com	curated seed; top-1m.csv rank 12958; not in raw blocklists
+authentication	clerk.com	curated seed; top-1m.csv rank 1233; not in raw blocklists
+authentication	workos.com	curated seed; top-1m.csv rank 15693; not in raw blocklists
+payments	paypal.com	curated seed; top-1m.csv rank 175; not in raw blocklists
+payments	squareup.com	curated seed; top-1m.csv rank 2154; not in raw blocklists
+payments	adyen.com	curated seed; top-1m.csv rank 3321; not in raw blocklists
+payments	braintreepayments.com	curated seed; top-1m.csv rank 35279; not in raw blocklists
+payments	wise.com	curated seed; top-1m.csv rank 1048; not in raw blocklists
+payments	revolut.com	curated seed; top-1m.csv rank 4998; not in raw blocklists
+payments	payoneer.com	curated seed; top-1m.csv rank 14077; not in raw blocklists
+payments	checkout.com	curated seed; top-1m.csv rank 8905; not in raw blocklists
+payments	skrill.com	curated seed; top-1m.csv rank 21099; not in raw blocklists
+payments	neteller.com	curated seed; top-1m.csv rank 55143; not in raw blocklists
+payments	klarna.com	curated seed; top-1m.csv rank 2386; not in raw blocklists
+payments	afterpay.com	curated seed; top-1m.csv rank 5883; not in raw blocklists
+payments	venmo.com	curated seed; top-1m.csv rank 3705; not in raw blocklists
+payments	cash.app	curated seed; top-1m.csv rank 8279; not in raw blocklists
+payments	alipay.com	curated seed; top-1m.csv rank 1033; not in raw blocklists
+payments	paytm.com	curated seed; top-1m.csv rank 8298; not in raw blocklists
+payments	razorpay.com	curated seed; top-1m.csv rank 3669; not in raw blocklists
+payments	mollie.com	curated seed; top-1m.csv rank 9162; not in raw blocklists
+payments	worldpay.com	curated seed; top-1m.csv rank 18391; not in raw blocklists
+payments	2checkout.com	curated seed; top-1m.csv rank 32348; not in raw blocklists
+payments	authorize.net	curated seed; top-1m.csv rank 7098; not in raw blocklists
+payments	mastercard.com	curated seed; top-1m.csv rank 2330; not in raw blocklists
+payments	visa.com	curated seed; top-1m.csv rank 3047; not in raw blocklists
+payments	americanexpress.com	curated seed; top-1m.csv rank 2271; not in raw blocklists
+payments	unionpay.com	curated seed; top-1m.csv rank 60959; not in raw blocklists
+payments	unionpayintl.com	curated seed; top-1m.csv rank 99544; not in raw blocklists
+payments	stripe.network	curated seed; top-1m.csv rank 2011; not in raw blocklists
+payments	mercadopago.com	curated seed; top-1m.csv rank 3768; not in raw blocklists
+payments	paysafe.com	curated seed; top-1m.csv rank 25676; not in raw blocklists
+payments	bluepay.com	curated seed; top-1m.csv rank 305279; not in raw blocklists
+payments	zalopay.vn	curated seed; top-1m.csv rank 56322; not in raw blocklists
+payments	momo.vn	curated seed; top-1m.csv rank 47222; not in raw blocklists
+payments	vnpay.vn	curated seed; top-1m.csv rank 48706; not in raw blocklists
+payments	moca.vn	curated seed; top-1m.csv rank 138363; not in raw blocklists
+payments	payoo.vn	curated seed; top-1m.csv rank 349190; not in raw blocklists
+payments	nganluong.vn	curated seed; top-1m.csv rank 435940; not in raw blocklists
+banking	chase.com	curated seed; top-1m.csv rank 3255; not in raw blocklists
+banking	bankofamerica.com	curated seed; top-1m.csv rank 879; not in raw blocklists
+banking	wellsfargo.com	curated seed; top-1m.csv rank 3125; not in raw blocklists
+banking	hsbc.com	curated seed; top-1m.csv rank 10717; not in raw blocklists
+banking	citi.com	curated seed; top-1m.csv rank 3832; not in raw blocklists
+banking	capitalone.com	curated seed; top-1m.csv rank 1513; not in raw blocklists
+banking	barclays.co.uk	curated seed; top-1m.csv rank 15287; not in raw blocklists
+banking	lloydsbank.co.uk	curated seed; top-1m.csv rank 6539; not in raw blocklists
+banking	santander.co.uk	curated seed; top-1m.csv rank 13884; not in raw blocklists
+banking	bnpparibas.com	curated seed; top-1m.csv rank 18467; not in raw blocklists
+banking	ing.com	curated seed; top-1m.csv rank 14011; not in raw blocklists
+banking	deutsche-bank.de	curated seed; top-1m.csv rank 20605; not in raw blocklists
+banking	dbs.com.sg	curated seed; top-1m.csv rank 34528; not in raw blocklists
+banking	ocbc.com	curated seed; top-1m.csv rank 51659; not in raw blocklists
+banking	uob.com.sg	curated seed; top-1m.csv rank 139389; not in raw blocklists
+banking	hdfcbank.com	curated seed; top-1m.csv rank 19795; not in raw blocklists
+banking	icicibank.com	curated seed; top-1m.csv rank 15140; not in raw blocklists
+banking	sbi.co.in	curated seed; top-1m.csv rank 64833; not in raw blocklists
+banking	commbank.com.au	curated seed; top-1m.csv rank 11888; not in raw blocklists
+banking	nab.com.au	curated seed; top-1m.csv rank 11838; not in raw blocklists
+banking	anz.com	curated seed; top-1m.csv rank 17339; not in raw blocklists
+banking	tdbank.com	curated seed; top-1m.csv rank 32654; not in raw blocklists
+banking	bbva.com	curated seed; top-1m.csv rank 12529; not in raw blocklists
+banking	santander.com	curated seed; top-1m.csv rank 34604; not in raw blocklists
+banking	ubs.com	curated seed; top-1m.csv rank 4063; not in raw blocklists
+banking	td.com	curated seed; top-1m.csv rank 5957; not in raw blocklists
+banking	rbc.com	curated seed; top-1m.csv rank 7846; not in raw blocklists
+banking	scotiabank.com	curated seed; top-1m.csv rank 11106; not in raw blocklists
+banking	bmo.com	curated seed; top-1m.csv rank 12698; not in raw blocklists
+banking	nationwide.co.uk	curated seed; top-1m.csv rank 28411; not in raw blocklists
+banking	halifax.co.uk	curated seed; top-1m.csv rank 47544; not in raw blocklists
+banking	monzo.com	curated seed; top-1m.csv rank 18589; not in raw blocklists
+banking	starlingbank.com	curated seed; top-1m.csv rank 64948; not in raw blocklists
+banking	n26.com	curated seed; top-1m.csv rank 18176; not in raw blocklists
+banking	chime.com	curated seed; top-1m.csv rank 14114; not in raw blocklists
+banking	sofi.com	curated seed; top-1m.csv rank 6885; not in raw blocklists
+banking	ally.com	curated seed; top-1m.csv rank 10918; not in raw blocklists
+banking	discover.com	curated seed; top-1m.csv rank 13106; not in raw blocklists
+banking	usbank.com	curated seed; top-1m.csv rank 4798; not in raw blocklists
+banking	pnc.com	curated seed; top-1m.csv rank 7839; not in raw blocklists
+banking	truist.com	curated seed; top-1m.csv rank 10528; not in raw blocklists
+banking	keybank.com	curated seed; top-1m.csv rank 17473; not in raw blocklists
+banking	mufg.jp	curated seed; top-1m.csv rank 9353; not in raw blocklists
+banking	smbc.co.jp	curated seed; top-1m.csv rank 14766; not in raw blocklists
+banking	mizuhobank.co.jp	curated seed; top-1m.csv rank 7217; not in raw blocklists
+banking	kbc.be	curated seed; top-1m.csv rank 50161; not in raw blocklists
+banking	abnamro.nl	curated seed; top-1m.csv rank 15564; not in raw blocklists
+banking	rabobank.nl	curated seed; top-1m.csv rank 12447; not in raw blocklists
+banking	commerzbank.com	curated seed; top-1m.csv rank 17796; not in raw blocklists
+banking	dkb.de	curated seed; top-1m.csv rank 37287; not in raw blocklists
+banking	vietcombank.com.vn	curated seed; top-1m.csv rank 19244; not in raw blocklists
+banking	vietinbank.vn	curated seed; top-1m.csv rank 46407; not in raw blocklists
+banking	bidv.com.vn	curated seed; top-1m.csv rank 89378; not in raw blocklists
+banking	agribank.com.vn	curated seed; top-1m.csv rank 107512; not in raw blocklists
+banking	techcombank.com.vn	curated seed; top-1m.csv rank 38501; not in raw blocklists
+banking	mbbank.com.vn	curated seed; top-1m.csv rank 39075; not in raw blocklists
+banking	vpbank.com.vn	curated seed; top-1m.csv rank 113455; not in raw blocklists
+banking	acb.com.vn	curated seed; top-1m.csv rank 20128; not in raw blocklists
+banking	sacombank.com.vn	curated seed; top-1m.csv rank 177220; not in raw blocklists
+banking	tpb.vn	curated seed; top-1m.csv rank 146074; not in raw blocklists
+banking	vib.com.vn	curated seed; top-1m.csv rank 99999; not in raw blocklists
+banking	hdbank.com.vn	curated seed; top-1m.csv rank 75868; not in raw blocklists
+banking	ocb.com.vn	curated seed; top-1m.csv rank 361562; not in raw blocklists
+banking	msb.com.vn	curated seed; top-1m.csv rank 154830; not in raw blocklists
+banking	seabank.com.vn	curated seed; top-1m.csv rank 331441; not in raw blocklists
+banking	shb.com.vn	curated seed; top-1m.csv rank 268041; not in raw blocklists
+banking	eximbank.com.vn	curated seed; top-1m.csv rank 451027; not in raw blocklists
+banking	scb.com.vn	curated seed; top-1m.csv rank 327729; not in raw blocklists
+banking	pvcombank.com.vn	curated seed; top-1m.csv rank 428241; not in raw blocklists
+banking	baovietbank.vn	curated seed; top-1m.csv rank 947276; not in raw blocklists
+banking	abbank.vn	curated seed; top-1m.csv rank 344249; not in raw blocklists
+banking	namabank.com.vn	curated seed; top-1m.csv rank 337823; not in raw blocklists
+banking	publicbank.com.vn	curated seed; top-1m.csv rank 628756; not in raw blocklists
+banking	vbsp.org.vn	curated seed; top-1m.csv rank 498984; not in raw blocklists
+banking	kienlongbank.com	curated seed; top-1m.csv rank 533376; not in raw blocklists
+banking	ncb-bank.vn	curated seed; top-1m.csv rank 383920; not in raw blocklists
+otp	authy.com	curated seed; top-1m.csv rank 13149; not in raw blocklists
+otp	telesign.com	curated seed; top-1m.csv rank 154704; not in raw blocklists
+otp	messagebird.com	curated seed; top-1m.csv rank 24322; not in raw blocklists
+otp	vonage.com	curated seed; top-1m.csv rank 12016; not in raw blocklists
+otp	nexmo.com	curated seed; top-1m.csv rank 59676; not in raw blocklists
+otp	plivo.com	curated seed; top-1m.csv rank 53625; not in raw blocklists
+otp	infobip.com	curated seed; top-1m.csv rank 5167; not in raw blocklists
+otp	sinch.com	curated seed; top-1m.csv rank 10169; not in raw blocklists
+otp	smsglobal.com	curated seed; top-1m.csv rank 308021; not in raw blocklists
+otp	textmagic.com	curated seed; top-1m.csv rank 105762; not in raw blocklists
+otp	clicksend.com	curated seed; top-1m.csv rank 102810; not in raw blocklists
+otp	google.com	curated seed; top-1m.csv rank 1; not in raw blocklists
+otp	signal.org	curated seed; top-1m.csv rank 2316; not in raw blocklists
+game	steampowered.com	curated seed; top-1m.csv rank 300; not in raw blocklists
+game	epicgames.com	curated seed; top-1m.csv rank 91; not in raw blocklists
+game	riotgames.com	curated seed; top-1m.csv rank 1290; not in raw blocklists
+game	garena.com	curated seed; top-1m.csv rank 2457; not in raw blocklists
+game	ea.com	curated seed; top-1m.csv rank 362; not in raw blocklists
+game	ubisoft.com	curated seed; top-1m.csv rank 3038; not in raw blocklists
+game	blizzard.com	curated seed; top-1m.csv rank 933; not in raw blocklists
+game	activision.com	curated seed; top-1m.csv rank 3640; not in raw blocklists
+game	xbox.com	curated seed; top-1m.csv rank 1901; not in raw blocklists
+game	playstation.com	curated seed; top-1m.csv rank 537; not in raw blocklists
+game	nintendo.com	curated seed; top-1m.csv rank 935; not in raw blocklists
+game	roblox.com	curated seed; top-1m.csv rank 82; not in raw blocklists
+game	minecraft.net	curated seed; top-1m.csv rank 2861; not in raw blocklists
+game	mojang.com	curated seed; top-1m.csv rank 2846; not in raw blocklists
+game	rockstargames.com	curated seed; top-1m.csv rank 2188; not in raw blocklists
+game	2k.com	curated seed; top-1m.csv rank 13120; not in raw blocklists
+game	bethesda.net	curated seed; top-1m.csv rank 7224; not in raw blocklists
+game	gog.com	curated seed; top-1m.csv rank 3391; not in raw blocklists
+game	itch.io	curated seed; top-1m.csv rank 700; not in raw blocklists
+game	battle.net	curated seed; top-1m.csv rank 1129; not in raw blocklists
+game	leagueoflegends.com	curated seed; top-1m.csv rank 4441; not in raw blocklists
+game	nexon.com	curated seed; top-1m.csv rank 2814; not in raw blocklists
+game	ncsoft.com	curated seed; top-1m.csv rank 23886; not in raw blocklists
+game	krafton.com	curated seed; top-1m.csv rank 17997; not in raw blocklists
+game	pubg.com	curated seed; top-1m.csv rank 18732; not in raw blocklists
+game	supercell.com	curated seed; top-1m.csv rank 552; not in raw blocklists
+game	gameloft.com	curated seed; top-1m.csv rank 3464; not in raw blocklists
+game	king.com	curated seed; top-1m.csv rank 5766; not in raw blocklists
+game	zynga.com	curated seed; top-1m.csv rank 2859; not in raw blocklists
+game	miniclip.com	curated seed; top-1m.csv rank 5743; not in raw blocklists
+game	pokemon.com	curated seed; top-1m.csv rank 3410; not in raw blocklists
+game	kongregate.com	curated seed; top-1m.csv rank 8806; not in raw blocklists
+game	poki.com	curated seed; top-1m.csv rank 873; not in raw blocklists
+game	crazygames.com	curated seed; top-1m.csv rank 1035; not in raw blocklists
+game	y8.com	curated seed; top-1m.csv rank 12344; not in raw blocklists
+game	mobilelegends.com	curated seed; top-1m.csv rank 25378; not in raw blocklists
+game	vng.com.vn	curated seed; top-1m.csv rank 326553; not in raw blocklists
+game	playstation.net	curated seed; top-1m.csv rank 198; not in raw blocklists
+game	ign.com	curated seed; top-1m.csv rank 2119; not in raw blocklists
+game	fandom.com	curated seed; top-1m.csv rank 591; not in raw blocklists
+game	curseforge.com	curated seed; top-1m.csv rank 951; not in raw blocklists
+game	nexusmods.com	curated seed; top-1m.csv rank 915; not in raw blocklists
+game	speedrun.com	curated seed; top-1m.csv rank 15684; not in raw blocklists
+video	youtube.com	curated seed; top-1m.csv rank 9; not in raw blocklists
+video	netflix.com	curated seed; top-1m.csv rank 40; not in raw blocklists
+video	vimeo.com	curated seed; top-1m.csv rank 83; not in raw blocklists
+video	dailymotion.com	curated seed; top-1m.csv rank 459; not in raw blocklists
+video	hulu.com	curated seed; top-1m.csv rank 1880; not in raw blocklists
+video	disneyplus.com	curated seed; top-1m.csv rank 822; not in raw blocklists
+video	hbomax.com	curated seed; top-1m.csv rank 2279; not in raw blocklists
+video	max.com	curated seed; top-1m.csv rank 310; not in raw blocklists
+video	primevideo.com	curated seed; top-1m.csv rank 686; not in raw blocklists
+video	crunchyroll.com	curated seed; top-1m.csv rank 2478; not in raw blocklists
+video	bilibili.com	curated seed; top-1m.csv rank 361; not in raw blocklists
+video	iqiyi.com	curated seed; top-1m.csv rank 1984; not in raw blocklists
+video	youku.com	curated seed; top-1m.csv rank 969; not in raw blocklists
+video	vidio.com	curated seed; top-1m.csv rank 6009; not in raw blocklists
+video	viu.com	curated seed; top-1m.csv rank 24763; not in raw blocklists
+video	rumble.com	curated seed; top-1m.csv rank 2692; not in raw blocklists
+video	vevo.com	curated seed; top-1m.csv rank 31369; not in raw blocklists
+video	sohu.com	curated seed; top-1m.csv rank 562; not in raw blocklists
+video	rutube.ru	curated seed; top-1m.csv rank 960; not in raw blocklists
+video	tubi.tv	curated seed; top-1m.csv rank 40304; not in raw blocklists
+video	pluto.tv	curated seed; top-1m.csv rank 1177; not in raw blocklists
+video	peacocktv.com	curated seed; top-1m.csv rank 1927; not in raw blocklists
+video	paramountplus.com	curated seed; top-1m.csv rank 908; not in raw blocklists
+video	hotstar.com	curated seed; top-1m.csv rank 3902; not in raw blocklists
+video	zee5.com	curated seed; top-1m.csv rank 6313; not in raw blocklists
+video	mxplayer.in	curated seed; top-1m.csv rank 10448; not in raw blocklists
+video	vtvgo.vn	curated seed; top-1m.csv rank 70621; not in raw blocklists
+video	fptplay.vn	curated seed; top-1m.csv rank 69519; not in raw blocklists
+video	tv360.vn	curated seed; top-1m.csv rank 63730; not in raw blocklists
+video	vieon.vn	curated seed; top-1m.csv rank 54972; not in raw blocklists
+updates	windowsupdate.com	curated seed; top-1m.csv rank 70; not in raw blocklists
+updates	debian.org	curated seed; top-1m.csv rank 328; not in raw blocklists
+updates	kernel.org	curated seed; top-1m.csv rank 1121; not in raw blocklists
+updates	mozilla.org	curated seed; top-1m.csv rank 97; not in raw blocklists
+updates	mozilla.net	curated seed; top-1m.csv rank 1677; not in raw blocklists
+updates	ffmpeg.org	curated seed; top-1m.csv rank 7413; not in raw blocklists
+updates	python.org	curated seed; top-1m.csv rank 706; not in raw blocklists
+updates	nodejs.org	curated seed; top-1m.csv rank 2147; not in raw blocklists
+updates	npmjs.com	curated seed; top-1m.csv rank 1979; not in raw blocklists
+updates	pypi.org	curated seed; top-1m.csv rank 2143; not in raw blocklists
+updates	rubygems.org	curated seed; top-1m.csv rank 12267; not in raw blocklists
+updates	crates.io	curated seed; top-1m.csv rank 6548; not in raw blocklists
+updates	golang.org	curated seed; top-1m.csv rank 5699; not in raw blocklists
+updates	go.dev	curated seed; top-1m.csv rank 2842; not in raw blocklists
+updates	docker.com	curated seed; top-1m.csv rank 517; not in raw blocklists
+updates	docker.io	curated seed; top-1m.csv rank 909; not in raw blocklists
+updates	gradle.org	curated seed; top-1m.csv rank 15196; not in raw blocklists
+updates	maven.org	curated seed; top-1m.csv rank 6865; not in raw blocklists
+updates	apache.org	curated seed; top-1m.csv rank 137; not in raw blocklists
+updates	jsdelivr.net	curated seed; top-1m.csv rank 312; not in raw blocklists
+updates	unpkg.com	curated seed; top-1m.csv rank 876; not in raw blocklists
+updates	cdnjs.com	curated seed; top-1m.csv rank 11791; not in raw blocklists
+updates	bootstrapcdn.com	curated seed; top-1m.csv rank 2127; not in raw blocklists
+updates	fastly.net	curated seed; top-1m.csv rank 41; not in raw blocklists
+updates	akamai.net	curated seed; top-1m.csv rank 12; not in raw blocklists
+updates	akamaized.net	curated seed; top-1m.csv rank 152; not in raw blocklists
+updates	azureedge.net	curated seed; top-1m.csv rank 219; not in raw blocklists
+updates	cdn77.com	curated seed; top-1m.csv rank 30824; not in raw blocklists
+updates	jquery.com	curated seed; top-1m.csv rank 589; not in raw blocklists
+updates	sourceforge.net	curated seed; top-1m.csv rank 253; not in raw blocklists
+updates	chocolatey.org	curated seed; top-1m.csv rank 16087; not in raw blocklists
+updates	brew.sh	curated seed; top-1m.csv rank 6014; not in raw blocklists
+updates	adobe.com	curated seed; top-1m.csv rank 63; not in raw blocklists
+updates	videolan.org	curated seed; top-1m.csv rank 3178; not in raw blocklists
+updates	7-zip.org	curated seed; top-1m.csv rank 5072; not in raw blocklists
+updates	notepad-plus-plus.org	curated seed; top-1m.csv rank 7909; not in raw blocklists
+updates	redhat.com	curated seed; top-1m.csv rank 701; not in raw blocklists
+updates	centos.org	curated seed; top-1m.csv rank 2833; not in raw blocklists
+updates	fedoraproject.org	curated seed; top-1m.csv rank 1424; not in raw blocklists
+updates	archlinux.org	curated seed; top-1m.csv rank 2682; not in raw blocklists
+updates	opensuse.org	curated seed; top-1m.csv rank 3754; not in raw blocklists
+updates	raspberrypi.com	curated seed; top-1m.csv rank 5262; not in raw blocklists
+updates	synology.com	curated seed; top-1m.csv rank 1837; not in raw blocklists
+updates	qnap.com	curated seed; top-1m.csv rank 4057; not in raw blocklists
+updates	ubuntu.com	curated seed; top-1m.csv rank 165; not in raw blocklists
+updates	canonical.com	curated seed; top-1m.csv rank 2584; not in raw blocklists
+updates	sublimetext.com	curated seed; top-1m.csv rank 13354; not in raw blocklists
+updates	jetbrains.com	curated seed; top-1m.csv rank 905; not in raw blocklists
+updates	eclipse.org	curated seed; top-1m.csv rank 4430; not in raw blocklists
+updates	postgresql.org	curated seed; top-1m.csv rank 1096; not in raw blocklists
+updates	mysql.com	curated seed; top-1m.csv rank 544; not in raw blocklists
+updates	oracle.com	curated seed; top-1m.csv rank 228; not in raw blocklists
+updates	java.com	curated seed; top-1m.csv rank 2483; not in raw blocklists
+updates	nvidia.com	curated seed; top-1m.csv rank 348; not in raw blocklists
+updates	amd.com	curated seed; top-1m.csv rank 1086; not in raw blocklists
+updates	intel.com	curated seed; top-1m.csv rank 461; not in raw blocklists
+updates	logitech.com	curated seed; top-1m.csv rank 2010; not in raw blocklists
+updates	asus.com	curated seed; top-1m.csv rank 716; not in raw blocklists
+updates	msi.com	curated seed; top-1m.csv rank 3733; not in raw blocklists
+updates	gigabyte.com	curated seed; top-1m.csv rank 8736; not in raw blocklists
+updates	lenovo.com	curated seed; top-1m.csv rank 769; not in raw blocklists
+updates	dell.com	curated seed; top-1m.csv rank 369; not in raw blocklists
+updates	hp.com	curated seed; top-1m.csv rank 293; not in raw blocklists
+updates	samsung.com	curated seed; top-1m.csv rank 124; not in raw blocklists
+updates	sony.com	curated seed; top-1m.csv rank 1992; not in raw blocklists
+updates	xiaomi.com	curated seed; top-1m.csv rank 237; not in raw blocklists
+updates	huawei.com	curated seed; top-1m.csv rank 484; not in raw blocklists
+updates	oppo.com	curated seed; top-1m.csv rank 4817; not in raw blocklists
+updates	vivo.com	curated seed; top-1m.csv rank 1144; not in raw blocklists
+updates	realme.com	curated seed; top-1m.csv rank 5163; not in raw blocklists
+updates	oneplus.com	curated seed; top-1m.csv rank 13365; not in raw blocklists
+updates	lg.com	curated seed; top-1m.csv rank 1079; not in raw blocklists
+updates	tp-link.com	curated seed; top-1m.csv rank 354; not in raw blocklists
+updates	mikrotik.com	curated seed; top-1m.csv rank 1149; not in raw blocklists
+updates	ui.com	curated seed; top-1m.csv rank 112; not in raw blocklists
+updates	netgear.com	curated seed; top-1m.csv rank 1057; not in raw blocklists
+social	facebook.com	curated seed; top-1m.csv rank 5; not in raw blocklists
+social	instagram.com	curated seed; top-1m.csv rank 14; not in raw blocklists
+social	twitter.com	curated seed; top-1m.csv rank 19; not in raw blocklists
+social	x.com	curated seed; top-1m.csv rank 46; not in raw blocklists
+social	linkedin.com	curated seed; top-1m.csv rank 17; not in raw blocklists
+social	reddit.com	curated seed; top-1m.csv rank 115; not in raw blocklists
+social	pinterest.com	curated seed; top-1m.csv rank 54; not in raw blocklists
+social	tumblr.com	curated seed; top-1m.csv rank 159; not in raw blocklists
+social	snapchat.com	curated seed; top-1m.csv rank 180; not in raw blocklists
+social	threads.net	curated seed; top-1m.csv rank 1795; not in raw blocklists
+social	bsky.app	curated seed; top-1m.csv rank 377; not in raw blocklists
+social	mastodon.social	curated seed; top-1m.csv rank 2683; not in raw blocklists
+social	quora.com	curated seed; top-1m.csv rank 509; not in raw blocklists
+social	medium.com	curated seed; top-1m.csv rank 210; not in raw blocklists
+social	discord.com	curated seed; top-1m.csv rank 183; not in raw blocklists
+social	telegram.org	curated seed; top-1m.csv rank 166; not in raw blocklists
+social	whatsapp.com	curated seed; top-1m.csv rank 60; not in raw blocklists
+social	zalo.me	curated seed; top-1m.csv rank 2566; not in raw blocklists
+social	line.me	curated seed; top-1m.csv rank 426; not in raw blocklists
+social	vk.com	curated seed; top-1m.csv rank 164; not in raw blocklists
+social	ok.ru	curated seed; top-1m.csv rank 365; not in raw blocklists
+social	weibo.com	curated seed; top-1m.csv rank 331; not in raw blocklists
+social	douyin.com	curated seed; top-1m.csv rank 1071; not in raw blocklists
+social	kuaishou.com	curated seed; top-1m.csv rank 2630; not in raw blocklists
+social	xiaohongshu.com	curated seed; top-1m.csv rank 1032; not in raw blocklists
+social	tiktok.com	curated seed; top-1m.csv rank 61; not in raw blocklists
+social	nextdoor.com	curated seed; top-1m.csv rank 2520; not in raw blocklists
+social	meetup.com	curated seed; top-1m.csv rank 1978; not in raw blocklists
+social	flickr.com	curated seed; top-1m.csv rank 186; not in raw blocklists
+social	vsco.co	curated seed; top-1m.csv rank 7798; not in raw blocklists
+social	9gag.com	curated seed; top-1m.csv rank 5745; not in raw blocklists
+social	tinder.com	curated seed; top-1m.csv rank 6013; not in raw blocklists
+social	bumble.com	curated seed; top-1m.csv rank 3227; not in raw blocklists
+social	mewe.com	curated seed; top-1m.csv rank 16233; not in raw blocklists
+search	bing.com	curated seed; top-1m.csv rank 48; not in raw blocklists
+search	duckduckgo.com	curated seed; top-1m.csv rank 477; not in raw blocklists
+search	yahoo.com	curated seed; top-1m.csv rank 68; not in raw blocklists
+search	yandex.ru	curated seed; top-1m.csv rank 106; not in raw blocklists
+search	baidu.com	curated seed; top-1m.csv rank 86; not in raw blocklists
+search	naver.com	curated seed; top-1m.csv rank 364; not in raw blocklists
+search	seznam.cz	curated seed; top-1m.csv rank 856; not in raw blocklists
+search	ecosia.org	curated seed; top-1m.csv rank 1021; not in raw blocklists
+search	qwant.com	curated seed; top-1m.csv rank 7104; not in raw blocklists
+search	startpage.com	curated seed; top-1m.csv rank 11808; not in raw blocklists
+search	brave.com	curated seed; top-1m.csv rank 271; not in raw blocklists
+search	kagi.com	curated seed; top-1m.csv rank 21145; not in raw blocklists
+search	sogou.com	curated seed; top-1m.csv rank 3198; not in raw blocklists
+news	bbc.com	curated seed; top-1m.csv rank 221; not in raw blocklists
+news	bbc.co.uk	curated seed; top-1m.csv rank 249; not in raw blocklists
+news	cnn.com	curated seed; top-1m.csv rank 156; not in raw blocklists
+news	nytimes.com	curated seed; top-1m.csv rank 163; not in raw blocklists
+news	theguardian.com	curated seed; top-1m.csv rank 200; not in raw blocklists
+news	reuters.com	curated seed; top-1m.csv rank 292; not in raw blocklists
+news	apnews.com	curated seed; top-1m.csv rank 687; not in raw blocklists
+news	bloomberg.com	curated seed; top-1m.csv rank 404; not in raw blocklists
+news	wsj.com	curated seed; top-1m.csv rank 305; not in raw blocklists
+news	washingtonpost.com	curated seed; top-1m.csv rank 416; not in raw blocklists
+news	ft.com	curated seed; top-1m.csv rank 595; not in raw blocklists
+news	aljazeera.com	curated seed; top-1m.csv rank 1293; not in raw blocklists
+news	dw.com	curated seed; top-1m.csv rank 1317; not in raw blocklists
+news	npr.org	curated seed; top-1m.csv rank 505; not in raw blocklists
+news	abc.net.au	curated seed; top-1m.csv rank 1271; not in raw blocklists
+news	cbc.ca	curated seed; top-1m.csv rank 1094; not in raw blocklists
+news	lemonde.fr	curated seed; top-1m.csv rank 710; not in raw blocklists
+news	spiegel.de	curated seed; top-1m.csv rank 702; not in raw blocklists
+news	elpais.com	curated seed; top-1m.csv rank 681; not in raw blocklists
+news	corriere.it	curated seed; top-1m.csv rank 900; not in raw blocklists
+news	asahi.com	curated seed; top-1m.csv rank 2930; not in raw blocklists
+news	nikkei.com	curated seed; top-1m.csv rank 774; not in raw blocklists
+news	scmp.com	curated seed; top-1m.csv rank 2544; not in raw blocklists
+news	straitstimes.com	curated seed; top-1m.csv rank 3403; not in raw blocklists
+cloud_mail	dropbox.com	curated seed; top-1m.csv rank 131; not in raw blocklists
+cloud_mail	box.com	curated seed; top-1m.csv rank 639; not in raw blocklists
+cloud_mail	icloud.com	curated seed; top-1m.csv rank 59; not in raw blocklists
+cloud_mail	outlook.com	curated seed; top-1m.csv rank 141; not in raw blocklists
+cloud_mail	live.com	curated seed; top-1m.csv rank 38; not in raw blocklists
+cloud_mail	hotmail.com	curated seed; top-1m.csv rank 2380; not in raw blocklists
+cloud_mail	mail.ru	curated seed; top-1m.csv rank 25; not in raw blocklists
+cloud_mail	protonmail.com	curated seed; top-1m.csv rank 12067; not in raw blocklists
+cloud_mail	proton.me	curated seed; top-1m.csv rank 2637; not in raw blocklists
+cloud_mail	tutanota.com	curated seed; top-1m.csv rank 19243; not in raw blocklists
+cloud_mail	fastmail.com	curated seed; top-1m.csv rank 11337; not in raw blocklists
+cloud_mail	zoho.com	curated seed; top-1m.csv rank 723; not in raw blocklists
+cloud_mail	gmx.com	curated seed; top-1m.csv rank 10696; not in raw blocklists
+cloud_mail	yahoo.co.jp	curated seed; top-1m.csv rank 468; not in raw blocklists
+cloud_mail	aol.com	curated seed; top-1m.csv rank 478; not in raw blocklists
+cloud_mail	evernote.com	curated seed; top-1m.csv rank 2691; not in raw blocklists
+ecommerce	amazon.com	curated seed; top-1m.csv rank 29; not in raw blocklists
+ecommerce	ebay.com	curated seed; top-1m.csv rank 208; not in raw blocklists
+ecommerce	etsy.com	curated seed; top-1m.csv rank 353; not in raw blocklists
+ecommerce	aliexpress.com	curated seed; top-1m.csv rank 428; not in raw blocklists
+ecommerce	alibaba.com	curated seed; top-1m.csv rank 437; not in raw blocklists
+ecommerce	walmart.com	curated seed; top-1m.csv rank 487; not in raw blocklists
+ecommerce	target.com	curated seed; top-1m.csv rank 626; not in raw blocklists
+ecommerce	bestbuy.com	curated seed; top-1m.csv rank 804; not in raw blocklists
+ecommerce	newegg.com	curated seed; top-1m.csv rank 5116; not in raw blocklists
+ecommerce	rakuten.co.jp	curated seed; top-1m.csv rank 590; not in raw blocklists
+ecommerce	zalando.de	curated seed; top-1m.csv rank 1229; not in raw blocklists
+ecommerce	asos.com	curated seed; top-1m.csv rank 2636; not in raw blocklists
+ecommerce	shein.com	curated seed; top-1m.csv rank 512; not in raw blocklists
+ecommerce	temu.com	curated seed; top-1m.csv rank 440; not in raw blocklists
+ecommerce	wayfair.com	curated seed; top-1m.csv rank 2693; not in raw blocklists
+ecommerce	ikea.com	curated seed; top-1m.csv rank 645; not in raw blocklists
+ecommerce	homedepot.com	curated seed; top-1m.csv rank 759; not in raw blocklists
+ecommerce	lowes.com	curated seed; top-1m.csv rank 967; not in raw blocklists
+ecommerce	costco.com	curated seed; top-1m.csv rank 979; not in raw blocklists
+ecommerce	carrefour.fr	curated seed; top-1m.csv rank 5844; not in raw blocklists
+ecommerce	tesco.com	curated seed; top-1m.csv rank 3718; not in raw blocklists
+ecommerce	otto.de	curated seed; top-1m.csv rank 918; not in raw blocklists
+ecommerce	mercadolibre.com	curated seed; top-1m.csv rank 1026; not in raw blocklists
+ecommerce	flipkart.com	curated seed; top-1m.csv rank 869; not in raw blocklists
+ecommerce	myntra.com	curated seed; top-1m.csv rank 1175; not in raw blocklists
+ecommerce	jd.com	curated seed; top-1m.csv rank 974; not in raw blocklists
+ecommerce	taobao.com	curated seed; top-1m.csv rank 456; not in raw blocklists
+ecommerce	tmall.com	curated seed; top-1m.csv rank 2658; not in raw blocklists
+ecommerce	pinduoduo.com	curated seed; top-1m.csv rank 2810; not in raw blocklists
+vietnam_ecommerce	shopee.vn	curated seed; top-1m.csv rank 3567; not in raw blocklists
+vietnam_ecommerce	tiki.vn	curated seed; top-1m.csv rank 49564; not in raw blocklists
+vietnam_ecommerce	lazada.vn	curated seed; top-1m.csv rank 12818; not in raw blocklists
+vietnam_ecommerce	sendo.vn	curated seed; top-1m.csv rank 234617; not in raw blocklists
+vietnam_ecommerce	thegioididong.com	curated seed; top-1m.csv rank 7332; not in raw blocklists
+vietnam_ecommerce	fptshop.com.vn	curated seed; top-1m.csv rank 47476; not in raw blocklists
+vietnam_ecommerce	cellphones.com.vn	curated seed; top-1m.csv rank 8362; not in raw blocklists
+vietnam_ecommerce	dienmayxanh.com	curated seed; top-1m.csv rank 17437; not in raw blocklists
+vietnam_ecommerce	hoanghamobile.com	curated seed; top-1m.csv rank 62214; not in raw blocklists
+vietnam_ecommerce	chotot.com	curated seed; top-1m.csv rank 14452; not in raw blocklists
+vietnam_ecommerce	vinid.net	curated seed; top-1m.csv rank 514230; not in raw blocklists
+vietnam_ecommerce	vinmec.com	curated seed; top-1m.csv rank 18737; not in raw blocklists
+vietnam_news	vnexpress.net	curated seed; top-1m.csv rank 1193; not in raw blocklists
+vietnam_news	dantri.com.vn	curated seed; top-1m.csv rank 5856; not in raw blocklists
+vietnam_news	tuoitre.vn	curated seed; top-1m.csv rank 5458; not in raw blocklists
+vietnam_news	thanhnien.vn	curated seed; top-1m.csv rank 6455; not in raw blocklists
+vietnam_news	vietnamnet.vn	curated seed; top-1m.csv rank 5529; not in raw blocklists
+vietnam_news	zing.vn	curated seed; top-1m.csv rank 9112; not in raw blocklists
+vietnam_news	kenh14.vn	curated seed; top-1m.csv rank 7687; not in raw blocklists
+vietnam_news	tienphong.vn	curated seed; top-1m.csv rank 29466; not in raw blocklists
+vietnam_news	nld.com.vn	curated seed; top-1m.csv rank 74505; not in raw blocklists
+vietnam_news	laodong.vn	curated seed; top-1m.csv rank 14961; not in raw blocklists
+vietnam_news	cafef.vn	curated seed; top-1m.csv rank 7009; not in raw blocklists
+vietnam_news	24h.com.vn	curated seed; top-1m.csv rank 1453; not in raw blocklists
+vietnam_news	soha.vn	curated seed; top-1m.csv rank 8000; not in raw blocklists
+vietnam_news	genk.vn	curated seed; top-1m.csv rank 109082; not in raw blocklists
+vietnam_news	tinhte.vn	curated seed; top-1m.csv rank 30086; not in raw blocklists
+vietnam_news	voz.vn	curated seed; top-1m.csv rank 16784; not in raw blocklists
+vietnam_news	vtv.vn	curated seed; top-1m.csv rank 30254; not in raw blocklists
+vietnam_news	vov.vn	curated seed; top-1m.csv rank 27353; not in raw blocklists
+vietnam_news	vietnamplus.vn	curated seed; top-1m.csv rank 22707; not in raw blocklists
+vietnam_gov_telco	dichvucong.gov.vn	curated seed; top-1m.csv rank 18431; not in raw blocklists
+vietnam_gov_telco	chinhphu.vn	curated seed; top-1m.csv rank 22669; not in raw blocklists
+vietnam_gov_telco	mof.gov.vn	curated seed; top-1m.csv rank 34099; not in raw blocklists
+vietnam_gov_telco	moh.gov.vn	curated seed; top-1m.csv rank 66090; not in raw blocklists
+vietnam_gov_telco	mic.gov.vn	curated seed; top-1m.csv rank 133425; not in raw blocklists
+vietnam_gov_telco	gso.gov.vn	curated seed; top-1m.csv rank 180994; not in raw blocklists
+vietnam_gov_telco	vneid.gov.vn	curated seed; top-1m.csv rank 50639; not in raw blocklists
+vietnam_gov_telco	vnpt.vn	curated seed; top-1m.csv rank 24906; not in raw blocklists
+vietnam_gov_telco	viettel.vn	curated seed; top-1m.csv rank 25481; not in raw blocklists
+vietnam_gov_telco	mobifone.vn	curated seed; top-1m.csv rank 56462; not in raw blocklists
+vietnam_gov_telco	fpt.com.vn	curated seed; top-1m.csv rank 235946; not in raw blocklists
+vietnam_gov_telco	fpt.vn	curated seed; top-1m.csv rank 15716; not in raw blocklists
+vietnam_gov_telco	vietjetair.com	curated seed; top-1m.csv rank 15972; not in raw blocklists
+vietnam_gov_telco	vietnamairlines.com	curated seed; top-1m.csv rank 23723; not in raw blocklists
+vietnam_gov_telco	vietravel.com	curated seed; top-1m.csv rank 166216; not in raw blocklists
+vietnam_gov_telco	bambooairways.com	curated seed; top-1m.csv rank 161046; not in raw blocklists
+vietnam_gov_telco	hocmai.vn	curated seed; top-1m.csv rank 67567; not in raw blocklists
+vietnam_gov_telco	topcv.vn	curated seed; top-1m.csv rank 31047; not in raw blocklists
+vietnam_gov_telco	vieclam24h.vn	curated seed; top-1m.csv rank 86119; not in raw blocklists
+vietnam_gov_telco	batdongsan.com.vn	curated seed; top-1m.csv rank 35486; not in raw blocklists
+maps_travel	openstreetmap.org	curated seed; top-1m.csv rank 411; not in raw blocklists
+maps_travel	waze.com	curated seed; top-1m.csv rank 1917; not in raw blocklists
+maps_travel	here.com	curated seed; top-1m.csv rank 2710; not in raw blocklists
+maps_travel	mapquest.com	curated seed; top-1m.csv rank 3154; not in raw blocklists
+maps_travel	tripadvisor.com	curated seed; top-1m.csv rank 603; not in raw blocklists
+maps_travel	booking.com	curated seed; top-1m.csv rank 306; not in raw blocklists
+maps_travel	agoda.com	curated seed; top-1m.csv rank 877; not in raw blocklists
+maps_travel	expedia.com	curated seed; top-1m.csv rank 2540; not in raw blocklists
+maps_travel	traveloka.com	curated seed; top-1m.csv rank 3300; not in raw blocklists
+maps_travel	airbnb.com	curated seed; top-1m.csv rank 739; not in raw blocklists
+maps_travel	skyscanner.net	curated seed; top-1m.csv rank 4628; not in raw blocklists
+maps_travel	kayak.com	curated seed; top-1m.csv rank 5833; not in raw blocklists
+maps_travel	trivago.com	curated seed; top-1m.csv rank 13780; not in raw blocklists
+education_reference	wikipedia.org	curated seed; top-1m.csv rank 36; not in raw blocklists
+education_reference	wikimedia.org	curated seed; top-1m.csv rank 209; not in raw blocklists
+education_reference	wiktionary.org	curated seed; top-1m.csv rank 1224; not in raw blocklists
+education_reference	khanacademy.org	curated seed; top-1m.csv rank 2428; not in raw blocklists
+education_reference	coursera.org	curated seed; top-1m.csv rank 1303; not in raw blocklists
+education_reference	edx.org	curated seed; top-1m.csv rank 3722; not in raw blocklists
+education_reference	udemy.com	curated seed; top-1m.csv rank 2007; not in raw blocklists
+education_reference	duolingo.com	curated seed; top-1m.csv rank 445; not in raw blocklists
+education_reference	stackoverflow.com	curated seed; top-1m.csv rank 582; not in raw blocklists
+education_reference	stackexchange.com	curated seed; top-1m.csv rank 1393; not in raw blocklists
+education_reference	w3.org	curated seed; top-1m.csv rank 174; not in raw blocklists
+education_reference	arxiv.org	curated seed; top-1m.csv rank 422; not in raw blocklists
+education_reference	britannica.com	curated seed; top-1m.csv rank 699; not in raw blocklists
+education_reference	dictionary.com	curated seed; top-1m.csv rank 3430; not in raw blocklists
+education_reference	merriam-webster.com	curated seed; top-1m.csv rank 658; not in raw blocklists
+dev_productivity	github.com	curated seed; top-1m.csv rank 30; not in raw blocklists
+dev_productivity	atlassian.com	curated seed; top-1m.csv rank 557; not in raw blocklists
+dev_productivity	trello.com	curated seed; top-1m.csv rank 1910; not in raw blocklists
+dev_productivity	asana.com	curated seed; top-1m.csv rank 2249; not in raw blocklists
+dev_productivity	slack.com	curated seed; top-1m.csv rank 289; not in raw blocklists
+dev_productivity	zoom.us	curated seed; top-1m.csv rank 58; not in raw blocklists
+dev_productivity	microsoft.com	curated seed; top-1m.csv rank 10; not in raw blocklists
+dev_productivity	office.com	curated seed; top-1m.csv rank 33; not in raw blocklists
+dev_productivity	figma.com	curated seed; top-1m.csv rank 866; not in raw blocklists
+dev_productivity	canva.com	curated seed; top-1m.csv rank 266; not in raw blocklists
+dev_productivity	miro.com	curated seed; top-1m.csv rank 2508; not in raw blocklists
+dev_productivity	lucid.app	curated seed; top-1m.csv rank 12700; not in raw blocklists
+dev_productivity	linear.app	curated seed; top-1m.csv rank 7504; not in raw blocklists
+music	spotify.com	curated seed; top-1m.csv rank 77; not in raw blocklists
+music	soundcloud.com	curated seed; top-1m.csv rank 202; not in raw blocklists
+music	deezer.com	curated seed; top-1m.csv rank 1822; not in raw blocklists
+music	pandora.com	curated seed; top-1m.csv rank 1118; not in raw blocklists
+music	tidal.com	curated seed; top-1m.csv rank 2838; not in raw blocklists
+music	nhaccuatui.com	curated seed; top-1m.csv rank 40428; not in raw blocklists
+music	zingmp3.vn	curated seed; top-1m.csv rank 20724; not in raw blocklists
+health_public	who.int	curated seed; top-1m.csv rank 264; not in raw blocklists
+health_public	cdc.gov	curated seed; top-1m.csv rank 352; not in raw blocklists
+health_public	nih.gov	curated seed; top-1m.csv rank 129; not in raw blocklists
+health_public	mayoclinic.org	curated seed; top-1m.csv rank 954; not in raw blocklists
+health_public	webmd.com	curated seed; top-1m.csv rank 1147; not in raw blocklists
+health_public	healthline.com	curated seed; top-1m.csv rank 1101; not in raw blocklists
+health_public	medlatec.vn	curated seed; top-1m.csv rank 62699; not in raw blocklists
+vietnam	minhngoc.net.vn	top-1m.csv rank 1736 .vn; not in raw blocklists; keyword filter
+vietnam	google.com.vn	top-1m.csv rank 3979 .vn; not in raw blocklists; keyword filter
+vietnam	thuvienphapluat.vn	top-1m.csv rank 6087 .vn; not in raw blocklists; keyword filter
+vietnam	zdn.vn	top-1m.csv rank 6745 .vn; not in raw blocklists; keyword filter
+vietnam	zadn.vn	top-1m.csv rank 7612 .vn; not in raw blocklists; keyword filter
+vietnam	gdt.gov.vn	top-1m.csv rank 7655 .vn; not in raw blocklists; keyword filter
+vietnam	misa.vn	top-1m.csv rank 8176 .vn; not in raw blocklists; keyword filter
+vietnam	bongda24h.vn	top-1m.csv rank 9003 .vn; not in raw blocklists; keyword filter
+vietnam	olm.vn	top-1m.csv rank 9281 .vn; not in raw blocklists; keyword filter
+vietnam	bongdaplus.vn	top-1m.csv rank 11077 .vn; not in raw blocklists; keyword filter
+vietnam	pavietnam.vn	top-1m.csv rank 11886 .vn; not in raw blocklists; keyword filter
+vietnam	vietel.com.vn	top-1m.csv rank 12688 .vn; not in raw blocklists; keyword filter
+vietnam	viettelidc.com.vn	top-1m.csv rank 13592 .vn; not in raw blocklists; keyword filter
+vietnam	dancuquocgia.gov.vn	top-1m.csv rank 13689 .vn; not in raw blocklists; keyword filter
+vietnam	archive.vn	top-1m.csv rank 14492 .vn; not in raw blocklists; keyword filter
+vietnam	bocongan.gov.vn	top-1m.csv rank 17782 .vn; not in raw blocklists; keyword filter
+vietnam	danviet.vn	top-1m.csv rank 18209 .vn; not in raw blocklists; keyword filter
+vietnam	thethao247.vn	top-1m.csv rank 18605 .vn; not in raw blocklists; keyword filter
+vietnam	vnn.vn	top-1m.csv rank 19575 .vn; not in raw blocklists; keyword filter
+vietnam	nhathuoclongchau.com.vn	top-1m.csv rank 19577 .vn; not in raw blocklists; keyword filter
+vietnam	znews.vn	top-1m.csv rank 20638 .vn; not in raw blocklists; keyword filter
+vietnam	flashscore.vn	top-1m.csv rank 21669 .vn; not in raw blocklists; keyword filter
+vietnam	inet.vn	top-1m.csv rank 22073 .vn; not in raw blocklists; keyword filter
+vietnam	napthe.vn	top-1m.csv rank 22603 .vn; not in raw blocklists; keyword filter
+vietnam	dcs.vn	top-1m.csv rank 22618 .vn; not in raw blocklists; keyword filter
+vietnam	dkkd.gov.vn	top-1m.csv rank 22687 .vn; not in raw blocklists; keyword filter
+vietnam	thethaovanhoa.vn	top-1m.csv rank 23744 .vn; not in raw blocklists; keyword filter
+vietnam	moet.gov.vn	top-1m.csv rank 23760 .vn; not in raw blocklists; keyword filter
+vietnam	vnu.edu.vn	top-1m.csv rank 25751 .vn; not in raw blocklists; keyword filter
+vietnam	matbao.vn	top-1m.csv rank 26323 .vn; not in raw blocklists; keyword filter
+vietnam	violet.vn	top-1m.csv rank 27041 .vn; not in raw blocklists; keyword filter
+vietnam	binhdanhocvuso.gov.vn	top-1m.csv rank 27290 .vn; not in raw blocklists; keyword filter
+vietnam	nhandan.vn	top-1m.csv rank 27387 .vn; not in raw blocklists; keyword filter
+vietnam	lms360.vn	top-1m.csv rank 27400 .vn; not in raw blocklists; keyword filter
+vietnam	mediacdn.vn	top-1m.csv rank 28389 .vn; not in raw blocklists; keyword filter
+vietnam	garena.vn	top-1m.csv rank 28574 .vn; not in raw blocklists; keyword filter
+vietnam	hochiminhcity.gov.vn	top-1m.csv rank 29758 .vn; not in raw blocklists; keyword filter
+vietnam	baochinhphu.vn	top-1m.csv rank 31136 .vn; not in raw blocklists; keyword filter
+vietnam	eva.vn	top-1m.csv rank 32607 .vn; not in raw blocklists; keyword filter
+vietnam	luatvietnam.vn	top-1m.csv rank 33808 .vn; not in raw blocklists; keyword filter
+vietnam	otofun.net.vn	top-1m.csv rank 34069 .vn; not in raw blocklists; keyword filter
+vietnam	vietnamnews.vn	top-1m.csv rank 34830 .vn; not in raw blocklists; keyword filter
+vietnam	suckhoedoisong.vn	top-1m.csv rank 34940 .vn; not in raw blocklists; keyword filter
+vietnam	baohiemxahoi.gov.vn	top-1m.csv rank 35117 .vn; not in raw blocklists; keyword filter
+vietnam	vnnic.vn	top-1m.csv rank 36591 .vn; not in raw blocklists; keyword filter
+vietnam	online.gov.vn	top-1m.csv rank 38183 .vn; not in raw blocklists; keyword filter
+vietnam	qdnd.vn	top-1m.csv rank 38365 .vn; not in raw blocklists; keyword filter
+vietnam	hinet.net.vn	top-1m.csv rank 38835 .vn; not in raw blocklists; keyword filter
+vietnam	hungyen.gov.vn	top-1m.csv rank 39391 .vn; not in raw blocklists; keyword filter
+vietnam	vietstock.vn	top-1m.csv rank 39959 .vn; not in raw blocklists; keyword filter
+vietnam	hanoi.gov.vn	top-1m.csv rank 39998 .vn; not in raw blocklists; keyword filter
+vietnam	hust.edu.vn	top-1m.csv rank 43668 .vn; not in raw blocklists; keyword filter
+vietnam	moj.gov.vn	top-1m.csv rank 44297 .vn; not in raw blocklists; keyword filter
+vietnam	vnanet.vn	top-1m.csv rank 45618 .vn; not in raw blocklists; keyword filter
+vietnam	vneconomy.vn	top-1m.csv rank 45647 .vn; not in raw blocklists; keyword filter
+vietnam	vtcnews.vn	top-1m.csv rank 45684 .vn; not in raw blocklists; keyword filter
+vietnam	pancake.vn	top-1m.csv rank 45843 .vn; not in raw blocklists; keyword filter
+vietnam	sggp.org.vn	top-1m.csv rank 45903 .vn; not in raw blocklists; keyword filter
+vietnam	download.com.vn	top-1m.csv rank 46145 .vn; not in raw blocklists; keyword filter
+vietnam	fireant.vn	top-1m.csv rank 46993 .vn; not in raw blocklists; keyword filter
+vietnam	afamily.vn	top-1m.csv rank 48296 .vn; not in raw blocklists; keyword filter
+vietnam	zingnews.vn	top-1m.csv rank 48297 .vn; not in raw blocklists; keyword filter
+vietnam	hcm.edu.vn	top-1m.csv rank 48360 .vn; not in raw blocklists; keyword filter
+vietnam	ueh.edu.vn	top-1m.csv rank 49110 .vn; not in raw blocklists; keyword filter
+vietnam	tenten.vn	top-1m.csv rank 49860 .vn; not in raw blocklists; keyword filter
+vietnam	bacninh.gov.vn	top-1m.csv rank 50877 .vn; not in raw blocklists; keyword filter
+vietnam	dongnai.gov.vn	top-1m.csv rank 51004 .vn; not in raw blocklists; keyword filter
+vietnam	saostar.vn	top-1m.csv rank 51974 .vn; not in raw blocklists; keyword filter
+vietnam	fpt.edu.vn	top-1m.csv rank 52243 .vn; not in raw blocklists; keyword filter
+vietnam	vietnambiz.vn	top-1m.csv rank 53173 .vn; not in raw blocklists; keyword filter
+vietnam	hcmut.edu.vn	top-1m.csv rank 53290 .vn; not in raw blocklists; keyword filter
+vietnam	neu.edu.vn	top-1m.csv rank 53760 .vn; not in raw blocklists; keyword filter
+vietnam	vnpost.vn	top-1m.csv rank 54866 .vn; not in raw blocklists; keyword filter
+vietnam	udn.vn	top-1m.csv rank 55028 .vn; not in raw blocklists; keyword filter
+vietnam	ngoisao.vn	top-1m.csv rank 55101 .vn; not in raw blocklists; keyword filter
+vietnam	voh.com.vn	top-1m.csv rank 55622 .vn; not in raw blocklists; keyword filter
+vietnam	airpay.vn	top-1m.csv rank 55745 .vn; not in raw blocklists; keyword filter
+vietnam	kiotviet.vn	top-1m.csv rank 57183 .vn; not in raw blocklists; keyword filter
+vietnam	hcmute.edu.vn	top-1m.csv rank 57729 .vn; not in raw blocklists; keyword filter
+vietnam	viettelpost.vn	top-1m.csv rank 57758 .vn; not in raw blocklists; keyword filter
+vietnam	duytan.edu.vn	top-1m.csv rank 58727 .vn; not in raw blocklists; keyword filter
+vietnam	bongda.com.vn	top-1m.csv rank 58740 .vn; not in raw blocklists; keyword filter
+vietnam	baotintuc.vn	top-1m.csv rank 58743 .vn; not in raw blocklists; keyword filter
+vietnam	ssi.com.vn	top-1m.csv rank 58819 .vn; not in raw blocklists; keyword filter
+vietnam	tdtu.edu.vn	top-1m.csv rank 58953 .vn; not in raw blocklists; keyword filter
+vietnam	hnue.edu.vn	top-1m.csv rank 59032 .vn; not in raw blocklists; keyword filter
+vietnam	honda.com.vn	top-1m.csv rank 59624 .vn; not in raw blocklists; keyword filter
+vietnam	cmccloud.com.vn	top-1m.csv rank 60158 .vn; not in raw blocklists; keyword filter
+vietnam	chiaki.vn	top-1m.csv rank 60227 .vn; not in raw blocklists; keyword filter
+vietnam	quangninh.gov.vn	top-1m.csv rank 61727 .vn; not in raw blocklists; keyword filter
+vietnam	baolamdong.vn	top-1m.csv rank 61806 .vn; not in raw blocklists; keyword filter
+vietnam	techz.vn	top-1m.csv rank 62309 .vn; not in raw blocklists; keyword filter
+vietnam	homecredit.vn	top-1m.csv rank 62389 .vn; not in raw blocklists; keyword filter
+vietnam	jtexpress.vn	top-1m.csv rank 62519 .vn; not in raw blocklists; keyword filter
+vietnam	vdconline.vn	top-1m.csv rank 62608 .vn; not in raw blocklists; keyword filter
+vietnam	danang.gov.vn	top-1m.csv rank 62651 .vn; not in raw blocklists; keyword filter
+vietnam	phenikaa-uni.edu.vn	top-1m.csv rank 62785 .vn; not in raw blocklists; keyword filter
+vietnam	ghn.vn	top-1m.csv rank 64199 .vn; not in raw blocklists; keyword filter
+vietnam	phunutoday.vn	top-1m.csv rank 64372 .vn; not in raw blocklists; keyword filter
+vietnam	easyinvoice.vn	top-1m.csv rank 64601 .vn; not in raw blocklists; keyword filter
+vietnam	iuh.edu.vn	top-1m.csv rank 65725 .vn; not in raw blocklists; keyword filter
+vietnam	vss.gov.vn	top-1m.csv rank 65789 .vn; not in raw blocklists; keyword filter
+vietnam	hanoi.edu.vn	top-1m.csv rank 65821 .vn; not in raw blocklists; keyword filter
+vietnam	hcmue.edu.vn	top-1m.csv rank 66502 .vn; not in raw blocklists; keyword filter
+vietnam	dongthap.gov.vn	top-1m.csv rank 66699 .vn; not in raw blocklists; keyword filter
+vietnam	vnpt-invoice.com.vn	top-1m.csv rank 67263 .vn; not in raw blocklists; keyword filter
+vietnam	mpi.gov.vn	top-1m.csv rank 67296 .vn; not in raw blocklists; keyword filter
+vietnam	tamanhhospital.vn	top-1m.csv rank 67427 .vn; not in raw blocklists; keyword filter
+vietnam	ou.edu.vn	top-1m.csv rank 67553 .vn; not in raw blocklists; keyword filter
+vietnam	meinvoice.vn	top-1m.csv rank 69021 .vn; not in raw blocklists; keyword filter
+vietnam	bacninh.edu.vn	top-1m.csv rank 69541 .vn; not in raw blocklists; keyword filter
+vietnam	foody.vn	top-1m.csv rank 69599 .vn; not in raw blocklists; keyword filter
+vietnam	moit.gov.vn	top-1m.csv rank 69647 .vn; not in raw blocklists; keyword filter
+vietnam	pnj.com.vn	top-1m.csv rank 70491 .vn; not in raw blocklists; keyword filter
+vietnam	vtc.vn	top-1m.csv rank 70661 .vn; not in raw blocklists; keyword filter
+vietnam	vietteltelecom.vn	top-1m.csv rank 70917 .vn; not in raw blocklists; keyword filter
+vietnam	viettelstore.vn	top-1m.csv rank 71025 .vn; not in raw blocklists; keyword filter
+vietnam	home.vn	top-1m.csv rank 71055 .vn; not in raw blocklists; keyword filter
+vietnam	vnedu.vn	top-1m.csv rank 71618 .vn; not in raw blocklists; keyword filter
+vietnam	anphatpc.com.vn	top-1m.csv rank 72044 .vn; not in raw blocklists; keyword filter
+vietnam	huflit.edu.vn	top-1m.csv rank 72521 .vn; not in raw blocklists; keyword filter
+vietnam	cgv.vn	top-1m.csv rank 72936 .vn; not in raw blocklists; keyword filter
+vietnam	mediamart.vn	top-1m.csv rank 73526 .vn; not in raw blocklists; keyword filter
+vietnam	immigration.gov.vn	top-1m.csv rank 73533 .vn; not in raw blocklists; keyword filter
+vietnam	hako.vn	top-1m.csv rank 73672 .vn; not in raw blocklists; keyword filter
+vietnam	nct.vn	top-1m.csv rank 74207 .vn; not in raw blocklists; keyword filter
+vietnam	evnspc.vn	top-1m.csv rank 75174 .vn; not in raw blocklists; keyword filter
+vietnam	hasaki.vn	top-1m.csv rank 75522 .vn; not in raw blocklists; keyword filter
+vietnam	cafebiz.vn	top-1m.csv rank 75659 .vn; not in raw blocklists; keyword filter
+vietnam	baoquocte.vn	top-1m.csv rank 75903 .vn; not in raw blocklists; keyword filter
+vietnam	congthuong.vn	top-1m.csv rank 76207 .vn; not in raw blocklists; keyword filter
+vietnam	tgdd.vn	top-1m.csv rank 77457 .vn; not in raw blocklists; keyword filter
+vietnam	vinschool.edu.vn	top-1m.csv rank 77590 .vn; not in raw blocklists; keyword filter
+vietnam	vnpt.com.vn	top-1m.csv rank 77773 .vn; not in raw blocklists; keyword filter
+vietnam	vlu.edu.vn	top-1m.csv rank 77918 .vn; not in raw blocklists; keyword filter
+vietnam	vio.edu.vn	top-1m.csv rank 79036 .vn; not in raw blocklists; keyword filter
+vietnam	hopamviet.vn	top-1m.csv rank 79070 .vn; not in raw blocklists; keyword filter
+vietnam	simthanglong.vn	top-1m.csv rank 79113 .vn; not in raw blocklists; keyword filter
+vietnam	vietlott.vn	top-1m.csv rank 79468 .vn; not in raw blocklists; keyword filter
+vietnam	ehoadon.vn	top-1m.csv rank 80440 .vn; not in raw blocklists; keyword filter
+vietnam	roblox.vn	top-1m.csv rank 80719 .vn; not in raw blocklists; keyword filter
+vietnam	vncdc.gov.vn	top-1m.csv rank 80757 .vn; not in raw blocklists; keyword filter
+vietnam	mobilecity.vn	top-1m.csv rank 81224 .vn; not in raw blocklists; keyword filter
+vietnam	gialai.gov.vn	top-1m.csv rank 81373 .vn; not in raw blocklists; keyword filter
+vietnam	tdmu.edu.vn	top-1m.csv rank 81616 .vn; not in raw blocklists; keyword filter
+vietnam	nxbgd.vn	top-1m.csv rank 81654 .vn; not in raw blocklists; keyword filter
+vietnam	trangnguyen.edu.vn	top-1m.csv rank 81835 .vn; not in raw blocklists; keyword filter
+vietnam	bidv.vn	top-1m.csv rank 81900 .vn; not in raw blocklists; keyword filter
+vietnam	tenmien.vn	top-1m.csv rank 82028 .vn; not in raw blocklists; keyword filter
+vietnam	cnnd.vn	top-1m.csv rank 82109 .vn; not in raw blocklists; keyword filter
+vietnam	baonghean.vn	top-1m.csv rank 82304 .vn; not in raw blocklists; keyword filter
+vietnam	saigonnewport.com.vn	top-1m.csv rank 82506 .vn; not in raw blocklists; keyword filter
+vietnam	nongnghiepmoitruong.vn	top-1m.csv rank 83023 .vn; not in raw blocklists; keyword filter
+vietnam	xuatnhapcanh.gov.vn	top-1m.csv rank 83175 .vn; not in raw blocklists; keyword filter
+vietnam	tripadvisor.com.vn	top-1m.csv rank 83257 .vn; not in raw blocklists; keyword filter
+vietnam	vncare.vn	top-1m.csv rank 83614 .vn; not in raw blocklists; keyword filter
+vietnam	k12online.vn	top-1m.csv rank 83965 .vn; not in raw blocklists; keyword filter
+vietnam	vncdn.vn	top-1m.csv rank 84070 .vn; not in raw blocklists; keyword filter
+vietnam	baodautu.vn	top-1m.csv rank 84728 .vn; not in raw blocklists; keyword filter
+vietnam	cafeland.vn	top-1m.csv rank 84865 .vn; not in raw blocklists; keyword filter
+vietnam	phutho.gov.vn	top-1m.csv rank 85042 .vn; not in raw blocklists; keyword filter
+vietnam	hoclieu.vn	top-1m.csv rank 85064 .vn; not in raw blocklists; keyword filter
+vietnam	fdown.vn	top-1m.csv rank 85099 .vn; not in raw blocklists; keyword filter
+vietnam	aiservice.vn	top-1m.csv rank 85109 .vn; not in raw blocklists; keyword filter
+vietnam	nguoiduatin.vn	top-1m.csv rank 85992 .vn; not in raw blocklists; keyword filter
+vietnam	ctu.edu.vn	top-1m.csv rank 86640 .vn; not in raw blocklists; keyword filter
+vietnam	vlute.edu.vn	top-1m.csv rank 86872 .vn; not in raw blocklists; keyword filter
+vietnam	isacombank.com.vn	top-1m.csv rank 87472 .vn; not in raw blocklists; keyword filter
+vietnam	amway.com.vn	top-1m.csv rank 87845 .vn; not in raw blocklists; keyword filter
+vietnam	hungmobile.vn	top-1m.csv rank 87999 .vn; not in raw blocklists; keyword filter
+vietnam	abay.vn	top-1m.csv rank 88690 .vn; not in raw blocklists; keyword filter
+vietnam	qlms.vn	top-1m.csv rank 88935 .vn; not in raw blocklists; keyword filter
+vietnam	ntu.edu.vn	top-1m.csv rank 89587 .vn; not in raw blocklists; keyword filter
+vietnam	vir.com.vn	top-1m.csv rank 89980 .vn; not in raw blocklists; keyword filter
+vietnam	plo.vn	top-1m.csv rank 90050 .vn; not in raw blocklists; keyword filter
+vietnam	hcmiu.edu.vn	top-1m.csv rank 90249 .vn; not in raw blocklists; keyword filter
+vietnam	snaptik.vn	top-1m.csv rank 90578 .vn; not in raw blocklists; keyword filter
+vietnam	mofa.gov.vn	top-1m.csv rank 90622 .vn; not in raw blocklists; keyword filter
+vietnam	qlgd.edu.vn	top-1m.csv rank 90770 .vn; not in raw blocklists; keyword filter
+vietnam	vnptdaklak.vn	top-1m.csv rank 91042 .vn; not in raw blocklists; keyword filter
+vietnam	tmu.edu.vn	top-1m.csv rank 91127 .vn; not in raw blocklists; keyword filter
+vietnam	mathx.vn	top-1m.csv rank 91657 .vn; not in raw blocklists; keyword filter
+vietnam	cenm.vn	top-1m.csv rank 92454 .vn; not in raw blocklists; keyword filter
+vietnam	congdanhoctap.vn	top-1m.csv rank 92523 .vn; not in raw blocklists; keyword filter
+vietnam	eco-tek.com.vn	top-1m.csv rank 92696 .vn; not in raw blocklists; keyword filter
+vietnam	emg.edu.vn	top-1m.csv rank 92738 .vn; not in raw blocklists; keyword filter
+vietnam	hpnet.vn	top-1m.csv rank 93049 .vn; not in raw blocklists; keyword filter
+vietnam	ketqua.vn	top-1m.csv rank 93281 .vn; not in raw blocklists; keyword filter
+vietnam	quanlytruonghoc.edu.vn	top-1m.csv rank 94025 .vn; not in raw blocklists; keyword filter
+vietnam	soketqua.vn	top-1m.csv rank 94355 .vn; not in raw blocklists; keyword filter
+vietnam	tng.vn	top-1m.csv rank 94545 .vn; not in raw blocklists; keyword filter
+vietnam	vtsmas.vn	top-1m.csv rank 94708 .vn; not in raw blocklists; keyword filter
+vietnam	daklak.gov.vn	top-1m.csv rank 95032 .vn; not in raw blocklists; keyword filter
+vietnam	dangcongsan.vn	top-1m.csv rank 95241 .vn; not in raw blocklists; keyword filter
+vietnam	lqdoj.edu.vn	top-1m.csv rank 97085 .vn; not in raw blocklists; keyword filter
+vietnam	petrolimex.com.vn	top-1m.csv rank 97136 .vn; not in raw blocklists; keyword filter
+vietnam	amis.vn	top-1m.csv rank 98573 .vn; not in raw blocklists; keyword filter
+vietnam	sbv.gov.vn	top-1m.csv rank 98855 .vn; not in raw blocklists; keyword filter
+vietnam	lazi.vn	top-1m.csv rank 99035 .vn; not in raw blocklists; keyword filter
+vietnam	cmctelecom.vn	top-1m.csv rank 99426 .vn; not in raw blocklists; keyword filter
+vietnam	evisa.gov.vn	top-1m.csv rank 99434 .vn; not in raw blocklists; keyword filter
+vietnam	fado.vn	top-1m.csv rank 101078 .vn; not in raw blocklists; keyword filter
+vietnam	thanhhoa.gov.vn	top-1m.csv rank 101265 .vn; not in raw blocklists; keyword filter
+vietnam	easyinvoice.com.vn	top-1m.csv rank 101280 .vn; not in raw blocklists; keyword filter
+vietnam	onluyen.vn	top-1m.csv rank 102567 .vn; not in raw blocklists; keyword filter
+vietnam	baophapluat.vn	top-1m.csv rank 103301 .vn; not in raw blocklists; keyword filter
+vietnam	smartsign.com.vn	top-1m.csv rank 104686 .vn; not in raw blocklists; keyword filter
+vietnam	quangtri.gov.vn	top-1m.csv rank 105237 .vn; not in raw blocklists; keyword filter
+vietnam	hoc24.vn	top-1m.csv rank 105715 .vn; not in raw blocklists; keyword filter
+vietnam	nitori.com.vn	top-1m.csv rank 105900 .vn; not in raw blocklists; keyword filter
+vietnam	bds68.com.vn	top-1m.csv rank 107152 .vn; not in raw blocklists; keyword filter
+vietnam	dongnai.edu.vn	top-1m.csv rank 107843 .vn; not in raw blocklists; keyword filter
+vietnam	enetstudy.vn	top-1m.csv rank 107876 .vn; not in raw blocklists; keyword filter
+vietnam	mihaohao.vn	top-1m.csv rank 108131 .vn; not in raw blocklists; keyword filter
+vietnam	pcgd.vn	top-1m.csv rank 108208 .vn; not in raw blocklists; keyword filter
+vietnam	ngsp.gov.vn	top-1m.csv rank 108872 .vn; not in raw blocklists; keyword filter
+vietnam	vnav.vn	top-1m.csv rank 109295 .vn; not in raw blocklists; keyword filter
+vietnam	evn.com.vn	top-1m.csv rank 109369 .vn; not in raw blocklists; keyword filter
+vietnam	netnam.vn	top-1m.csv rank 110361 .vn; not in raw blocklists; keyword filter
+vietnam	ninhbinh.gov.vn	top-1m.csv rank 110443 .vn; not in raw blocklists; keyword filter
+vietnam	lamdong.gov.vn	top-1m.csv rank 111787 .vn; not in raw blocklists; keyword filter
+vietnam	jobsgo.vn	top-1m.csv rank 111817 .vn; not in raw blocklists; keyword filter
+vietnam	bnews.vn	top-1m.csv rank 112045 .vn; not in raw blocklists; keyword filter
+vietnam	taimienphi.vn	top-1m.csv rank 112986 .vn; not in raw blocklists; keyword filter
+vietnam	cantho.gov.vn	top-1m.csv rank 113309 .vn; not in raw blocklists; keyword filter
+vietnam	kienthuc.net.vn	top-1m.csv rank 114862 .vn; not in raw blocklists; keyword filter
+vietnam	vccloud.vn	top-1m.csv rank 114894 .vn; not in raw blocklists; keyword filter
+vietnam	giaoducthoidai.vn	top-1m.csv rank 115197 .vn; not in raw blocklists; keyword filter
+vietnam	goplus.com.vn	top-1m.csv rank 116395 .vn; not in raw blocklists; keyword filter
+vietnam	luatsulaocai.vn	top-1m.csv rank 116959 .vn; not in raw blocklists; keyword filter
+vietnam	vovworld.vn	top-1m.csv rank 117151 .vn; not in raw blocklists; keyword filter
+vietnam	dlu.edu.vn	top-1m.csv rank 117899 .vn; not in raw blocklists; keyword filter
+vietnam	sohatv.vn	top-1m.csv rank 118729 .vn; not in raw blocklists; keyword filter
+vietnam	hcmus.edu.vn	top-1m.csv rank 119349 .vn; not in raw blocklists; keyword filter
+vietnam	sapo.vn	top-1m.csv rank 119578 .vn; not in raw blocklists; keyword filter
+vietnam	tayninh.gov.vn	top-1m.csv rank 119950 .vn; not in raw blocklists; keyword filter
+vietnam	quangngai.gov.vn	top-1m.csv rank 119972 .vn; not in raw blocklists; keyword filter
+vietnam	vbpl.vn	top-1m.csv rank 121937 .vn; not in raw blocklists; keyword filter
+vietnam	sbz.vn	top-1m.csv rank 123682 .vn; not in raw blocklists; keyword filter
+vietnam	laichau.gov.vn	top-1m.csv rank 123824 .vn; not in raw blocklists; keyword filter
+vietnam	rmit.edu.vn	top-1m.csv rank 124060 .vn; not in raw blocklists; keyword filter
+vietnam	vinfast.vn	top-1m.csv rank 124161 .vn; not in raw blocklists; keyword filter
+vietnam	anninhthudo.vn	top-1m.csv rank 124415 .vn; not in raw blocklists; keyword filter
+vietnam	ntt.edu.vn	top-1m.csv rank 124472 .vn; not in raw blocklists; keyword filter
+vietnam	clue.edu.vn	top-1m.csv rank 124770 .vn; not in raw blocklists; keyword filter
+vietnam	hgcc.edu.vn	top-1m.csv rank 124944 .vn; not in raw blocklists; keyword filter
+vietnam	customs.gov.vn	top-1m.csv rank 125165 .vn; not in raw blocklists; keyword filter
+vietnam	petrotimes.vn	top-1m.csv rank 125729 .vn; not in raw blocklists; keyword filter
+vietnam	dangkykinhdoanh.gov.vn	top-1m.csv rank 126394 .vn; not in raw blocklists; keyword filter
+vietnam	thainguyen.gov.vn	top-1m.csv rank 126492 .vn; not in raw blocklists; keyword filter
+vietnam	fptonline.vn	top-1m.csv rank 126549 .vn; not in raw blocklists; keyword filter
+vietnam	vdc2.vn	top-1m.csv rank 126659 .vn; not in raw blocklists; keyword filter
+vietnam	skyscanner.com.vn	top-1m.csv rank 126880 .vn; not in raw blocklists; keyword filter
+vietnam	viettel.com.vn	top-1m.csv rank 127322 .vn; not in raw blocklists; keyword filter
+vietnam	alonhadat.com.vn	top-1m.csv rank 127404 .vn; not in raw blocklists; keyword filter
+vietnam	vietnamtourism.gov.vn	top-1m.csv rank 127955 .vn; not in raw blocklists; keyword filter
+vietnam	1cdn.vn	top-1m.csv rank 129479 .vn; not in raw blocklists; keyword filter
+vietnam	123job.vn	top-1m.csv rank 130160 .vn; not in raw blocklists; keyword filter
+vietnam	nghean.gov.vn	top-1m.csv rank 131305 .vn; not in raw blocklists; keyword filter
+vietnam	phongvu.vn	top-1m.csv rank 132094 .vn; not in raw blocklists; keyword filter
+vietnam	dembuon.vn	top-1m.csv rank 132954 .vn; not in raw blocklists; keyword filter
+vietnam	vinahost.vn	top-1m.csv rank 133533 .vn; not in raw blocklists; keyword filter
+vietnam	go.vn	top-1m.csv rank 133609 .vn; not in raw blocklists; keyword filter
+vietnam	ftu.edu.vn	top-1m.csv rank 134044 .vn; not in raw blocklists; keyword filter
+vietnam	tailieu.vn	top-1m.csv rank 135472 .vn; not in raw blocklists; keyword filter
+vietnam	dthu.edu.vn	top-1m.csv rank 135998 .vn; not in raw blocklists; keyword filter
+vietnam	ufm.edu.vn	top-1m.csv rank 136202 .vn; not in raw blocklists; keyword filter
+vietnam	24hmoney.vn	top-1m.csv rank 136365 .vn; not in raw blocklists; keyword filter
+vietnam	ipos.vn	top-1m.csv rank 137105 .vn; not in raw blocklists; keyword filter
+vietnam	giaoduc.net.vn	top-1m.csv rank 137329 .vn; not in raw blocklists; keyword filter
+vietnam	vtvdigital.vn	top-1m.csv rank 137377 .vn; not in raw blocklists; keyword filter
+vietnam	base.vn	top-1m.csv rank 138382 .vn; not in raw blocklists; keyword filter
+vietnam	coccoc.vn	top-1m.csv rank 138695 .vn; not in raw blocklists; keyword filter
+vietnam	baodanang.vn	top-1m.csv rank 138886 .vn; not in raw blocklists; keyword filter
+vietnam	tinnhanhchungkhoan.vn	top-1m.csv rank 138920 .vn; not in raw blocklists; keyword filter
+vietnam	zim.vn	top-1m.csv rank 139356 .vn; not in raw blocklists; keyword filter
+vietnam	kenhsinhvien.vn	top-1m.csv rank 139975 .vn; not in raw blocklists; keyword filter
+vietnam	zmedia.vn	top-1m.csv rank 140301 .vn; not in raw blocklists; keyword filter
+vietnam	baoviet.com.vn	top-1m.csv rank 140485 .vn; not in raw blocklists; keyword filter
+vietnam	agu.edu.vn	top-1m.csv rank 140569 .vn; not in raw blocklists; keyword filter
+vietnam	bizfly.vn	top-1m.csv rank 140671 .vn; not in raw blocklists; keyword filter
+vietnam	vietbao.vn	top-1m.csv rank 141049 .vn; not in raw blocklists; keyword filter
+vietnam	haui.edu.vn	top-1m.csv rank 141330 .vn; not in raw blocklists; keyword filter
+vietnam	pharmacity.vn	top-1m.csv rank 141451 .vn; not in raw blocklists; keyword filter
+vietnam	lehoivietnam.com.vn	top-1m.csv rank 141622 .vn; not in raw blocklists; keyword filter
+vietnam	tvu.edu.vn	top-1m.csv rank 141723 .vn; not in raw blocklists; keyword filter
+vietnam	baodongnai.com.vn	top-1m.csv rank 141882 .vn; not in raw blocklists; keyword filter
+vietnam	ut.edu.vn	top-1m.csv rank 142053 .vn; not in raw blocklists; keyword filter
+vietnam	luatminhkhue.vn	top-1m.csv rank 142087 .vn; not in raw blocklists; keyword filter
+vietnam	tlu.edu.vn	top-1m.csv rank 142337 .vn; not in raw blocklists; keyword filter
+vietnam	hoatieu.vn	top-1m.csv rank 142408 .vn; not in raw blocklists; keyword filter
+vietnam	khoindvn.io.vn	top-1m.csv rank 142445 .vn; not in raw blocklists; keyword filter
+vietnam	hcmussh.edu.vn	top-1m.csv rank 142515 .vn; not in raw blocklists; keyword filter
+vietnam	haiphong.edu.vn	top-1m.csv rank 143029 .vn; not in raw blocklists; keyword filter
+vietnam	dienbien.gov.vn	top-1m.csv rank 143399 .vn; not in raw blocklists; keyword filter
+vietnam	cand.com.vn	top-1m.csv rank 143581 .vn; not in raw blocklists; keyword filter
+vietnam	moha.gov.vn	top-1m.csv rank 143790 .vn; not in raw blocklists; keyword filter
+vietnam	shein.com.vn	top-1m.csv rank 144685 .vn; not in raw blocklists; keyword filter
+vietnam	nina.vn	top-1m.csv rank 145017 .vn; not in raw blocklists; keyword filter
+vietnam	5giay.vn	top-1m.csv rank 145148 .vn; not in raw blocklists; keyword filter
+vietnam	haiphong.gov.vn	top-1m.csv rank 145359 .vn; not in raw blocklists; keyword filter
+vietnam	kinhtedothi.vn	top-1m.csv rank 145572 .vn; not in raw blocklists; keyword filter
+vietnam	huit.edu.vn	top-1m.csv rank 146053 .vn; not in raw blocklists; keyword filter
+vietnam	baohatinh.vn	top-1m.csv rank 146130 .vn; not in raw blocklists; keyword filter
+vietnam	thanhuytphcm.vn	top-1m.csv rank 146709 .vn; not in raw blocklists; keyword filter
+vietnam	tintuconline.com.vn	top-1m.csv rank 148522 .vn; not in raw blocklists; keyword filter
+vietnam	aiti.edu.vn	top-1m.csv rank 148832 .vn; not in raw blocklists; keyword filter
+vietnam	shopeepay.vn	top-1m.csv rank 149245 .vn; not in raw blocklists; keyword filter
+vietnam	tphcm.gov.vn	top-1m.csv rank 149363 .vn; not in raw blocklists; keyword filter
+vietnam	doisongphapluat.com.vn	top-1m.csv rank 149809 .vn; not in raw blocklists; keyword filter
+vietnam	hutech.edu.vn	top-1m.csv rank 149986 .vn; not in raw blocklists; keyword filter
+vietnam	2sao.vn	top-1m.csv rank 150549 .vn; not in raw blocklists; keyword filter
+vietnam	sonthuy.com.vn	top-1m.csv rank 150612 .vn; not in raw blocklists; keyword filter
+vietnam	dksh.com.vn	top-1m.csv rank 151203 .vn; not in raw blocklists; keyword filter
+vietnam	lhu.edu.vn	top-1m.csv rank 152290 .vn; not in raw blocklists; keyword filter
+vietnam	minhngoc.com.vn	top-1m.csv rank 152539 .vn; not in raw blocklists; keyword filter
+vietnam	tuoitrenews.vn	top-1m.csv rank 152690 .vn; not in raw blocklists; keyword filter
+vietnam	thanhtra.com.vn	top-1m.csv rank 152953 .vn; not in raw blocklists; keyword filter
+vietnam	bacgiang.gov.vn	top-1m.csv rank 153655 .vn; not in raw blocklists; keyword filter
+vietnam	winmart.vn	top-1m.csv rank 153945 .vn; not in raw blocklists; keyword filter
+vietnam	vnreview.vn	top-1m.csv rank 154046 .vn; not in raw blocklists; keyword filter
+vietnam	thoibaotaichinhvietnam.vn	top-1m.csv rank 154565 .vn; not in raw blocklists; keyword filter
+vietnam	tuvi.vn	top-1m.csv rank 154809 .vn; not in raw blocklists; keyword filter
+vietnam	mi9.vn	top-1m.csv rank 154834 .vn; not in raw blocklists; keyword filter
+vietnam	thanhnien.com.vn	top-1m.csv rank 155649 .vn; not in raw blocklists; keyword filter
+vietnam	dienthoaivui.com.vn	top-1m.csv rank 156154 .vn; not in raw blocklists; keyword filter
+vietnam	hmu.edu.vn	top-1m.csv rank 157263 .vn; not in raw blocklists; keyword filter
+vietnam	vinhuni.edu.vn	top-1m.csv rank 157365 .vn; not in raw blocklists; keyword filter
+vietnam	viettimes.vn	top-1m.csv rank 158468 .vn; not in raw blocklists; keyword filter
+vietnam	nso.gov.vn	top-1m.csv rank 158495 .vn; not in raw blocklists; keyword filter
+vietnam	tapchicongthuong.vn	top-1m.csv rank 158937 .vn; not in raw blocklists; keyword filter
+vietnam	viettelpost.com.vn	top-1m.csv rank 158956 .vn; not in raw blocklists; keyword filter
+vietnam	nhanhoa.com.vn	top-1m.csv rank 158966 .vn; not in raw blocklists; keyword filter
+vietnam	baoangiang.com.vn	top-1m.csv rank 159851 .vn; not in raw blocklists; keyword filter
+vietnam	angiang.gov.vn	top-1m.csv rank 160006 .vn; not in raw blocklists; keyword filter
+vietnam	laocai.gov.vn	top-1m.csv rank 160600 .vn; not in raw blocklists; keyword filter
+vietnam	emailserver.vn	top-1m.csv rank 160631 .vn; not in raw blocklists; keyword filter
+vietnam	haphong.edu.vn	top-1m.csv rank 161118 .vn; not in raw blocklists; keyword filter
+vietnam	fshare.vn	top-1m.csv rank 161621 .vn; not in raw blocklists; keyword filter
+vietnam	vmms.vn	top-1m.csv rank 161911 .vn; not in raw blocklists; keyword filter
+vietnam	aiavatar.vn	top-1m.csv rank 162089 .vn; not in raw blocklists; keyword filter
+vietnam	tayninh.edu.vn	top-1m.csv rank 162619 .vn; not in raw blocklists; keyword filter
+vietnam	thesaigontimes.vn	top-1m.csv rank 163823 .vn; not in raw blocklists; keyword filter
+vietnam	sctv.vn	top-1m.csv rank 164101 .vn; not in raw blocklists; keyword filter
+vietnam	bounce.com.vn	top-1m.csv rank 165370 .vn; not in raw blocklists; keyword filter
+vietnam	hou.edu.vn	top-1m.csv rank 167905 .vn; not in raw blocklists; keyword filter
+vietnam	baocantho.com.vn	top-1m.csv rank 168245 .vn; not in raw blocklists; keyword filter
+vietnam	synerfy.vn	top-1m.csv rank 168327 .vn; not in raw blocklists; keyword filter
+vietnam	khanhhoa.gov.vn	top-1m.csv rank 169633 .vn; not in raw blocklists; keyword filter
+vietnam	autopro.com.vn	top-1m.csv rank 169877 .vn; not in raw blocklists; keyword filter
+vietnam	npc.com.vn	top-1m.csv rank 170048 .vn; not in raw blocklists; keyword filter
+vietnam	hatinh.gov.vn	top-1m.csv rank 170248 .vn; not in raw blocklists; keyword filter
+vietnam	viostore.vn	top-1m.csv rank 170356 .vn; not in raw blocklists; keyword filter
+vietnam	caobang.gov.vn	top-1m.csv rank 170457 .vn; not in raw blocklists; keyword filter
+vietnam	diendandoanhnghiep.vn	top-1m.csv rank 171741 .vn; not in raw blocklists; keyword filter
+vietnam	thientue.vn	top-1m.csv rank 172234 .vn; not in raw blocklists; keyword filter
+vietnam	vr.org.vn	top-1m.csv rank 172973 .vn; not in raw blocklists; keyword filter
+vietnam	khanhhoa.edu.vn	top-1m.csv rank 173719 .vn; not in raw blocklists; keyword filter
+vietnam	letco.vn	top-1m.csv rank 173801 .vn; not in raw blocklists; keyword filter
+vietnam	aigato.vn	top-1m.csv rank 174458 .vn; not in raw blocklists; keyword filter
+vietnam	clickbuy.com.vn	top-1m.csv rank 174949 .vn; not in raw blocklists; keyword filter
+vietnam	anycast.vn	top-1m.csv rank 175487 .vn; not in raw blocklists; keyword filter
+vietnam	saigonnet.vn	top-1m.csv rank 176156 .vn; not in raw blocklists; keyword filter
+vietnam	caresoft.vn	top-1m.csv rank 176325 .vn; not in raw blocklists; keyword filter
+vietnam	hpu2.edu.vn	top-1m.csv rank 176844 .vn; not in raw blocklists; keyword filter
+vietnam	hc.com.vn	top-1m.csv rank 176926 .vn; not in raw blocklists; keyword filter
+vietnam	luutruso.vn	top-1m.csv rank 176990 .vn; not in raw blocklists; keyword filter
+vietnam	qtsc.com.vn	top-1m.csv rank 177077 .vn; not in raw blocklists; keyword filter
+vietnam	hvtc.edu.vn	top-1m.csv rank 177798 .vn; not in raw blocklists; keyword filter
+vietnam	vgcloud.vn	top-1m.csv rank 178030 .vn; not in raw blocklists; keyword filter
+vietnam	hoteljob.vn	top-1m.csv rank 179173 .vn; not in raw blocklists; keyword filter
+vietnam	elle.vn	top-1m.csv rank 179762 .vn; not in raw blocklists; keyword filter
+vietnam	sjc.com.vn	top-1m.csv rank 180850 .vn; not in raw blocklists; keyword filter
+vietnam	dtv-ebook.com.vn	top-1m.csv rank 181437 .vn; not in raw blocklists; keyword filter
+vietnam	nhandan.com.vn	top-1m.csv rank 181574 .vn; not in raw blocklists; keyword filter
+vietnam	daidoanket.vn	top-1m.csv rank 181888 .vn; not in raw blocklists; keyword filter
+vietnam	vndirect.com.vn	top-1m.csv rank 181897 .vn; not in raw blocklists; keyword filter
+vietnam	tuyengiao.vn	top-1m.csv rank 182329 .vn; not in raw blocklists; keyword filter
+vietnam	tuyenquang.edu.vn	top-1m.csv rank 182540 .vn; not in raw blocklists; keyword filter
+vietnam	benhvienthucuc.vn	top-1m.csv rank 182832 .vn; not in raw blocklists; keyword filter
+vietnam	zalopay.com.vn	top-1m.csv rank 183207 .vn; not in raw blocklists; keyword filter
+vietnam	vnua.edu.vn	top-1m.csv rank 183269 .vn; not in raw blocklists; keyword filter
+vietnam	htv.vn	top-1m.csv rank 183360 .vn; not in raw blocklists; keyword filter
+vietnam	mst.gov.vn	top-1m.csv rank 183806 .vn; not in raw blocklists; keyword filter
+vietnam	ctump.edu.vn	top-1m.csv rank 183855 .vn; not in raw blocklists; keyword filter
+vietnam	nghean24h.vn	top-1m.csv rank 184086 .vn; not in raw blocklists; keyword filter
+vietnam	mod.gov.vn	top-1m.csv rank 185271 .vn; not in raw blocklists; keyword filter
+vietnam	download.vn	top-1m.csv rank 185384 .vn; not in raw blocklists; keyword filter
+vietnam	phucanh.vn	top-1m.csv rank 185721 .vn; not in raw blocklists; keyword filter
+vietnam	vimaru.edu.vn	top-1m.csv rank 186475 .vn; not in raw blocklists; keyword filter
+vietnam	hub.edu.vn	top-1m.csv rank 186676 .vn; not in raw blocklists; keyword filter
+vietnam	vnuhcm.edu.vn	top-1m.csv rank 186798 .vn; not in raw blocklists; keyword filter
+vietnam	congly.vn	top-1m.csv rank 189160 .vn; not in raw blocklists; keyword filter
+vietnam	utehy.edu.vn	top-1m.csv rank 189252 .vn; not in raw blocklists; keyword filter
+vietnam	hunre.edu.vn	top-1m.csv rank 189712 .vn; not in raw blocklists; keyword filter
+vietnam	moc.gov.vn	top-1m.csv rank 189746 .vn; not in raw blocklists; keyword filter
+vietnam	uit.edu.vn	top-1m.csv rank 190456 .vn; not in raw blocklists; keyword filter
+vietnam	doanthanhnien.vn	top-1m.csv rank 190512 .vn; not in raw blocklists; keyword filter
+vietnam	baothanhhoa.vn	top-1m.csv rank 190832 .vn; not in raw blocklists; keyword filter
+vietnam	baogialai.com.vn	top-1m.csv rank 191111 .vn; not in raw blocklists; keyword filter
+vietnam	tiemchunglongchau.com.vn	top-1m.csv rank 191506 .vn; not in raw blocklists; keyword filter
+vietnam	websosanh.vn	top-1m.csv rank 191805 .vn; not in raw blocklists; keyword filter
+vietnam	congan.com.vn	top-1m.csv rank 192079 .vn; not in raw blocklists; keyword filter
+vietnam	thvli.vn	top-1m.csv rank 192209 .vn; not in raw blocklists; keyword filter
+vietnam	oto.com.vn	top-1m.csv rank 192712 .vn; not in raw blocklists; keyword filter
+vietnam	saodo.edu.vn	top-1m.csv rank 194026 .vn; not in raw blocklists; keyword filter
+vietnam	monre.gov.vn	top-1m.csv rank 194504 .vn; not in raw blocklists; keyword filter
+vietnam	toaan.gov.vn	top-1m.csv rank 195409 .vn; not in raw blocklists; keyword filter
+vietnam	saramin.vn	top-1m.csv rank 195945 .vn; not in raw blocklists; keyword filter
+vietnam	hostingviet.vn	top-1m.csv rank 196176 .vn; not in raw blocklists; keyword filter
+vietnam	acfc.com.vn	top-1m.csv rank 196181 .vn; not in raw blocklists; keyword filter
+vietnam	24hstore.vn	top-1m.csv rank 196448 .vn; not in raw blocklists; keyword filter
+vietnam	hanu.edu.vn	top-1m.csv rank 196527 .vn; not in raw blocklists; keyword filter
+vietnam	vinhlong.gov.vn	top-1m.csv rank 197259 .vn; not in raw blocklists; keyword filter
+vietnam	suzuki.com.vn	top-1m.csv rank 197959 .vn; not in raw blocklists; keyword filter
+vietnam	vnvc.vn	top-1m.csv rank 198451 .vn; not in raw blocklists; keyword filter
+vietnam	violympic.vn	top-1m.csv rank 198931 .vn; not in raw blocklists; keyword filter
+vietnam	csdl.edu.vn	top-1m.csv rank 199330 .vn; not in raw blocklists; keyword filter
+vietnam	ebomb.edu.vn	top-1m.csv rank 199353 .vn; not in raw blocklists; keyword filter
+vietnam	einvoice.com.vn	top-1m.csv rank 199357 .vn; not in raw blocklists; keyword filter
+vietnam	hoangphuconline.vn	top-1m.csv rank 199405 .vn; not in raw blocklists; keyword filter
+vietnam	shop2banh.vn	top-1m.csv rank 199571 .vn; not in raw blocklists; keyword filter
+vietnam	thoitiet.vn	top-1m.csv rank 199615 .vn; not in raw blocklists; keyword filter
+vietnam	wininvoice.vn	top-1m.csv rank 199645 .vn; not in raw blocklists; keyword filter
+vietnam	bsc.com.vn	top-1m.csv rank 199892 .vn; not in raw blocklists; keyword filter
+vietnam	congluan.vn	top-1m.csv rank 200014 .vn; not in raw blocklists; keyword filter
+vietnam	nutricare.com.vn	top-1m.csv rank 200130 .vn; not in raw blocklists; keyword filter
+vietnam	danang.edu.vn	top-1m.csv rank 200607 .vn; not in raw blocklists; keyword filter
+vietnam	nhac.vn	top-1m.csv rank 201449 .vn; not in raw blocklists; keyword filter
+vietnam	ecosys.gov.vn	top-1m.csv rank 201530 .vn; not in raw blocklists; keyword filter
+vietnam	clevai.edu.vn	top-1m.csv rank 202600 .vn; not in raw blocklists; keyword filter
+vietnam	stockbiz.vn	top-1m.csv rank 204160 .vn; not in raw blocklists; keyword filter
+vietnam	tuha.vn	top-1m.csv rank 206045 .vn; not in raw blocklists; keyword filter
+vietnam	banhangtaikho.com.vn	top-1m.csv rank 206285 .vn; not in raw blocklists; keyword filter
+vietnam	like.vn	top-1m.csv rank 206564 .vn; not in raw blocklists; keyword filter
+vietnam	nchmf.gov.vn	top-1m.csv rank 206876 .vn; not in raw blocklists; keyword filter
+vietnam	yamaha-motor.com.vn	top-1m.csv rank 207213 .vn; not in raw blocklists; keyword filter
+vietnam	ipvietnam.gov.vn	top-1m.csv rank 207257 .vn; not in raw blocklists; keyword filter
+vietnam	bvhttdl.gov.vn	top-1m.csv rank 207934 .vn; not in raw blocklists; keyword filter
+vietnam	adidas.com.vn	top-1m.csv rank 208087 .vn; not in raw blocklists; keyword filter
+vietnam	pbgdplthainguyen.gov.vn	top-1m.csv rank 208423 .vn; not in raw blocklists; keyword filter
+vietnam	hilo.com.vn	top-1m.csv rank 209077 .vn; not in raw blocklists; keyword filter
+vietnam	thuonghieucongluan.com.vn	top-1m.csv rank 209102 .vn; not in raw blocklists; keyword filter
+vietnam	hue.gov.vn	top-1m.csv rank 209726 .vn; not in raw blocklists; keyword filter
+vietnam	sapoapps.vn	top-1m.csv rank 211124 .vn; not in raw blocklists; keyword filter
+vietnam	vnpthis.vn	top-1m.csv rank 211172 .vn; not in raw blocklists; keyword filter
+vietnam	bhxh.gov.vn	top-1m.csv rank 211695 .vn; not in raw blocklists; keyword filter
+vietnam	cloudfly.vn	top-1m.csv rank 212055 .vn; not in raw blocklists; keyword filter
+vietnam	binhdanhocvuso.ai.vn	top-1m.csv rank 213987 .vn; not in raw blocklists; keyword filter
+vietnam	boitinhyeu.vn	top-1m.csv rank 214043 .vn; not in raw blocklists; keyword filter
+vietnam	congdong.vn	top-1m.csv rank 214396 .vn; not in raw blocklists; keyword filter
+vietnam	dethitracnghiem.vn	top-1m.csv rank 214574 .vn; not in raw blocklists; keyword filter
+vietnam	galaxydt.com.vn	top-1m.csv rank 215181 .vn; not in raw blocklists; keyword filter
+vietnam	igas.vn	top-1m.csv rank 215559 .vn; not in raw blocklists; keyword filter
+vietnam	ketquaday.vn	top-1m.csv rank 215938 .vn; not in raw blocklists; keyword filter
+vietnam	mattran.vn	top-1m.csv rank 216420 .vn; not in raw blocklists; keyword filter
+vietnam	nmbooking.com.vn	top-1m.csv rank 216896 .vn; not in raw blocklists; keyword filter
+vietnam	onewaymobile.vn	top-1m.csv rank 217006 .vn; not in raw blocklists; keyword filter
+vietnam	onlineticket.com.vn	top-1m.csv rank 217015 .vn; not in raw blocklists; keyword filter
+vietnam	phatnguoi.com.vn	top-1m.csv rank 217242 .vn; not in raw blocklists; keyword filter
+vietnam	poly.edu.vn	top-1m.csv rank 217334 .vn; not in raw blocklists; keyword filter
+vietnam	qlmn.vn	top-1m.csv rank 217491 .vn; not in raw blocklists; keyword filter
+vietnam	rdi.edu.vn	top-1m.csv rank 217596 .vn; not in raw blocklists; keyword filter
+vietnam	rootlearning.vn	top-1m.csv rank 217699 .vn; not in raw blocklists; keyword filter
+vietnam	snapsave.vn	top-1m.csv rank 218110 .vn; not in raw blocklists; keyword filter
+vietnam	thpt-tranquangkhai.edu.vn	top-1m.csv rank 218484 .vn; not in raw blocklists; keyword filter
+vietnam	tienganhcomaiphuong.vn	top-1m.csv rank 218493 .vn; not in raw blocklists; keyword filter
+vietnam	zenlishtoeic.vn	top-1m.csv rank 219261 .vn; not in raw blocklists; keyword filter
+vietnam	hut.edu.vn	top-1m.csv rank 219395 .vn; not in raw blocklists; keyword filter
+vietnam	goplay.vn	top-1m.csv rank 219534 .vn; not in raw blocklists; keyword filter
+vietnam	mservice.com.vn	top-1m.csv rank 219994 .vn; not in raw blocklists; keyword filter
+vietnam	lecourrier.vn	top-1m.csv rank 220085 .vn; not in raw blocklists; keyword filter
+vietnam	evolus.vn	top-1m.csv rank 222086 .vn; not in raw blocklists; keyword filter
+vietnam	quangbinh.gov.vn	top-1m.csv rank 222409 .vn; not in raw blocklists; keyword filter
+vietnam	timdaily.vn	top-1m.csv rank 222817 .vn; not in raw blocklists; keyword filter
+vietnam	vietnamfinance.vn	top-1m.csv rank 223500 .vn; not in raw blocklists; keyword filter
+vietnam	rocketstudio.com.vn	top-1m.csv rank 225042 .vn; not in raw blocklists; keyword filter
+vietnam	dtu.edu.vn	top-1m.csv rank 225746 .vn; not in raw blocklists; keyword filter
+vietnam	giadinh.edu.vn	top-1m.csv rank 227332 .vn; not in raw blocklists; keyword filter
+vietnam	cache.vn	top-1m.csv rank 227424 .vn; not in raw blocklists; keyword filter
+vietnam	fonesmart.com.vn	top-1m.csv rank 228179 .vn; not in raw blocklists; keyword filter
+vietnam	phunuvagiadinh.vn	top-1m.csv rank 228418 .vn; not in raw blocklists; keyword filter
+vietnam	ptit.edu.vn	top-1m.csv rank 228629 .vn; not in raw blocklists; keyword filter
+vietnam	handico.com.vn	top-1m.csv rank 230313 .vn; not in raw blocklists; keyword filter
+vietnam	vinamilk.com.vn	top-1m.csv rank 230990 .vn; not in raw blocklists; keyword filter
+vietnam	baogiaothong.vn	top-1m.csv rank 231551 .vn; not in raw blocklists; keyword filter
+vietnam	sonla.gov.vn	top-1m.csv rank 232015 .vn; not in raw blocklists; keyword filter
+vietnam	langson.gov.vn	top-1m.csv rank 233019 .vn; not in raw blocklists; keyword filter
+vietnam	binhdinh.gov.vn	top-1m.csv rank 233271 .vn; not in raw blocklists; keyword filter
+vietnam	tcbs.com.vn	top-1m.csv rank 233803 .vn; not in raw blocklists; keyword filter
+vietnam	vau.edu.vn	top-1m.csv rank 233924 .vn; not in raw blocklists; keyword filter
+vietnam	webnovel.vn	top-1m.csv rank 234704 .vn; not in raw blocklists; keyword filter
+vietnam	ods.vn	top-1m.csv rank 234758 .vn; not in raw blocklists; keyword filter
+vietnam	codedream.edu.vn	top-1m.csv rank 234968 .vn; not in raw blocklists; keyword filter
+vietnam	vnuf.edu.vn	top-1m.csv rank 235015 .vn; not in raw blocklists; keyword filter
+vietnam	logico.com.vn	top-1m.csv rank 236031 .vn; not in raw blocklists; keyword filter
+vietnam	bizflycloud.vn	top-1m.csv rank 236357 .vn; not in raw blocklists; keyword filter
+vietnam	nasani.vn	top-1m.csv rank 237248 .vn; not in raw blocklists; keyword filter
+vietnam	vps.com.vn	top-1m.csv rank 237963 .vn; not in raw blocklists; keyword filter
+vietnam	yellowpages.vn	top-1m.csv rank 238562 .vn; not in raw blocklists; keyword filter
+vietnam	vgu.edu.vn	top-1m.csv rank 238588 .vn; not in raw blocklists; keyword filter
+vietnam	mard.gov.vn	top-1m.csv rank 238676 .vn; not in raw blocklists; keyword filter
+vietnam	be.com.vn	top-1m.csv rank 240028 .vn; not in raw blocklists; keyword filter
+vietnam	airbnb.com.vn	top-1m.csv rank 240685 .vn; not in raw blocklists; keyword filter
+vietnam	baokim.vn	top-1m.csv rank 241710 .vn; not in raw blocklists; keyword filter
+vietnam	ttcenter.com.vn	top-1m.csv rank 242737 .vn; not in raw blocklists; keyword filter
+vietnam	watsons.vn	top-1m.csv rank 243099 .vn; not in raw blocklists; keyword filter
+vietnam	chetaomaynb.io.vn	top-1m.csv rank 243436 .vn; not in raw blocklists; keyword filter
+vietnam	mattran.org.vn	top-1m.csv rank 244953 .vn; not in raw blocklists; keyword filter
+vietnam	expedia.com.vn	top-1m.csv rank 245233 .vn; not in raw blocklists; keyword filter
+vietnam	sgu.edu.vn	top-1m.csv rank 245495 .vn; not in raw blocklists; keyword filter
+vietnam	tuyenquang.gov.vn	top-1m.csv rank 245604 .vn; not in raw blocklists; keyword filter
+vietnam	vdoc.com.vn	top-1m.csv rank 245833 .vn; not in raw blocklists; keyword filter
+vietnam	tnu.edu.vn	top-1m.csv rank 245868 .vn; not in raw blocklists; keyword filter
+vietnam	vinuni.edu.vn	top-1m.csv rank 247383 .vn; not in raw blocklists; keyword filter
+vietnam	nongnghiep.vn	top-1m.csv rank 248401 .vn; not in raw blocklists; keyword filter
+vietnam	kkfashion.vn	top-1m.csv rank 249806 .vn; not in raw blocklists; keyword filter
+vietnam	medinet.gov.vn	top-1m.csv rank 250056 .vn; not in raw blocklists; keyword filter
+vietnam	thoidai.com.vn	top-1m.csv rank 250454 .vn; not in raw blocklists; keyword filter
+vietnam	tapchicongsan.org.vn	top-1m.csv rank 250523 .vn; not in raw blocklists; keyword filter
+vietnam	hanoimoi.com.vn	top-1m.csv rank 251228 .vn; not in raw blocklists; keyword filter
+vietnam	sony.com.vn	top-1m.csv rank 251565 .vn; not in raw blocklists; keyword filter
+vietnam	tinmoi.vn	top-1m.csv rank 251894 .vn; not in raw blocklists; keyword filter
+vietnam	prudential.com.vn	top-1m.csv rank 252493 .vn; not in raw blocklists; keyword filter
+vietnam	cvwork.vn	top-1m.csv rank 252648 .vn; not in raw blocklists; keyword filter
+vietnam	tiengiang.gov.vn	top-1m.csv rank 253774 .vn; not in raw blocklists; keyword filter
+vietnam	tmathcoding.vn	top-1m.csv rank 253817 .vn; not in raw blocklists; keyword filter
+vietnam	vdsc.com.vn	top-1m.csv rank 253903 .vn; not in raw blocklists; keyword filter
+vietnam	topworking.vn	top-1m.csv rank 254518 .vn; not in raw blocklists; keyword filter
+vietnam	baotuyenquang.com.vn	top-1m.csv rank 254538 .vn; not in raw blocklists; keyword filter
+vietnam	vietnammoi.vn	top-1m.csv rank 254621 .vn; not in raw blocklists; keyword filter
+vietnam	neac.gov.vn	top-1m.csv rank 254647 .vn; not in raw blocklists; keyword filter
+vietnam	phunuvietnam.vn	top-1m.csv rank 254890 .vn; not in raw blocklists; keyword filter
+vietnam	tiny.vn	top-1m.csv rank 254933 .vn; not in raw blocklists; keyword filter
+vietnam	congdoantphochiminh.org.vn	top-1m.csv rank 255826 .vn; not in raw blocklists; keyword filter
+vietnam	csdlksk.vn	top-1m.csv rank 255849 .vn; not in raw blocklists; keyword filter
+vietnam	invisalign.com.vn	top-1m.csv rank 256446 .vn; not in raw blocklists; keyword filter
+vietnam	junb.io.vn	top-1m.csv rank 256556 .vn; not in raw blocklists; keyword filter
+vietnam	moet.edu.vn	top-1m.csv rank 256919 .vn; not in raw blocklists; keyword filter
+vietnam	piacom.com.vn	top-1m.csv rank 257218 .vn; not in raw blocklists; keyword filter
+vietnam	slidewppt.vn	top-1m.csv rank 257592 .vn; not in raw blocklists; keyword filter
+vietnam	smartlms.vn	top-1m.csv rank 257607 .vn; not in raw blocklists; keyword filter
+vietnam	sysone.vn	top-1m.csv rank 257700 .vn; not in raw blocklists; keyword filter
+vietnam	tailieugiaoduc.edu.vn	top-1m.csv rank 257707 .vn; not in raw blocklists; keyword filter
+vietnam	camau.gov.vn	top-1m.csv rank 258826 .vn; not in raw blocklists; keyword filter
+vietnam	mae.gov.vn	top-1m.csv rank 259812 .vn; not in raw blocklists; keyword filter
+vietnam	sungroup.com.vn	top-1m.csv rank 259911 .vn; not in raw blocklists; keyword filter
+vietnam	batdongsan24h.edu.vn	top-1m.csv rank 261297 .vn; not in raw blocklists; keyword filter
+vietnam	giaovienvietnam.vn	top-1m.csv rank 262873 .vn; not in raw blocklists; keyword filter
+vietnam	cpc.vn	top-1m.csv rank 262901 .vn; not in raw blocklists; keyword filter
+vietnam	toplist.vn	top-1m.csv rank 263275 .vn; not in raw blocklists; keyword filter
+vietnam	scholarship.edu.vn	top-1m.csv rank 263788 .vn; not in raw blocklists; keyword filter
+vietnam	webthethao.vn	top-1m.csv rank 263916 .vn; not in raw blocklists; keyword filter
+vietnam	binhphuoc.gov.vn	top-1m.csv rank 264677 .vn; not in raw blocklists; keyword filter
+vietnam	baolaocai.vn	top-1m.csv rank 264738 .vn; not in raw blocklists; keyword filter
+vietnam	cpt.gov.vn	top-1m.csv rank 264821 .vn; not in raw blocklists; keyword filter
+vietnam	hcmuaf.edu.vn	top-1m.csv rank 265371 .vn; not in raw blocklists; keyword filter
+vietnam	cake.vn	top-1m.csv rank 266509 .vn; not in raw blocklists; keyword filter
+vietnam	netsoft.com.vn	top-1m.csv rank 266572 .vn; not in raw blocklists; keyword filter
+vietnam	manulife.com.vn	top-1m.csv rank 269178 .vn; not in raw blocklists; keyword filter
+vietnam	vcci.com.vn	top-1m.csv rank 270784 .vn; not in raw blocklists; keyword filter
+vietnam	baokhanhhoa.vn	top-1m.csv rank 271117 .vn; not in raw blocklists; keyword filter
+vietnam	pikamc.vn	top-1m.csv rank 271181 .vn; not in raw blocklists; keyword filter
+vietnam	utc.edu.vn	top-1m.csv rank 273284 .vn; not in raw blocklists; keyword filter
+vietnam	anphuoc.com.vn	top-1m.csv rank 273393 .vn; not in raw blocklists; keyword filter
+vietnam	smit.vn	top-1m.csv rank 276677 .vn; not in raw blocklists; keyword filter
+vietnam	chogia.vn	top-1m.csv rank 276681 .vn; not in raw blocklists; keyword filter
+vietnam	tenchocon.vn	top-1m.csv rank 276725 .vn; not in raw blocklists; keyword filter
+vietnam	bazaarvietnam.vn	top-1m.csv rank 277030 .vn; not in raw blocklists; keyword filter
+vietnam	baotayninh.vn	top-1m.csv rank 277410 .vn; not in raw blocklists; keyword filter
+vietnam	giacngo.vn	top-1m.csv rank 277814 .vn; not in raw blocklists; keyword filter
+vietnam	mytv.vn	top-1m.csv rank 277913 .vn; not in raw blocklists; keyword filter
+vietnam	travel.com.vn	top-1m.csv rank 278431 .vn; not in raw blocklists; keyword filter
+vietnam	2banh.vn	top-1m.csv rank 278709 .vn; not in raw blocklists; keyword filter
+vietnam	unica.vn	top-1m.csv rank 279311 .vn; not in raw blocklists; keyword filter
+vietnam	muare.vn	top-1m.csv rank 279501 .vn; not in raw blocklists; keyword filter
+vietnam	theinvestor.vn	top-1m.csv rank 280416 .vn; not in raw blocklists; keyword filter
+vietnam	hueuni.edu.vn	top-1m.csv rank 280465 .vn; not in raw blocklists; keyword filter
+vietnam	techrum.vn	top-1m.csv rank 282179 .vn; not in raw blocklists; keyword filter
+vietnam	cmcti.vn	top-1m.csv rank 282526 .vn; not in raw blocklists; keyword filter
+vietnam	humg.edu.vn	top-1m.csv rank 283485 .vn; not in raw blocklists; keyword filter
+vietnam	smember.com.vn	top-1m.csv rank 283664 .vn; not in raw blocklists; keyword filter
+vietnam	cloudstorage.com.vn	top-1m.csv rank 283804 .vn; not in raw blocklists; keyword filter
+vietnam	dafc.com.vn	top-1m.csv rank 283936 .vn; not in raw blocklists; keyword filter
+vietnam	hoasen.edu.vn	top-1m.csv rank 284121 .vn; not in raw blocklists; keyword filter
+vietnam	url.com.vn	top-1m.csv rank 285409 .vn; not in raw blocklists; keyword filter
+vietnam	vietnamtextile.org.vn	top-1m.csv rank 286075 .vn; not in raw blocklists; keyword filter
+vietnam	watchstore.vn	top-1m.csv rank 286175 .vn; not in raw blocklists; keyword filter
+vietnam	muonnha.com.vn	top-1m.csv rank 286575 .vn; not in raw blocklists; keyword filter
+vietnam	lsvn.vn	top-1m.csv rank 287683 .vn; not in raw blocklists; keyword filter
+vietnam	hieuvetraitim.vn	top-1m.csv rank 288237 .vn; not in raw blocklists; keyword filter
+vietnam	webike.vn	top-1m.csv rank 289357 .vn; not in raw blocklists; keyword filter
+vietnam	careerlink.vn	top-1m.csv rank 289977 .vn; not in raw blocklists; keyword filter
+vietnam	topi.vn	top-1m.csv rank 291187 .vn; not in raw blocklists; keyword filter
+vietnam	toyota.com.vn	top-1m.csv rank 292406 .vn; not in raw blocklists; keyword filter
+vietnam	phunuonline.com.vn	top-1m.csv rank 292728 .vn; not in raw blocklists; keyword filter
+vietnam	nhakhoavietmy.com.vn	top-1m.csv rank 293013 .vn; not in raw blocklists; keyword filter
+vietnam	vass.gov.vn	top-1m.csv rank 293666 .vn; not in raw blocklists; keyword filter
+vietnam	6giay.vn	top-1m.csv rank 293764 .vn; not in raw blocklists; keyword filter
+vietnam	mbs.com.vn	top-1m.csv rank 294596 .vn; not in raw blocklists; keyword filter

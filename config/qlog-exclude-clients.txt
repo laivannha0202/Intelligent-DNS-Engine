@@ -1,0 +1,4 @@
+# Clients excluded from household query-log analysis (benchmark machines, the host itself).
+# The host's own address is excluded automatically; add extra IPs here, one per line.
+127.0.0.1
+::1

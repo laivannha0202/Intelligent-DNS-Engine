@@ -1,0 +1,3 @@
+! Operator custom block rules. One '||host^' per line.
+! Add a rule only with evidence (>=3 independent list sources, liveness, no hit in the valid corpus).
+! Example (do not enable blindly): ||tracker.example.net^

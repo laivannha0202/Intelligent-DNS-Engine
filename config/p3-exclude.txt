@@ -1,0 +1,1 @@
+# Operator exclusions: hosts or registrable domains never auto-blocked from converted lists.

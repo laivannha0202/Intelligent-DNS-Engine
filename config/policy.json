@@ -1,0 +1,90 @@
+{
+ "646": {
+  "hours": 24,
+  "group": "ads-tracking"
+ },
+ "647": {
+  "hours": 24,
+  "group": "vietnam"
+ },
+ "651": {
+  "hours": 6,
+  "group": "threat"
+ },
+ "656": {
+  "hours": 24,
+  "group": "native-device"
+ },
+ "658": {
+  "hours": 24,
+  "group": "ads-tracking"
+ },
+ "659": {
+  "hours": 24,
+  "group": "ads-tracking"
+ },
+ "664": {
+  "hours": 24,
+  "group": "native-device"
+ },
+ "670": {
+  "hours": 6,
+  "group": "threat"
+ },
+ "671": {
+  "hours": 24,
+  "group": "bypass"
+ },
+ "673": {
+  "hours": 24,
+  "group": "ads-tracking"
+ },
+ "674": {
+  "hours": 6,
+  "group": "threat"
+ },
+ "675": {
+  "hours": 6,
+  "group": "threat"
+ },
+ "ep": {
+  "hours": 24,
+  "group": "converted-ads-tracking"
+ },
+ "el": {
+  "hours": 24,
+  "group": "converted-ads-tracking"
+ },
+ "ag3": {
+  "hours": 24,
+  "group": "converted-ads-tracking"
+ },
+ "ag2": {
+  "hours": 24,
+  "group": "converted-ads-tracking"
+ },
+ "ag11": {
+  "hours": 24,
+  "group": "converted-ads-tracking"
+ },
+ "ubof": {
+  "hours": 24,
+  "group": "converted-ads-tracking"
+ },
+ "ubop": {
+  "hours": 24,
+  "group": "converted-ads-tracking"
+ },
+ "ubob": {
+  "hours": 24,
+  "group": "converted-ads-tracking"
+ },
+ "ubou": {
+  "hours": 24,
+  "group": "exceptions"
+ },
+ "ubq": {
+  "hours": 24,
+  "group": "exceptions"
+ }
+}
