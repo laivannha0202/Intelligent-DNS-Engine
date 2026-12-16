@@ -308,7 +308,7 @@ Cổng chất lượng: **local CI** (`tools/local-ci.sh`, `tools/local-ci.ps1`)
 | **Tương thích Ubuntu 22.04 và 24.04** | cài mới + DNS + `ide doctor`, upgrade 20/20, khôi phục + khôi phục thảm họa 42/42 trên cả hai (24.04 trên mã cuối; 22.04 trước thay đổi doctor); integration đầy đủ của rc.2 (85/85 trên 20.04/22.04/24.04) được giữ cho phần không đổi |
 | **Hồi quy tài nguyên** (dựng lại toàn bộ Master dưới giới hạn cgroup của production, Ubuntu 22.04 trên máy 32 GiB) | hoàn tất, đỉnh 250 MiB trên giới hạn 312 MiB, 3 phút 26 giây; DNS vẫn trả lời (1.027 lần thăm dò, 0 lỗi) |
 | **Build tái lập** | bản lưu trữ phát hành được build từ commit đã gắn tag trên một máy khác (xem báo cáo phát hành) |
-| **Máy production (Phase 5)** | chỉ kiểm tra đọc; **bản phát hành này chưa được áp dụng lên đó** |
+| **Máy production** | đã migrate từ Phase 5 lên `1.0.0-rc.5` ngày 2026-12-16 (không restart AdGuard Home); đang nghiệm thu, các tác vụ định kỳ chưa được quan sát đủ |
 | **ARM64** | ở rc.1 chỉ giả lập: không phải test phần cứng; Debian, cloud image, PowerShell 7 và client DoQ chưa được kiểm thử |
 
 Nhật ký, phiên bản công cụ và commit SHA: [`docs/reports/ci-evidence/`](docs/reports/ci-evidence) và [FINAL_LOCAL_CI_REPORT](docs/reports/FINAL_LOCAL_CI_REPORT.md). Các máy tích hợp là các distribution WSL2 có systemd (dùng chung kernel máy chủ, 32 GiB RAM): chúng chứng minh hành vi của trình cài đặt/engine theo từng bản Ubuntu, không phải hành vi với 1 GiB RAM. **Chưa kiểm thử:** Debian, phần cứng ARM64, cloud image, PowerShell 7, client DoQ, việc loại bỏ quảng cáo ở cấp thiết bị.

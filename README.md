@@ -287,7 +287,7 @@ Host values are in `/etc/ide/ide.conf` (written by the installer, mode 0640): `I
 
 ## 12. Upgrade and migration
 
-See the commands above and [MIGRATION_GUIDE](docs/MIGRATION_GUIDE.md). Upgrades never restart AdGuard Home; migration of an existing Phase-5 host is **dry-run only** on the production host so far (the `--apply` path is integration-tested on a fixture).
+See the commands above and [MIGRATION_GUIDE](docs/MIGRATION_GUIDE.md). Upgrades never restart AdGuard Home; migration of an existing Phase-5 host was applied to the production host on 2026-12-16 with `1.0.0-rc.5` (two earlier attempts with rc.3/rc.4 aborted in the backup stage and rolled back by themselves; see `docs/reports/FINAL_PRODUCTION_MIGRATION_REPORT.md`).
 
 ## 13. Backup and restore
 
@@ -308,7 +308,7 @@ Quality gate: **local CI** (`tools/local-ci.sh`, `tools/local-ci.ps1`) plus a **
 | **Compatibility, Ubuntu 22.04 and 24.04** | fresh install + DNS + `ide doctor`, upgrade 20/20, restore + disaster recovery 42/42 on both (24.04 on the final code; 22.04 before the doctor change); the earlier full integration of rc.2 (85/85 on 20.04/22.04/24.04) is kept for the unchanged parts |
 | **Resource regression** (full Master rebuild under the production cgroup limits, Ubuntu 22.04 on a 32 GiB host) | completed, peak 250 MiB of the 312 MiB limit, 3 min 26 s; DNS kept answering (1,027 probes, 0 failures) |
 | **Reproducible build** | release archive built from the tagged commit on a different host (see the release report) |
-| **Production host (Phase 5)** | read-only checks only; **this release has not been applied to it** |
+| **Production host** | migrated from Phase 5 to `1.0.0-rc.5` on 2026-12-16 (AdGuard Home not restarted); acceptance in progress, scheduled jobs not yet all observed |
 | **ARM64** | emulated only in rc.1: not a hardware test; Debian, cloud images, PowerShell 7 and DoQ clients are untested |
 
 Logs, tool versions and commit SHAs: [`docs/reports/ci-evidence/`](docs/reports/ci-evidence) and [FINAL_LOCAL_CI_REPORT](docs/reports/FINAL_LOCAL_CI_REPORT.md). Integration hosts are WSL2 distributions with systemd (shared host kernel, 32 GiB RAM): they prove installer/engine behaviour per Ubuntu release, not behaviour under 1 GiB of RAM. **Not tested:** Debian, ARM64 hardware, cloud images, PowerShell 7, DoQ clients, device-level ad removal.
@@ -318,7 +318,7 @@ Logs, tool versions and commit SHAs: [`docs/reports/ci-evidence/`](docs/reports/
 - DNS-level only: no cosmetic/scriptlet/path/first-party/in-stream ad blocking; no TLS interception; no open proxy.
 - Encrypted DNS needs your own certificate (none is shipped). The installer does not touch the firewall. DoQ is configured by AdGuard Home on UDP 853 but has no client test here.
 - `--doh` makes the admin web UI reachable on the same HTTPS address: restrict port 443.
-- Production has **not** been migrated to this release; the Phase 5 production host is unchanged. A transaction killed with SIGKILL needs a manual `--rollback` (the journal tells you).
+- The first scheduled runs on production (Master update 23:16 UTC on 2026-12-16, weekly/monthly jobs) have not yet been observed; stability is not yet demonstrated. A transaction killed with SIGKILL needs a manual `--rollback` (the journal tells you).
 - ECS forwards the client's /24 to the upstream (this is what makes CDN answers closer); disable it only if you prefer that privacy to the speed.
 - Release candidate: weekly/monthly timers (discovery, quality, source watch) have not yet been observed running on their own schedule.
 - Full list: [LIMITATIONS](docs/LIMITATIONS.md).
