@@ -1,0 +1,76 @@
+85974eb docs: local CI model; integration: update-path fault injection
+== environment: Ubuntu 20.04.5 LTS x86_64, python 3.8.10, mem 31976 MiB, cgroup cgroup2fs
+ok   - preflight on the clean environment
+ok   - port conflict: real install is refused
+ok   - port conflict: nothing was created
+== fresh install (downloads AdGuard Home + all source lists, builds and gates the first Master; several minutes)
+   install exit=0 in 99s
+ok   - fresh install exits 0
+ok   - AdGuardHome service active
+ok   - 10 timers installed (10)
+ok   - all ide timers active
+ok   - ordinary name resolves through the engine
+ok   - known ad domain is blocked
+ok   - Master built (575359 rules)
+ok   - credentials and yaml are 0600
+ok   - ide doctor
+ok   - ide status
+ok   - ide report
+ok   - ide config show hides relay id
+ok   - retention dry-run
+ok   - drift clean after accept
+ok   - HostlistsRegistry-sourced valid corpus unaffected: no valid host blocked
+ok   - reinstall is a no-op
+ok   - reinstall changed no file
+ok   - existing AdGuard Home: second install path without --migrate is refused
+ok   - low-memory protection defers the update (exit 75)
+ok   - service state unchanged after deferral
+ok   - backup created
+ok   - verify-backup
+ok   - restore into an isolated root
+ok   - restored tree contains the engine
+ok   - tampered backup rejected
+ok   - ide update completes (exit 0): No source changed; nothing reloaded
+ok   - bad source (http404): update aborts with exit 1
+ok   - bad source (http404): Master, serving link and revisions untouched, nothing pending
+ok   - bad source (htmlpage): update aborts with exit 1
+ok   - bad source (htmlpage): Master, serving link and revisions untouched, nothing pending
+ok   - bad source (ssrf-localhost): update aborts with exit 1
+ok   - bad source (ssrf-localhost): Master, serving link and revisions untouched, nothing pending
+ok   - bad source (ssrf-metadata): update aborts with exit 1
+ok   - bad source (ssrf-metadata): Master, serving link and revisions untouched, nothing pending
+ok   - bad source (plain-http): update aborts with exit 1
+ok   - bad source (plain-http): Master, serving link and revisions untouched, nothing pending
+ok   - DNS healthy and blocking after all injected source faults
+ok   - ide rollback refuses when previous == serving
+ok   - rejected candidate: pending moved to rejected, exit 1
+ok   - rejected candidate: Last Known Good restored in the AdGuard file
+ok   - DNS still healthy and blocking after rollback
+ok   - upgrade dry-run
+ok   - upgrade whose verification fails is rolled back
+ok   - failed upgrade left the old version
+ok   - failed upgrade restored the old scripts
+ok   - upgrade succeeds on a healthy system
+ok   - version is now 1.0.0-rc.9
+ok   - AdGuard Home still running after upgrade
+ok   - migrate dry-run
+ok   - migrate --apply
+ok   - drop-in routes the legacy unit through the governor and lock
+ok   - systemd accepts the drop-in
+ok   - scripts of the previous layout kept
+ok   - AdGuard Home untouched by migration
+ok   - uninstall (keep data)
+ok   - units and CLI removed
+ok   - data and AdGuard Home kept
+ok   - AdGuard Home keeps serving DNS after uninstall
+ok   - reinstall over the kept AdGuard Home is refused without --repair
+ok   - install --repair restores engine, units and timers
+ok   - AdGuard Home active after repair
+ok   - timers active after repair
+ok   - ide doctor after repair
+ok   - blocking intact after repair (Master kept, no rebuild needed)
+ok   - uninstall --purge --remove-agh
+ok   - purge removed engine, AdGuard Home and configuration
+
+integration: 69 passed, 0 failed
+INTEGRATION PASS

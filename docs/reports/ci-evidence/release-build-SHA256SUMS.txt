@@ -1,0 +1,4 @@
+85b1efeb1cca42055b2d46e1b402aa783453e4930a156a729b81598daac1a42f  intelligent-dns-engine-v1.0.0-rc.1.tar.gz
+7b93422f30a556bd712aba67a203de1956bdf6bbdb1a0fc5cec6f2e5c5135785  intelligent-dns-engine-v1.0.0-rc.1.zip
+42d1f4652bc5045403e25333e285644d22519debbdd89e3d04a25dad245afcc2  MANIFEST.json
+d588eb66c22ecf189fe57d0fc5b5b68a458ee33ff8a8052887cd19658408046c  RELEASE_NOTES.md
