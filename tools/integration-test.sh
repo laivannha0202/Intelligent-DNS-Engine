@@ -16,6 +16,7 @@ ok(){ echo "ok   - $1"; pass=$((pass+1)); results+=("PASS|$1"); }
 bad(){ echo "FAIL - $1"; fail=$((fail+1)); results+=("FAIL|$1"); }
 t(){ local name=$1; shift; if "$@" >"$L/step.out" 2>&1; then ok "$name"; else bad "$name"; { grep -E 'FAIL|WARN|rror|BLOCK' "$L/step.out" | head -8; tail -4 "$L/step.out"; } | sed 's/^/        /'; fi; }
 ng(){ local name=$1; shift; if "$@" >"$L/step.out" 2>&1; then bad "$name (unexpectedly succeeded)"; else ok "$name"; fi; }
+ready(){ local i; for i in $(seq 1 40); do [[ $(dig @127.0.0.1 example.com A +short +time=2 +tries=1 2>/dev/null | grep -cE "^[0-9]+\.") -ge 1 ]] && return 0; sleep 2; done; return 1; }
 dnsq(){ dig @127.0.0.1 "$1" A +short +time=3 +tries=1 2>/dev/null; }
 
 for d in /opt/intelligent-dns-engine /opt/AdGuardHome /etc/ide; do [[ -e $d ]] && { echo "environment not clean: $d exists (remove it or use a fresh disposable environment)" >&2; exit 80; }; done
@@ -93,7 +94,7 @@ t "upgrade dry-run" bash /tmp/ide-up/installer/upgrade.sh --dry-run
 systemctl stop AdGuardHome; ng "upgrade whose verification fails is rolled back" bash /tmp/ide-up/installer/upgrade.sh -y
 [[ $(cat $P/VERSION) == 1.0.0 || $(cat $P/VERSION) == "$(cat VERSION)" ]] && ok "failed upgrade left the old version" || bad "failed upgrade changed version"
 ! grep -q '# upgraded' "$P/scripts/ide-run.sh" && ok "failed upgrade restored the old scripts" || bad "scripts not restored"
-systemctl start AdGuardHome; sleep 6
+systemctl start AdGuardHome; ready
 t "upgrade succeeds on a healthy system" bash /tmp/ide-up/installer/upgrade.sh -y
 [[ $(cat $P/VERSION) == 1.0.0-rc.9 ]] && ok "version is now 1.0.0-rc.9" || bad "upgrade version"
 rm -rf /tmp/ide-up; pid1=$(systemctl show AdGuardHome -p MainPID --value)
@@ -117,7 +118,7 @@ t "uninstall (keep data)" bash installer/uninstall.sh -y
 t "AdGuard Home keeps serving DNS after uninstall" bash -c '[[ $(dig @127.0.0.1 example.com A +short | grep -cE "^[0-9]+\.") -ge 1 ]]'
 ng "reinstall over the kept AdGuard Home is refused without --repair" bash installer/install.sh -y --profile "$profile"
 t "install --repair restores engine, units and timers" bash installer/install.sh -y --profile "$profile" --repair
-sleep 5
+ready
 t "AdGuard Home active after repair" systemctl is-active --quiet AdGuardHome
 t "timers active after repair" bash -c 'for u in $(systemctl list-unit-files --no-legend "ide-*.timer" | cut -d" " -f1); do systemctl is-active --quiet "$u" || exit 1; done'
 t "ide doctor after repair" ide doctor

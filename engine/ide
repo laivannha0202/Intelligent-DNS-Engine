@@ -38,7 +38,8 @@ case $cmd in
     python3 "$S/governor.py" --json | python3 -c 'import json,sys;d=json.load(sys.stdin);print("Resources:",d["metrics"],"-> "+("go" if d["go"] else "DEFER "+"; ".join(d["reasons"])))';;
   doctor)
     rc=0
-    bash "$S/healthcheck.sh" >/dev/null 2>&1 && echo "OK   DNS healthcheck" || { echo "FAIL DNS healthcheck"; rc=1; }
+    hc=1; for _try in 1 2 3; do bash "$S/healthcheck.sh" >/dev/null 2>&1 && { hc=0; break; }; sleep 4; done   # AdGuard Home may still be loading rules right after a start
+    (( hc == 0 )) && echo "OK   DNS healthcheck" || { echo "FAIL DNS healthcheck"; rc=1; }
     systemctl is-active --quiet AdGuardHome && echo "OK   AdGuardHome active" || { echo "FAIL AdGuardHome inactive"; rc=1; }
     for u in $(systemctl list-unit-files --no-legend 'ide-*.timer' 'adguard-*.timer' | awk '{print $1}'); do
       systemctl is-enabled --quiet "$u" && systemctl is-active --quiet "$u" && echo "OK   $u enabled+active" || { echo "WARN $u not enabled/active"; }
