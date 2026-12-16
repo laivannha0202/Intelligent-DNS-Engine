@@ -99,6 +99,9 @@ for case in "http404|https://example.com/this-list-does-not-exist.txt" "htmlpage
 done
 [[ $(dnsq pagead2.googlesyndication.com) == 0.0.0.0 ]] && ok "DNS healthy and blocking after all injected source faults" || bad "DNS after faults"
 # -- fetch-state: results of a check are saved even when nothing changed (ETag path), and a failing EXISTING source keeps serving its last good copy with backoff
+if [[ -L filters/pending ]]; then   # a timer-driven update may have left a revision waiting for AdGuard Home's hourly refresh; this disposable host drops it so the next update is not skipped
+  r=$(readlink filters/pending); rm -f filters/pending; rm -rf "filters/$r"; install -m600 filters/serving/master.txt "$A/userfilters/validated.txt"; echo "note: dropped a pending revision before the fetch-state tests"
+fi
 python3 - <<'PY'
 import json
 f='config/fetch-state.json';d=json.load(open(f))
@@ -107,7 +110,7 @@ for k,v in d.items():
 json.dump(d,open(f,'w'))
 PY
 cp config/fetch-state.json /tmp/fs.before
-ide update >"$L/fs.out" 2>&1; rc=$?
+ide update >"$L/fs.out" 2>&1; rc=$?; tail -2 "$L/fs.out" | sed 's/^/        update: /'
 python3 - <<'PY' && ok "fetch-state saved after a no-change check (ETag/304 path): checked times refreshed, no failures recorded" || bad "fetch-state after no-change run"
 import json,time
 d=json.load(open('config/fetch-state.json'));now=time.time()
