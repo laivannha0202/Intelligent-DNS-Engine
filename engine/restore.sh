@@ -20,9 +20,11 @@ while [[ $# -gt 0 ]]; do
     -*) echo "unknown option $1" >&2; exit 64;; *) [[ -z $b ]] || { echo 'one backup directory only' >&2; exit 64; }; b=$1;; esac; shift
 done
 . "$here/ide-env.sh"
-. "$here/lib-tx.sh"; TXNAME=restore
+. "$here/lib-tx.sh"
+# shellcheck disable=SC2034  # read by fp() in lib-tx.sh
+TXNAME=restore
 M=$IDE_HOME/.restore
-dns_ok() { local i; for i in 1 2 3; do if ( cd "$IDE_HOME" && bash scripts/healthcheck.sh >/dev/null 2>&1 ); then return 0; fi; sleep 5; done; return 1; }
+dns_ok() { local _; for _ in 1 2 3; do if ( cd "$IDE_HOME" && bash scripts/healthcheck.sh >/dev/null 2>&1 ); then return 0; fi; sleep 5; done; return 1; }
 
 if (( rollback_only )); then
   [[ $EUID == 0 ]] || { echo 'run as root' >&2; exit 77; }
@@ -79,8 +81,8 @@ for a in "${sel[@]}"; do python3 "$bs" extract "$b/$a.tar.gz" "$STG"; done
 fp validate
 y=$(find "$STG" -name AdGuardHome.yaml | sed -n 1p)
 [[ -z $y ]] || python3 -c 'import sys,yaml;d=yaml.safe_load(open(sys.argv[1]));assert d["dns"]["port"]>0' "$y"
-for f in $(find "$STG" -path '*/scripts/*.py' -type f); do python3 -B -c 'import sys;compile(open(sys.argv[1],encoding="utf-8").read(),sys.argv[1],"exec")' "$f"; done
-for f in $(find "$STG" -path '*/scripts/*.sh' -type f); do bash -n "$f"; done
+while IFS= read -r -d '' f; do python3 -B -c 'import sys;compile(open(sys.argv[1],encoding="utf-8").read(),sys.argv[1],"exec")' "$f"; done < <(find "$STG" -path '*/scripts/*.py' -type f -print0)
+while IFS= read -r -d '' f; do bash -n "$f"; done < <(find "$STG" -path '*/scripts/*.sh' -type f -print0)
 read -r want rev < <(python3 -c 'import json,sys;m=json.load(open(sys.argv[1]));print(m.get("master_sha256") or "-",m.get("serving_rev") or "-")' "$b/MANIFEST.json")
 if [[ $want != - ]] && m=$(find "$STG" -name master.txt -path "*/$rev/*" | sed -n 1p) && [[ -n $m ]]; then
   [[ $(sha256sum "$m" | cut -d' ' -f1) == "$want" ]] || { echo 'staged Master hash differs from the manifest' >&2; exit 1; }

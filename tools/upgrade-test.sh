@@ -10,7 +10,7 @@ ok(){ echo "ok   - $1"; pass=$((pass+1)); }
 bad(){ echo "FAIL - $1"; fail=$((fail+1)); }
 dnsok(){ [[ $(dig @127.0.0.1 example.com A +short +time=3 +tries=2 2>/dev/null | grep -cE '^[0-9]+\.') -ge 1 ]]; }
 ready(){ local _; for _ in $(seq 1 30); do dnsok && return 0; sleep 2; done; return 1; }
-state(){ { find "$P/scripts" "$P/VERSION" -type f -print0 | sort -z | xargs -0 sha256sum; ls -1 "$S" | grep -E '^ide-' | sed 's/^/unit: /'; for f in "$S"/ide-*; do [[ -f $f ]] && sha256sum "$f"; done; ls -1 "$S"/timers.target.wants | sed 's/^/want: /'; } 2>/dev/null >/root/up.cur; sha256sum </root/up.cur | cut -c1-16; }
+state(){ { find "$P/scripts" "$P/VERSION" -type f -print0 | sort -z | xargs -0 sha256sum; find "$S" -maxdepth 1 -name 'ide-*' -printf '%f\n' | sort | sed 's/^/unit: /'; for f in "$S"/ide-*; do [[ -f $f ]] && sha256sum "$f"; done; ls -1 "$S"/timers.target.wants | sed 's/^/want: /'; } 2>/dev/null >/root/up.cur; sha256sum </root/up.cur | cut -c1-16; }
 timers(){ systemctl list-timers --all --no-legend 'ide-*.timer' 2>/dev/null | awk '{print $NF}' | sort | tr '\n' ' '; }
 mk(){ rm -rf "$U"; mkdir "$U"; tar -C "$REPO" --exclude=.git --exclude=dist --exclude=ci-logs --exclude=__pycache__ -cf - . | tar -xf - -C "$U"; echo "$1" >"$U/VERSION"; echo '# upgraded-marker' >>"$U/engine/ide-run.sh"; }
 ready; python3 "$P/scripts/drift.py" --accept >/dev/null 2>&1; s0=$(state); cp /root/up.cur /root/up.base; t0=$(timers); pid0=$(systemctl show AdGuardHome -p MainPID --value); cur=$(cat "$P/VERSION")

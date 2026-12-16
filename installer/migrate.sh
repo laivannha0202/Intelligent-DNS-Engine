@@ -13,13 +13,14 @@ umask 077
 SRC=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
 apply=0; rollback_only=0; home=/opt/adguard-optimization; agh=/opt/AdGuardHome; profile=lite
 while [[ $# -gt 0 ]]; do case $1 in --apply) apply=1;; --rollback) rollback_only=1;; --ide-home) home=${2:?}; shift;; --agh-dir) agh=${2:?}; shift;; --profile) profile=${2:?}; shift;; -h|--help) sed -n '2,12p' "$0"; exit 0;; *) echo "unknown option $1" >&2; exit 64;; esac; shift; done
+# shellcheck disable=SC2034  # read by fp() in lib-tx.sh
 TXNAME=migrate
 M=$home/.migrate
 SYS=/etc/systemd/system
 
 . "$SRC/engine/lib-tx.sh"
 addr=127.0.0.1; tlshost=; doh=1
-dns_ok() { local i; for i in 1 2 3; do if ( export IDE_HOME=$home AGH_DIR=$agh IDE_DNS_ADDR=$addr IDE_TLS_HOST=$tlshost IDE_DOH=$doh IDE_CONF=/nonexistent; cd "$home" && bash scripts/healthcheck.sh >/dev/null 2>&1 ); then return 0; fi; sleep 5; done; return 1; }
+dns_ok() { local _; for _ in 1 2 3; do if ( export IDE_HOME=$home AGH_DIR=$agh IDE_DNS_ADDR=$addr IDE_TLS_HOST=$tlshost IDE_DOH=$doh IDE_CONF=/nonexistent; cd "$home" && bash scripts/healthcheck.sh >/dev/null 2>&1 ); then return 0; fi; sleep 5; done; return 1; }
 
 if (( rollback_only )); then
   [[ $EUID == 0 ]] || { echo 'run as root' >&2; exit 77; }

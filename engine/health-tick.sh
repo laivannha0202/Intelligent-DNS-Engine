@@ -8,7 +8,7 @@
 set -uo pipefail
 umask 077
 here=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
-. "$here/ide-env.sh"; cd "$IDE_HOME"
+. "$here/ide-env.sh"; cd "$IDE_HOME" || exit 1
 exec 7>health.lock; flock -n 7 || exit 0
 mkdir -p logs; ev=logs/health-events.jsonl
 log() { printf '{"ts":"%s","class":"%s","action":"%s","consecutive":%s,"detail":"%s"}\n' "$(date -u +%FT%TZ)" "$1" "$2" "${3:-0}" "${4:-}" >>"$ev"; }

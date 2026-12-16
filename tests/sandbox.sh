@@ -66,7 +66,7 @@ unset IDE_HEALTHCLASS IDE_HEALTH_COOLDOWN
 IDE_MIN_MEM_KB=999999999 "$S/ide-run.sh" --heavy -- echo x >/dev/null 2>&1; read -r _ rc st <"$H/logs/task.echo.status"; [[ $rc == 75 && $st == deferred && $(cat "$H/logs/task.echo.defer") == 1 ]] && ok "deferral is recorded as deferred with a streak counter" || bad "deferral record"
 "$S/ide-run.sh" --heavy -- true >/dev/null 2>&1; read -r _ rc st <"$H/logs/task.true.status"; [[ $st == ok ]] && ok "success is recorded as ok" || bad "ok record"
 ( "$S/ide-run.sh" --heavy -- sleep 4 & ) ; sleep 1
-out=$(IDE_MIN_MEM_KB=1 "$S/ide-run.sh" --heavy --lock-wait 1 -- echo waited 2>&1); [[ $? == 75 ]] && ok "lock wait that times out defers (exit 75)" || bad "lock wait timeout"
+IDE_MIN_MEM_KB=1 "$S/ide-run.sh" --heavy --lock-wait 1 -- echo waited >/dev/null 2>&1; [[ $? == 75 ]] && ok "lock wait that times out defers (exit 75)" || bad "lock wait timeout"
 sleep 4
 
 python3 "$S/drift.py" >/dev/null 2>&1; [[ $? == 3 ]] && ok "drift: no manifest is reported" || bad "drift none"

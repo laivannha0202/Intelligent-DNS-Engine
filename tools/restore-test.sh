@@ -5,16 +5,16 @@
 # and a complete disaster recovery (uninstall --purge --remove-agh, fresh install --skip-bootstrap, restore, restart, DNS blocks again).
 set -uo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
-REPO=$PWD; P=/opt/intelligent-dns-engine; A=/opt/AdGuardHome; S=/etc/systemd/system; W=/root/rt; BS=$REPO/engine/backup_safety.py
+REPO=$PWD; P=/opt/intelligent-dns-engine; A=/opt/AdGuardHome; S=/etc/systemd/system; W=/root/rt
 [[ $EUID == 0 && -f /etc/ide-disposable && -d /run/systemd/system && -f /etc/ide/ide.conf && -d $P/filters/serving ]] || { echo 'needs a disposable root host with a finished install' >&2; exit 78; }
 pass=0; fail=0
 ok(){ echo "ok   - $1"; pass=$((pass+1)); }
 bad(){ echo "FAIL - $1"; fail=$((fail+1)); }
 dnsok(){ [[ $(dig @127.0.0.1 example.com A +short +time=3 +tries=2 2>/dev/null | grep -cE '^[0-9]+\.') -ge 1 ]]; }
 ready(){ local _; for _ in $(seq 1 40); do dnsok && return 0; sleep 2; done; return 1; }
-state(){ { find "$P/config" "$P/scripts" "$P/VERSION" -type f -not -path '*/__pycache__/*' -print0 | sort -z | xargs -0 sha256sum; readlink "$P/filters/serving" "$P/filters/previous"; sha256sum /etc/ide/ide.conf "$A/AdGuardHome.yaml"; ls -1 "$S" | grep -E '^ide-'; } 2>/dev/null >/root/rt.cur; sha256sum </root/rt.cur | cut -c1-16; }
+state(){ { find "$P/config" "$P/scripts" "$P/VERSION" -type f -not -path '*/__pycache__/*' -print0 | sort -z | xargs -0 sha256sum; readlink "$P/filters/serving" "$P/filters/previous"; sha256sum /etc/ide/ide.conf "$A/AdGuardHome.yaml"; find "$S" -maxdepth 1 -name 'ide-*' -printf '%f\n' | sort; } 2>/dev/null >/root/rt.cur; sha256sum </root/rt.cur | cut -c1-16; }
 resign(){ ( cd "$1" && sha256sum -- *.tar.gz MANIFEST.json >SHA256SUMS ); }
-mkdir -p "$W"; rm -rf "$W"/*
+mkdir -p "$W"; rm -rf "${W:?}"/*
 
 ide=$P/scripts
 b=$(bash "$ide/ide-run.sh" --heavy --lock-wait 60 -- "$ide/ide-backup.sh" --dir "$W/bk") || { bad 'backup failed'; exit 1; }

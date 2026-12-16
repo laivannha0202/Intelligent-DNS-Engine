@@ -12,10 +12,12 @@ SRC=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
 dry=0; yes=0; rollback_only=0; downgrade=0
 for a in "$@"; do case $a in --dry-run) dry=1;; -y|--non-interactive) yes=1;; --rollback) rollback_only=1;; --allow-downgrade) downgrade=1;; -h|--help) sed -n '2,10p' "$0"; exit 0;; *) echo "unknown option $a" >&2; exit 64;; esac; done
 . /etc/ide/ide.conf 2>/dev/null || { echo '/etc/ide/ide.conf not found: not installed (use install.sh or migrate.sh)' >&2; exit 1; }
-P=$IDE_HOME; agh=$AGH_DIR; SYS=/etc/systemd/system; TXNAME=upgrade; M=$P/.upgrade
+P=$IDE_HOME; agh=$AGH_DIR; SYS=/etc/systemd/system; M=$P/.upgrade
 . "$SRC/engine/lib-tx.sh"
+# shellcheck disable=SC2034  # read by fp() in lib-tx.sh
+TXNAME=upgrade
 addr=${IDE_DNS_ADDR:-127.0.0.1}; tlshost=${IDE_TLS_HOST:-}; doh=${IDE_DOH:-1}
-dns_ok() { local i; for i in 1 2 3; do if ( export IDE_HOME=$P AGH_DIR=$agh IDE_DNS_ADDR=$addr IDE_TLS_HOST=$tlshost IDE_DOH=$doh; cd "$P" && bash scripts/healthcheck.sh >/dev/null 2>&1 ); then return 0; fi; sleep 5; done; return 1; }
+dns_ok() { local _; for _ in 1 2 3; do if ( export IDE_HOME=$P AGH_DIR=$agh IDE_DNS_ADDR=$addr IDE_TLS_HOST=$tlshost IDE_DOH=$doh; cd "$P" && bash scripts/healthcheck.sh >/dev/null 2>&1 ); then return 0; fi; sleep 5; done; return 1; }
 
 if (( rollback_only )); then
   [[ $EUID == 0 ]] || { echo 'run as root' >&2; exit 77; }

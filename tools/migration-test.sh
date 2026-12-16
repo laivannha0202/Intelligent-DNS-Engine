@@ -6,7 +6,7 @@
 # a DoH/TLS detection check, and finally one successful migration. It restores the original ide layout at the end.
 set -uo pipefail
 cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
-REPO=$PWD; P=/opt/intelligent-dns-engine; A=/opt/AdGuardHome; L5=/opt/adguard-optimization; S=/etc/systemd/system; SAVE=/root/mig-save
+P=/opt/intelligent-dns-engine; A=/opt/AdGuardHome; L5=/opt/adguard-optimization; S=/etc/systemd/system; SAVE=/root/mig-save
 [[ $EUID == 0 && -f /etc/ide-disposable && -d /run/systemd/system ]] || { echo 'needs root, /etc/ide-disposable and systemd' >&2; exit 78; }
 [[ -d $P/filters/serving && -f /etc/ide/ide.conf ]] || { echo 'install.sh must have run first' >&2; exit 78; }
 pass=0; fail=0
@@ -15,7 +15,7 @@ bad(){ echo "FAIL - $1"; fail=$((fail+1)); }
 dnsok(){ [[ $(dig @127.0.0.1 example.com A +short +time=3 +tries=2 2>/dev/null | grep -cE '^[0-9]+\.') -ge 1 ]]; }
 state(){
   { find "$L5" -path "$L5/.migrate" -prune -o -path "$L5/scripts.pre-ide-*" -prune -o \( -type f -o -type l \) -print0 2>/dev/null | sort -z | xargs -0 -r sha256sum 2>/dev/null | grep -vE 'logs/|\.lock$'
-    echo "conf: $(2>/dev/null sha256sum </etc/ide/ide.conf)"; ls -1 "$S" | grep -E '^(adguard|ide)-|\.service\.d$' | sed 's/^/unit: /'
+    echo "conf: $(2>/dev/null sha256sum </etc/ide/ide.conf)"; find "$S" -maxdepth 1 \( -name 'adguard-*' -o -name 'ide-*' \) -printf '%f\n' | sort | sed 's/^/unit: /'
     echo "cli: $(readlink /usr/local/bin/ide 2>/dev/null)"; ls -1 "$S"/timers.target.wants | sed 's/^/want: /'; } >/root/state.cur
   sha256sum </root/state.cur | cut -c1-16
 }
