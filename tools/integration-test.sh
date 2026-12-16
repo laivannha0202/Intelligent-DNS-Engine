@@ -4,7 +4,7 @@
 # Refuses to run unless the marker file /etc/ide-disposable exists (create it yourself in the throw-away environment):  sudo touch /etc/ide-disposable
 # Never run this on a production host.   Usage (as root, from the repository root):  bash tools/integration-test.sh [--profile lite|balanced]
 set -uo pipefail
-cd "$(dirname "$(readlink -f "$0")")/.."
+cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 REPO=$PWD
 [[ $EUID == 0 ]] || { echo 'run as root' >&2; exit 77; }
 [[ -f /etc/ide-disposable ]] || { echo 'refusing: /etc/ide-disposable missing (this must be a throw-away environment)' >&2; exit 78; }
@@ -88,7 +88,6 @@ rm -rf "filters/$rev" filters/rejected; cd "$REPO" || exit 1
 # -- upgrade (same code, bumped version) incl. verification failure restore
 rm -rf /tmp/ide-up; mkdir /tmp/ide-up; git archive HEAD | tar -x -C /tmp/ide-up 2>/dev/null || cp -a "$REPO/." /tmp/ide-up/
 echo 1.0.0-rc.9 > /tmp/ide-up/VERSION; echo '# upgraded' >> /tmp/ide-up/engine/ide-run.sh
-pid0=$(systemctl show AdGuardHome -p MainPID --value)
 t "upgrade dry-run" bash /tmp/ide-up/installer/upgrade.sh --dry-run
 systemctl stop AdGuardHome; ng "upgrade whose verification fails is rolled back" bash /tmp/ide-up/installer/upgrade.sh -y
 [[ $(cat $P/VERSION) == 1.0.0 || $(cat $P/VERSION) == "$(cat VERSION)" ]] && ok "failed upgrade left the old version" || bad "failed upgrade changed version"

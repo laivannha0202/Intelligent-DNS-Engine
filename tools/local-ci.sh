@@ -5,7 +5,7 @@
 # Result: LOCAL CI PASS (no step failed; with --strict also no step skipped) or LOCAL CI FAIL. Exit code 0/1.
 # Logs: <log-dir>/<step>.log, results.tsv, result.json, SUMMARY.md with commit SHA, tree state, OS, tool versions.
 set -uo pipefail
-cd "$(dirname "$(readlink -f "$0")")/.."
+cd "$(dirname "$(readlink -f "$0")")/.." || exit 1
 strict=0; nonet=0; only=; logdir=
 while [[ $# -gt 0 ]]; do case $1 in --strict) strict=1;; --skip-network) nonet=1;; --only) only=${2:?}; shift;; --log-dir) logdir=${2:?}; shift;; *) echo "unknown option $1" >&2; exit 64;; esac; shift; done
 PY=$(command -v python3 || command -v python); [[ -n $PY ]] || { echo 'python not found' >&2; exit 2; }

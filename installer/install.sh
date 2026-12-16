@@ -129,7 +129,8 @@ fail_at engine
 say "writing $ETC/ide/ide.conf"
 iface=$(ip -o route get 1.1.1.1 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' || true)
 if (( ! dry )); then
-  install -d -m755 "$ETC/ide"; [[ -e $ETC/ide/ide.conf ]] && cp -p "$ETC/ide/ide.conf" "$ETC/ide/ide.conf.bak.$(date +%s)" || undo "rm -f '$ETC/ide/ide.conf'"
+  install -d -m755 "$ETC/ide"
+  if [[ -e $ETC/ide/ide.conf ]]; then cb=$ETC/ide/ide.conf.bak.$(date +%s); cp -p "$ETC/ide/ide.conf" "$cb"; undo "mv -f '$cb' '$ETC/ide/ide.conf'"; else undo "rm -f '$ETC/ide/ide.conf'"; fi
   { echo "# Intelligent-DNS-Engine host configuration (generated $(date -u +%FT%TZ)); edit, then run: ide doctor"
     echo "IDE_HOME=$prefix"; echo "AGH_DIR=$agh"; echo "IDE_DNS_ADDR=$listen"; echo "IDE_IFACE=$iface"; echo "IDE_TLS_HOST=$tlshost"
     echo "IDE_NEXTDNS_ID=$nextdns"; echo "IDE_BACKUP_DIR=/var/backups/ide"; cat "$SRC/profiles/$profile.conf"; (( vietnam )) && cat "$SRC/profiles/vietnam.conf"; } >"$ETC/ide/ide.conf.new"
@@ -141,7 +142,8 @@ set -a; [[ $dry == 1 ]] || . "$ETC/ide/ide.conf"; set +a
 if [[ ! -f $A/AdGuardHome.yaml || $migrate == 1 ]]; then
   say "rendering AdGuardHome.yaml (admin UI bound to $adminbind; no open resolver)"
   if (( dry )); then echo "  DRY-RUN: generate random admin password, bcrypt, render_config.py"; else
-    [[ -f $A/AdGuardHome.yaml ]] && cp -p "$A/AdGuardHome.yaml" "$A/AdGuardHome.yaml.bak.$(date +%s)"
+    if [[ -f $A/AdGuardHome.yaml ]]; then yb=$A/AdGuardHome.yaml.bak.$(date +%s); cp -p "$A/AdGuardHome.yaml" "$yb"; undo "mv -f '$yb' '$A/AdGuardHome.yaml'"; else undo "rm -f '$A/AdGuardHome.yaml'"; fi
+    undo "rm -f '${D}/root/.ide-admin-credentials'"
     pw=$(head -c 24 /dev/urandom | base64 | tr -d '/+=' | head -c 20)
     if [[ -n $destdir ]]; then hash='$2y$10$stagedinstallplaceholderhashxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'; pw=staged-install-no-login  # packaging/test only: replaced on the real host
     elif python3 -c 'import bcrypt' 2>/dev/null; then hash=$(python3 -c 'import bcrypt,sys;print(bcrypt.hashpw(sys.argv[1].encode(),bcrypt.gensalt(10)).decode())' "$pw"); else hash=$(htpasswd -nbB -C 10 x "$pw" | cut -d: -f2); fi
@@ -149,6 +151,7 @@ if [[ ! -f $A/AdGuardHome.yaml || $migrate == 1 ]]; then
     args=(--out "$A/AdGuardHome.yaml" --agh-dir "$agh" --listen-ip "$listen" --password-hash "$hash" --admin-bind "$adminbind" --cache-size "${AGH_CACHE_SIZE:-33554432}")
     for c in "${allow[@]}"; do args+=(--allow-client "$c"); done
     [[ -n $tlshost ]] && args+=(--tls-host "$tlshost" --tls-cert "$tlscert" --tls-key "$tlskey"); [[ -n $nextdns ]] && args+=(--nextdns-id "$nextdns")
+    [[ -d $A ]] || undo "rmdir '$A/userfilters' '$A/data/filters' '$A/data' '$A' 2>/dev/null"
     mkdir -p "$A/userfilters" "$A/data/filters"; chmod 700 "$A/userfilters" "$A/data"
     python3 "$SRC/installer/render_config.py" "${args[@]}"; unset hash
     say "admin credentials written to $cred (mode 0600); the UI listens on $adminbind only"
