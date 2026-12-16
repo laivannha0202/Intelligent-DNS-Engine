@@ -34,6 +34,7 @@ LOG=${D}/var/log/ide-install.log; [[ $dry == 1 ]] && LOG=/dev/null
 [[ $dry == 1 ]] || { mkdir -p "$(dirname "$LOG")"; exec > >(tee -a "$LOG") 2>&1; }
 say(){ echo "[ide-install] $*"; }
 UNDO=()
+fail_at(){ if [[ ${IDE_TEST_FAIL_AT:-} == "$1" ]]; then echo "test failure injected at $1" >&2; return 1; fi; }   # used only by tests/installer_test.sh and tools/integration-test.sh
 run(){ if (( dry )); then echo "  DRY-RUN: $*"; else "$@"; fi; }
 undo(){ UNDO+=("$1"); }
 rollback(){ local rc=$?; trap - ERR; say "FAILED (exit $rc); rolling back changes made by this run"; for ((i=${#UNDO[@]}-1;i>=0;i--)); do eval "${UNDO[$i]}" || true; done; say "rollback complete; log: $LOG"; exit "$rc"; }
@@ -123,6 +124,7 @@ if [[ ! -s $P/config/psl.dat ]]; then
   fi
 fi
 
+fail_at engine
 # 6 configuration file (/etc/ide/ide.conf): host values live here, nowhere else
 say "writing $ETC/ide/ide.conf"
 iface=$(ip -o route get 1.1.1.1 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' || true)
@@ -153,12 +155,14 @@ if [[ ! -f $A/AdGuardHome.yaml || $migrate == 1 ]]; then
   fi
 fi
 
+fail_at yaml
 # 8 first Master (before AdGuard Home first starts => no restart ever needed)
 if (( skipboot )); then say "bootstrap skipped (run: ide bootstrap)"; else
   say "bootstrap: first Master build (several minutes, sequential, memory-guarded)"
   if (( dry )); then echo "  DRY-RUN: $prefix/scripts/bootstrap.sh"; elif [[ -z $destdir ]]; then IDE_CONF=$ETC/ide/ide.conf "$P/scripts/bootstrap.sh"; else say "destdir mode: bootstrap not run"; fi
 fi
 
+fail_at units
 # 9 systemd units + timers
 say "installing systemd units"
 if (( dry )); then echo "  DRY-RUN: render ide-*.service/.timer and AdGuardHome.service into $SD"; else

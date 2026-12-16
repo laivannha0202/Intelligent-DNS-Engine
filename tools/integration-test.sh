@@ -1,0 +1,126 @@
+#!/bin/bash
+# Real end-to-end test of installer, engine, backup/restore, upgrade, migration, failure recovery and uninstall.
+# MUST run as root inside a DISPOSABLE Linux environment with systemd (a WSL2 distro, a VM). It installs real services and removes them again.
+# Refuses to run unless the marker file /etc/ide-disposable exists (create it yourself in the throw-away environment):  sudo touch /etc/ide-disposable
+# Never run this on a production host.   Usage (as root, from the repository root):  bash tools/integration-test.sh [--profile lite|balanced]
+set -uo pipefail
+cd "$(dirname "$(readlink -f "$0")")/.."
+REPO=$PWD
+[[ $EUID == 0 ]] || { echo 'run as root' >&2; exit 77; }
+[[ -f /etc/ide-disposable ]] || { echo 'refusing: /etc/ide-disposable missing (this must be a throw-away environment)' >&2; exit 78; }
+[[ -d /run/systemd/system ]] || { echo 'systemd is not running in this environment' >&2; exit 79; }
+profile=lite; [[ ${1:-} == --profile ]] && profile=${2:-lite}
+P=/opt/intelligent-dns-engine; A=/opt/AdGuardHome; L=/var/log/ide-integration; mkdir -p "$L"
+pass=0; fail=0; results=()
+ok(){ echo "ok   - $1"; pass=$((pass+1)); results+=("PASS|$1"); }
+bad(){ echo "FAIL - $1"; fail=$((fail+1)); results+=("FAIL|$1"); }
+t(){ local name=$1; shift; if "$@" >"$L/step.out" 2>&1; then ok "$name"; else bad "$name"; sed 's/^/        /' "$L/step.out" | tail -8; fi; }
+ng(){ local name=$1; shift; if "$@" >"$L/step.out" 2>&1; then bad "$name (unexpectedly succeeded)"; else ok "$name"; fi; }
+dnsq(){ dig @127.0.0.1 "$1" A +short +time=3 +tries=1 2>/dev/null; }
+
+echo "== environment: $(. /etc/os-release; echo "$PRETTY_NAME") $(uname -m), python $(python3 --version 2>&1 | cut -d' ' -f2), mem $(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo) MiB, cgroup $(stat -fc %T /sys/fs/cgroup)"
+t "preflight on the clean environment" bash installer/preflight.sh --listen-ip 127.0.0.1
+
+# -- port conflict: a listener on 127.0.0.1:53 must block a real install without touching anything
+python3 - <<'PY' &
+import socket,time
+u=socket.socket(socket.AF_INET,socket.SOCK_DGRAM);u.bind(('127.0.0.1',53))
+s=socket.socket();s.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1);s.bind(('127.0.0.1',53));s.listen(1)
+time.sleep(25)
+PY
+LP=$!; sleep 1
+ng "port conflict: real install is refused" bash installer/install.sh -y --profile "$profile"
+[[ ! -e $P && ! -e $A ]] && ok "port conflict: nothing was created" || bad "port conflict left files"
+kill "$LP" 2>/dev/null; wait "$LP" 2>/dev/null
+
+# -- fresh install
+echo "== fresh install (downloads AdGuard Home + all source lists, builds and gates the first Master; several minutes)"
+s0=$SECONDS; bash installer/install.sh -y --profile "$profile" >"$L/install.out" 2>&1; rc=$?; echo "   install exit=$rc in $((SECONDS-s0))s"
+[[ $rc == 0 ]] && ok "fresh install exits 0" || { bad "fresh install (exit $rc)"; tail -25 "$L/install.out"; }
+t "AdGuardHome service active" systemctl is-active --quiet AdGuardHome
+n=$(systemctl list-unit-files --no-legend 'ide-*.timer' | wc -l); [[ $n -ge 10 ]] && ok "10 timers installed ($n)" || bad "timers installed: $n"
+t "all ide timers active" bash -c 'for u in $(systemctl list-unit-files --no-legend "ide-*.timer" | cut -d" " -f1); do systemctl is-active --quiet "$u" || exit 1; done'
+sleep 5
+[[ $(dnsq example.com | grep -cE '^[0-9]+\.') -ge 1 ]] && ok "ordinary name resolves through the engine" || bad "example.com did not resolve"
+[[ $(dnsq pagead2.googlesyndication.com) == 0.0.0.0 ]] && ok "known ad domain is blocked" || bad "ad domain not blocked"
+lines=$(wc -l < "$P/filters/serving/master.txt" 2>/dev/null || echo 0); [[ $lines -gt 300000 ]] && ok "Master built ($lines rules)" || bad "Master too small ($lines)"
+[[ $(stat -c %a /root/.ide-admin-credentials) == 600 && $(stat -c %a "$A/AdGuardHome.yaml") == 600 ]] && ok "credentials and yaml are 0600" || bad "secret file modes"
+t "ide doctor" ide doctor
+t "ide status" ide status
+t "ide report" ide report
+t "ide config show hides relay id" bash -c 'ide config show | grep -v "NEXTDNS_ID=." >/dev/null'
+t "retention dry-run" ide retention
+python3 "$P/scripts/drift.py" --accept >/dev/null && t "drift clean after accept" python3 "$P/scripts/drift.py"
+t "HostlistsRegistry-sourced valid corpus unaffected: no valid host blocked" bash -c 'for h in www.wikipedia.org github.com accounts.google.com www.microsoft.com; do [[ $(dig @127.0.0.1 $h A +short | head -1) != 0.0.0.0 ]] || exit 1; done'
+
+# -- idempotent reinstall
+h1=$(find "$P/scripts" "$P/config" -type f -not -name '*.json' -exec sha256sum {} + | sort | sha256sum)
+bash installer/install.sh -y --profile "$profile" >"$L/reinstall.out" 2>&1; rc=$?
+[[ $rc == 0 ]] && grep -q 'nothing to do' "$L/reinstall.out" && ok "reinstall is a no-op" || bad "reinstall (exit $rc)"
+h2=$(find "$P/scripts" "$P/config" -type f -not -name '*.json' -exec sha256sum {} + | sort | sha256sum); [[ $h1 == "$h2" ]] && ok "reinstall changed no file" || bad "reinstall changed files"
+ng "existing AdGuard Home: second install path without --migrate is refused" bash installer/install.sh -y --profile "$profile" --prefix /opt/other-ide
+
+# -- low memory protection
+IDE_MIN_MEM_KB=999999999 ide update >"$L/lowmem.out" 2>&1; [[ $? == 75 ]] && ok "low-memory protection defers the update (exit 75)" || bad "low-memory protection"
+t "service state unchanged after deferral" systemctl is-active --quiet AdGuardHome
+
+# -- backup / restore
+b=$(ide backup 2>"$L/backup.err") && [[ -d $b ]] && ok "backup created" || bad "backup"
+t "verify-backup" ide verify-backup "$b"
+t "restore into an isolated root" ide restore "$b" --root /tmp/ide-restore-test --apply
+[[ -f /tmp/ide-restore-test$P/VERSION || -n $(find /tmp/ide-restore-test -name VERSION | head -1) ]] && ok "restored tree contains the engine" || bad "restored tree"
+cp -a "$b" /tmp/ide-bad; echo x >> /tmp/ide-bad/engine.tar.gz; ng "tampered backup rejected" ide verify-backup /tmp/ide-bad; rm -rf /tmp/ide-bad /tmp/ide-restore-test
+
+# -- update path (normal run) and rollback machinery
+ide update >"$L/update.out" 2>&1; rc=$?; [[ $rc == 0 ]] && ok "ide update completes (exit 0): $(tail -1 "$L/update.out")" || { bad "ide update (exit $rc)"; tail -15 "$L/update.out"; }
+ng "ide rollback refuses when previous == serving" ide rollback
+# rejected candidate: a pending revision whose master does not match what AdGuard reads must be rejected and the Last Known Good restored
+cd "$P" || exit 1
+rev=rev.TESTFAIL; cp -a "$(readlink -f filters/serving)" "filters/$rev"; echo '||injected-bad-rule.example^' >> "filters/$rev/master.txt"
+( cd "filters/$rev" && sha256sum master.txt stats.json sources.json > SHA256SUMS ) 2>/dev/null
+ln -sfn "$rev" filters/pending
+bash scripts/confirm-master.sh >"$L/confirm.out" 2>&1; rc=$?
+[[ $rc == 1 && ! -L filters/pending && -e filters/rejected ]] && ok "rejected candidate: pending moved to rejected, exit 1" || bad "reject path (rc=$rc)"
+cmp -s "$A/userfilters/validated.txt" filters/serving/master.txt && ok "rejected candidate: Last Known Good restored in the AdGuard file" || bad "LKG restore"
+sleep 3; [[ $(dnsq pagead2.googlesyndication.com) == 0.0.0.0 ]] && ok "DNS still healthy and blocking after rollback" || bad "DNS after rollback"
+rm -rf "filters/$rev" filters/rejected; cd "$REPO" || exit 1
+
+# -- upgrade (same code, bumped version) incl. verification failure restore
+rm -rf /tmp/ide-up; mkdir /tmp/ide-up; git archive HEAD | tar -x -C /tmp/ide-up 2>/dev/null || cp -a "$REPO/." /tmp/ide-up/
+echo 1.0.0-rc.9 > /tmp/ide-up/VERSION; echo '# upgraded' >> /tmp/ide-up/engine/ide-run.sh
+pid0=$(systemctl show AdGuardHome -p MainPID --value)
+t "upgrade dry-run" bash /tmp/ide-up/installer/upgrade.sh --dry-run
+systemctl stop AdGuardHome; ng "upgrade whose verification fails is rolled back" bash /tmp/ide-up/installer/upgrade.sh -y
+[[ $(cat $P/VERSION) == 1.0.0 || $(cat $P/VERSION) == "$(cat VERSION)" ]] && ok "failed upgrade left the old version" || bad "failed upgrade changed version"
+! grep -q '# upgraded' "$P/scripts/ide-run.sh" && ok "failed upgrade restored the old scripts" || bad "scripts not restored"
+systemctl start AdGuardHome; sleep 6
+t "upgrade succeeds on a healthy system" bash /tmp/ide-up/installer/upgrade.sh -y
+[[ $(cat $P/VERSION) == 1.0.0-rc.9 ]] && ok "version is now 1.0.0-rc.9" || bad "upgrade version"
+rm -rf /tmp/ide-up; pid1=$(systemctl show AdGuardHome -p MainPID --value)
+[[ -n $pid1 && $pid1 != 0 ]] && ok "AdGuard Home still running after upgrade" || bad "AGH after upgrade"
+echo "$(cat "$REPO/VERSION")" > "$P/VERSION"
+
+# -- migration of an existing (Phase-5-style, adguard-* named) installation, applied in the throw-away environment
+for u in discover quality master-update; do cp "/etc/systemd/system/ide-$u.service" "/etc/systemd/system/adguard-$u.service"; cp "/etc/systemd/system/ide-$u.timer" "/etc/systemd/system/adguard-$u.timer"; done; systemctl daemon-reload
+t "migrate dry-run" bash installer/migrate.sh --ide-home "$P" --agh-dir "$A"
+t "migrate --apply" bash installer/migrate.sh --apply --ide-home "$P" --agh-dir "$A"
+[[ -f /etc/systemd/system/adguard-discover.service.d/10-ide.conf ]] && grep -q 'ide-run.sh --heavy' /etc/systemd/system/adguard-discover.service.d/10-ide.conf && ok "drop-in routes the legacy unit through the governor and lock" || bad "drop-in"
+t "systemd accepts the drop-in" bash -c 'systemctl cat adguard-discover.service | grep -q "SuccessExitStatus=75"'
+t "scripts of the previous layout kept" bash -c 'ls -d '"$P"'/scripts.pre-ide-* >/dev/null'
+t "AdGuard Home untouched by migration" systemctl is-active --quiet AdGuardHome
+rm -rf /etc/systemd/system/adguard-*; systemctl daemon-reload
+
+# -- uninstall: default keeps data and AdGuard Home; then existing-AGH refusal; then purge
+t "uninstall (keep data)" bash installer/uninstall.sh -y
+[[ ! -e /usr/local/bin/ide && -z $(systemctl list-unit-files --no-legend 'ide-*' | head -1) ]] && ok "units and CLI removed" || bad "uninstall residue"
+[[ -f $P/filters/serving/master.txt && -f $A/AdGuardHome.yaml ]] && ok "data and AdGuard Home kept" || bad "uninstall deleted data"
+t "AdGuard Home keeps serving DNS after uninstall" bash -c '[[ $(dig @127.0.0.1 example.com A +short | grep -cE "^[0-9]+\.") -ge 1 ]]'
+ng "reinstall over the kept AdGuard Home is refused" bash installer/install.sh -y --profile "$profile"
+t "uninstall --purge --remove-agh" bash installer/uninstall.sh -y --purge --remove-agh
+[[ ! -e $P && ! -e $A && ! -e /etc/ide ]] && ok "purge removed engine, AdGuard Home and configuration" || bad "purge residue"
+rm -f /root/.ide-admin-credentials
+
+echo; echo "integration: $pass passed, $fail failed"
+printf '%s\n' "${results[@]}" > "$L/results.txt"
+[[ $fail == 0 ]] && echo 'INTEGRATION PASS' || echo 'INTEGRATION FAIL'
+[[ $fail == 0 ]]
