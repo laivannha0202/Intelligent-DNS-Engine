@@ -3,6 +3,8 @@
 **Result: LOCAL CI PASS** (strict mode: no step failed and no step skipped) on all four environments below, at commit `c6a56aa561998ad329290ad02c2453744b5bbe3f`.
 **GitHub Actions was not run** and no GitHub Actions result is claimed. The workflows in `.github/workflows/` are optional files kept for later use; they are not a release condition (owner decision: no paid services).
 
+> **Commit identifiers.** The SHAs quoted in this report (`c6a56aa`, `85974eb`) belong to the local history as it was when the tests ran. Before the first push of these commits, a LAN gateway address found in an earlier report text was scrubbed from the unpushed history (`git filter-branch`, no force-push: those commits had never left this machine), which renumbered them. The tested tree is unchanged: `git diff` between the old tip and the rewritten tip is empty, and the product directories were identical to the tested ones.
+
 ## Tools
 | Tool | Purpose |
 |---|---|
