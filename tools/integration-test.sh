@@ -14,7 +14,7 @@ P=/opt/intelligent-dns-engine; A=/opt/AdGuardHome; L=/var/log/ide-integration; m
 pass=0; fail=0; results=()
 ok(){ echo "ok   - $1"; pass=$((pass+1)); results+=("PASS|$1"); }
 bad(){ echo "FAIL - $1"; fail=$((fail+1)); results+=("FAIL|$1"); }
-t(){ local name=$1; shift; if "$@" >"$L/step.out" 2>&1; then ok "$name"; else bad "$name"; sed 's/^/        /' "$L/step.out" | tail -8; fi; }
+t(){ local name=$1; shift; if "$@" >"$L/step.out" 2>&1; then ok "$name"; else bad "$name"; { grep -E 'FAIL|WARN|rror|BLOCK' "$L/step.out" | head -8; tail -4 "$L/step.out"; } | sed 's/^/        /'; fi; }
 ng(){ local name=$1; shift; if "$@" >"$L/step.out" 2>&1; then bad "$name (unexpectedly succeeded)"; else ok "$name"; fi; }
 dnsq(){ dig @127.0.0.1 "$1" A +short +time=3 +tries=1 2>/dev/null; }
 
