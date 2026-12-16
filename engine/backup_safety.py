@@ -62,7 +62,7 @@ def check_members(members):
             raise Unsafe('special file %r (type %r)' % (m.name, m.type))
         if m.mode & 0o6000:
             raise Unsafe('setuid/setgid bit on %r' % m.name)
-        if m.mode & 0o002 and not m.issym():
+        if m.mode & 0o002 and not (m.issym() or m.islnk()):   # symlink/hardlink members carry 0777 or the target's mode; a hardlink target is itself a member and checked there
             raise Unsafe('world-writable %r' % m.name)
         total += max(m.size, 0)
         if total > MAX_BYTES:

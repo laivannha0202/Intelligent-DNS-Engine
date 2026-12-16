@@ -26,6 +26,14 @@ assert m['kind']=='recovery' and m['serving_rev'].startswith('rev.') and len(m['
 PY
 [[ $(tar -tzf "$b/engine.tar.gz" | grep -c 'filters/serving$') -ge 1 && $(tar -tzf "$b/revisions.tar.gz" | grep -c 'sources/') -ge 1 ]] && ok 'serving link and the per-source cache are in the backup' || bad 'link or source cache missing'
 bash "$ide/verify-backup.sh" "$b" >/root/rt.out 2>&1 && ok 'verify-backup accepts the fresh backup' || { bad 'verify fresh'; tail -3 /root/rt.out; }
+# regression (production migration, rc.3): Let's Encrypt layout = symlinks live/ -> archive/ named explicitly in AdGuardHome.yaml AND reached through /etc/letsencrypt; tar stores the second mention as a 0777 hard-link member
+le=/etc/letsencrypt; if [[ ! -e $le ]]; then
+  mkdir -p $le/archive/idetest $le/live/idetest; echo dummy >$le/archive/idetest/fullchain1.pem; echo dummy >$le/archive/idetest/privkey1.pem; chmod 600 $le/archive/idetest/privkey1.pem
+  ln -s ../../archive/idetest/fullchain1.pem $le/live/idetest/fullchain.pem; ln -s ../../archive/idetest/privkey1.pem $le/live/idetest/privkey.pem
+  cp -a "$A/AdGuardHome.yaml" /root/agh.yaml.le; sed -i -E "s#^( *certificate_path:).*#\1 $le/live/idetest/fullchain.pem#; s#^( *private_key_path:).*#\1 $le/live/idetest/privkey.pem#" "$A/AdGuardHome.yaml"
+  bk3=$(bash "$ide/ide-backup.sh" --dir "$W/bk" --secrets 2>&1 | tail -1); [[ -d $bk3 ]] && python3 "$ide/backup_safety.py" inspect "$bk3/secrets-state.tar.gz" >/dev/null 2>&1 && bash "$ide/verify-backup.sh" "$bk3" >/dev/null 2>&1 && ok "Let's Encrypt symlink layout named in the yaml: --secrets backup passes the safety check and verify-backup" || bad "Let's Encrypt layout backup"
+  cp -a /root/agh.yaml.le "$A/AdGuardHome.yaml"; rm -rf $le /root/agh.yaml.le
+fi
 bk2=$(bash "$ide/ide-backup.sh" --dir "$W/bk" --secrets); [[ -f $bk2/secrets-state.tar.gz ]] && grep -q '"full-private"' "$bk2/MANIFEST.json" && ok '--secrets makes a full private backup (kind full-private, state archive present)' || bad 'full backup'
 [[ $(stat -c %a "$bk2") == 700 && $(stat -c %a "$bk2/SHA256SUMS") == 600 ]] && ok 'backup directory 0700, files 0600' || bad 'backup modes'
 

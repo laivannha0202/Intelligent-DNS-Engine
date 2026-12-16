@@ -15,6 +15,8 @@ def make(members, path):
                 ti.type = tarfile.DIRTYPE; ti.mode = 0o755
             elif kind == 'sym':
                 ti.type = tarfile.SYMTYPE; ti.linkname = extra; ti.mode = 0o777
+            elif kind == 'hardsym':   # what GNU tar writes when the same symlink is named twice: a hard-link member with mode 0777
+                ti.type = tarfile.LNKTYPE; ti.linkname = extra; ti.mode = 0o777
             elif kind == 'hard':
                 ti.type = tarfile.LNKTYPE; ti.linkname = extra
             elif kind == 'dev':
@@ -37,6 +39,12 @@ class Inspect(unittest.TestCase):
 
     def test_good_archive(self):
         make([('opt/x', 'dir', None), ('opt/x/f', 'file', None), ('opt/x/cur', 'sym', 'f'), ('opt/x/up', 'sym', '../x/f'), ('opt/x/h', 'hard', 'opt/x/f')], self.a)
+        self.assertGreater(bs.inspect(self.a), 0)
+
+    def test_duplicate_symlink_stored_as_hardlink_is_accepted(self):
+        # regression (found on the production certificate tree): /etc/letsencrypt/live/<host>/fullchain.pem named explicitly AND reached through the directory
+        make([('etc/le/archive/h', 'dir', None), ('etc/le/archive/h/f1.pem', 'file', None), ('etc/le/live/h', 'dir', None),
+              ('etc/le/live/h/f.pem', 'sym', '../../archive/h/f1.pem'), ('etc/le/live/h/f.pem', 'hardsym', 'etc/le/live/h/f.pem')], self.a)
         self.assertGreater(bs.inspect(self.a), 0)
 
     def test_rejections(self):

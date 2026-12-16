@@ -43,7 +43,9 @@ try:
 except Exception: pass
 PY
 )
-  mapfile -t sec < <(rel "$AGH_DIR/data" /etc/letsencrypt "${tlsf[@]}")
+  # a certificate path inside /etc/letsencrypt is already covered by the directory: naming it again makes tar store a second (hard-link) member
+  tlsx=(); for f in "${tlsf[@]}"; do [[ $f == /etc/letsencrypt/* ]] || tlsx+=("$f"); done
+  mapfile -t sec < <(rel "$AGH_DIR/data" /etc/letsencrypt "${tlsx[@]}")
   (( ${#sec[@]} )) && $P tar -C / -czf "$out/secrets-state.tar.gz" "${sec[@]}"
 fi
 python3 - "$out" "$ts" "$secrets" "$srv" "$prv" <<'PY'

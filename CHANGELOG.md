@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased (planned 1.0.0-rc.4)
+### Fixed
+- `migrate.sh --apply` / `ide-backup.sh --secrets` refused a Let's Encrypt host ("unsafe or corrupt backup: world-writable .../fullchain.pem"): the certificate path named in `AdGuardHome.yaml` is also inside `/etc/letsencrypt`, so GNU tar stored the second mention as a 0777 hard-link member and the archive safety check mistook it for a world-writable file. The check now evaluates hard links by their target member and the backup no longer names certificate paths that the `/etc/letsencrypt` tree already covers. Found by the first production migration attempt (rolled back automatically, nothing changed); regression tests in `tests/test_backup_safety.py` and `tools/restore-test.sh`. (rc.3 is affected on hosts whose certificate lives under `/etc/letsencrypt`.)
+
 ## 1.0.0-rc.3 - release candidate
 Release candidate, not a stable release. Production (Phase 5) is NOT yet migrated to it. AdGuard Home v1.0.2 (official binary, SHA-256 verified, pinned in `installer/versions.env`). `v1.0.0-rc.1` and `v1.0.0-rc.2` are untouched.
 Download and install (private repository; token = read-only fine-grained token with Contents: Read):
