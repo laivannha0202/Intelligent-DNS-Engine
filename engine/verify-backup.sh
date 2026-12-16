@@ -21,7 +21,9 @@ for a in revisions master-lkg; do   # master-lkg = archives written by 1.0.0-rc.
   python3 "$here/backup_safety.py" extract "$b/$a.tar.gz" "$t"; break
 done
 if [[ $want != - ]]; then
-  m=$(find "$t" -name master.txt | sed -n 1p)
+  # the SERVING revision's Master (the archive also holds the previous revision, whose Master differs)
+  m=; [[ $rev == - ]] || m=$(find "$t" -name master.txt -path "*/$rev/*" | sed -n 1p)
+  [[ -n $m ]] || m=$(find "$t" -name master.txt | sed -n 1p)
   [[ -n $m ]] || { echo 'incomplete recovery set: manifest has a Master hash but the backup contains no Master' >&2; exit 1; }
   [[ $(sha256sum "$m" | cut -d' ' -f1) == "$want" ]] && echo 'Master hash matches manifest' || { echo 'Master hash mismatch' >&2; exit 1; }
   if [[ $rev != - && -f $b/revisions.tar.gz ]]; then find "$t" -type d -name "$rev" | grep -q . || { echo "serving revision $rev missing from the backup" >&2; exit 1; }; fi

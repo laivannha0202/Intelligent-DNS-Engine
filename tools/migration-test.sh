@@ -35,6 +35,8 @@ rm -f "$S"/ide-*; rm -rf "$S"/ide-*.d; systemctl daemon-reload
 for t in "${!scr[@]}"; do systemctl enable --now "adguard-$t.timer" >/dev/null 2>&1; done
 systemctl disable --now ide-retention.timer ide-backup.timer ide-report.timer ide-health.timer >/dev/null 2>&1 || true
 rm -rf /etc/ide /usr/local/bin/ide
+# production has a PREVIOUS revision whose Master differs from the serving one (the backup archive holds both)
+sv=$(readlink "$L5/filters/serving"); rm -rf "$L5/filters/rev.PREVIOUS1"; cp -a "$L5/filters/$sv" "$L5/filters/rev.PREVIOUS1"; echo '||previous-only.example^' >>"$L5/filters/rev.PREVIOUS1/master.txt"; ln -sfn rev.PREVIOUS1 "$L5/filters/previous"
 cmp -s "$A/userfilters/validated.txt" "$L5/filters/serving/master.txt" || { bad 'fixture: Master mismatch'; exit 1; }
 pid0=$(systemctl show AdGuardHome -p MainPID --value); t0=$(timers_active); s0=$(state); cp /root/state.cur /root/state.base
 echo "fixture ready: legacy scripts $(ls "$L5/scripts" | wc -l), timers: $t0"

@@ -26,6 +26,14 @@ assert m['kind']=='recovery' and m['serving_rev'].startswith('rev.') and len(m['
 PY
 [[ $(tar -tzf "$b/engine.tar.gz" | grep -c 'filters/serving$') -ge 1 && $(tar -tzf "$b/revisions.tar.gz" | grep -c 'sources/') -ge 1 ]] && ok 'serving link and the per-source cache are in the backup' || bad 'link or source cache missing'
 bash "$ide/verify-backup.sh" "$b" >/root/rt.out 2>&1 && ok 'verify-backup accepts the fresh backup' || { bad 'verify fresh'; tail -3 /root/rt.out; }
+# regression (production migration attempt 2): the archive holds the serving AND the previous revision; the Master hash must be checked against the SERVING one, whatever order tar/find return them
+F=$P/filters; srv0=$(readlink "$F/serving"); prv0=$(readlink "$F/previous" 2>/dev/null || true); okp=1
+for n in rev.A0prev rev.m1prev rev.zzprev; do
+  rm -rf "$F/$n"; cp -a "$F/$srv0" "$F/$n"; echo '||x-previous-only' >>"$F/$n/master.txt"; ln -sfn "$n" "$F/previous"
+  bkp=$(bash "$ide/ide-backup.sh" --dir "$W/bk" 2>&1 | tail -1); bash "$ide/verify-backup.sh" "$bkp" >/dev/null 2>&1 || okp=0; rm -rf "$F/$n"
+done
+if [[ -n $prv0 ]]; then ln -sfn "$prv0" "$F/previous"; else rm -f "$F/previous"; fi
+(( okp )) && ok 'backup holding serving + a different previous revision verifies against the serving Master (3 orderings)' || bad 'verify-backup compared the wrong revision Master'
 # regression (production migration, rc.3): Let's Encrypt layout = symlinks live/ -> archive/ named explicitly in AdGuardHome.yaml AND reached through /etc/letsencrypt; tar stores the second mention as a 0777 hard-link member
 le=/etc/letsencrypt; if [[ ! -e $le ]]; then
   mkdir -p $le/archive/idetest $le/live/idetest; echo dummy >$le/archive/idetest/fullchain1.pem; echo dummy >$le/archive/idetest/privkey1.pem; chmod 600 $le/archive/idetest/privkey1.pem

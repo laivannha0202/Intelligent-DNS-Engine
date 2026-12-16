@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.5 - release candidate
+Patch release on top of rc.4 (tags rc.3 and rc.4 are unchanged). Production is not migrated by this release yet.
+Upgrading from rc.3/rc.4: `git fetch --depth 1 origin tag v1.0.0-rc.5 && git checkout v1.0.0-rc.5 && sudo bash installer/upgrade.sh`.
+### Fixed
+- `verify-backup.sh` (and therefore `migrate.sh`, `upgrade.sh` and `ide-backup`'s own verification) compared the manifest's Master hash with the first `master.txt` found in the revisions archive. The archive holds the serving AND the previous revision, whose Masters differ, so on a host with a previous revision the check failed at random ("Master hash mismatch") and the transaction rolled back. It now uses the serving revision named in the manifest (as `restore.sh` already did). Found by the second production migration attempt (rolled back automatically, nothing changed). Regression test in `tools/restore-test.sh` (three orderings); `tools/migration-test.sh` now keeps a previous revision with a different Master in its fixture. Verified against the real production backup taken by the failed attempt.
+
 ## 1.0.0-rc.4 - release candidate
 Patch release on top of rc.3 (tag rc.3 is unchanged). The only code change is the fix below; everything else in the rc.3 notes applies. Production is not migrated by this release yet.
 Verify/download exactly as for rc.3 with `v1.0.0-rc.4`. Upgrading from rc.3: `git fetch --depth 1 origin tag v1.0.0-rc.4 && git checkout v1.0.0-rc.4 && sudo bash installer/upgrade.sh`.
