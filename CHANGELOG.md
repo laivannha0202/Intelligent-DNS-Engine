@@ -1,6 +1,28 @@
 # Changelog
 
-## 1.0.0-rc.2 - release candidate
+## 1.0.0-rc.3 - release candidate
+Release candidate, not a stable release. Production (Phase 5) is NOT yet migrated to it. AdGuard Home v1.0.2 (official binary, SHA-256 verified, pinned in `installer/versions.env`). `v1.0.0-rc.1` and `v1.0.0-rc.2` are untouched.
+Download and install (private repository; token = read-only fine-grained token with Contents: Read):
+- `git clone --branch v1.0.0-rc.3 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git`, then `cd Intelligent-DNS-Engine && sudo bash installer/install.sh`
+- Or verify the assets: `GITHUB_TOKEN=... bash tools/fetch-release.sh v1.0.0-rc.3 /tmp/ide-release`.
+Upgrading from rc.1/rc.2: `git fetch --depth 1 origin tag v1.0.0-rc.3 && git checkout v1.0.0-rc.3 && sudo bash installer/upgrade.sh`. The first Master update afterwards rebuilds once through the normal gates (disabled sources are no longer applied).
+Added
+- Transactional `migrate.sh`, `upgrade.sh` and `restore.sh` (shared journal `engine/lib-tx.sh`): staged and validated files, shared locks, journalled apply, automatic rollback of files, units, drop-ins and timer state, `--rollback` after a hard kill, DoH/TLS detection from an existing AdGuardHome.yaml, no duplicate updater timers on adopted hosts, downgrade guard.
+- Complete recovery backups (serving and previous revision, links, timer state, CLI link), `engine/backup_safety.py` archive inspection, confirmation guard for restoring into `/`, tested disaster recovery.
+- `healthclass.sh`: failure classification; AdGuard Home is restarted only for failures a restart can fix, with a circuit breaker and JSON events.
+- Per-task status and deferral streaks (`logs/task.*`), shown by `ide doctor`; the governor is re-checked after the lock wait; `--upstream` / `IDE_UPSTREAMS` installer option.
+- Tests: `tools/migration-test.sh`, `tools/upgrade-test.sh`, `tools/restore-test.sh`, `tools/resource-test.sh`; benchmarks `performance/longtail_ab.py`, `performance/ecs_ab.py`; new unit tests (54 in total).
+Fixed
+- Updater downloads connect only to the validated address (DNS rebinding), ignore proxies, re-validate redirects, stream with size and time caps.
+- Source check results are saved even when nothing changed; a failing existing source keeps serving its last good copy with exponential backoff.
+- `enabled: false` sources (including exceptions-only lists) were still downloaded and applied.
+- qlog-intel is serialised with the update (memory); retention truncates logs in one pass and takes the shared lock; unreadable memory metrics defer work; `load-now.sh` works on fresh installs.
+Changed
+- Measured and documented (no configuration change): Google upstream, ECS and cache settings are the best of the options tested; see `docs/reports/`.
+Not changed
+- No production configuration, upstream, cache or blocklist was changed. Production still runs Phase 5; migration awaits approval.
+
+## 1.0.0-rc.2 - published (tag unchanged)
 Release candidate, not a stable release. AdGuard Home v1.0.2 (official binary, SHA-256 verified, pinned in `installer/versions.env`). `v1.0.0-rc.1` is left untouched.
 Download and install (private repository; token = read-only fine-grained token with Contents: Read):
 - `git clone --branch v1.0.0-rc.2 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git` (GitHub asks for username and token), then `cd Intelligent-DNS-Engine && sudo bash installer/install.sh`
