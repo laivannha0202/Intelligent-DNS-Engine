@@ -88,6 +88,9 @@ rm -f "$P/config/rt-marker.json"
 
 # ---- complete disaster recovery ----
 echo "== disaster recovery: purge everything, fresh install without Master, restore, restart"
+for h in github.com objects.githubusercontent.com api.github.com raw.githubusercontent.com tranco-list.eu publicsuffix.org filters.adtidy.org static.adtidy.org; do   # the resolver is wiped below: remember real addresses so the skeleton install can download
+  ip=$(getent ahostsv4 "$h" | awk 'NR==1{print $1}'); [[ -n $ip && $ip != 0.0.0.0 ]] && ! grep -q " $h" /etc/hosts && echo "$ip $h # rt-pin" >>/etc/hosts
+done
 cp -a "$b" "$W/dr"
 bash "$REPO/installer/uninstall.sh" -y --purge --remove-agh >/root/rt.out 2>&1; [[ ! -e $P && ! -e $A ]] && ok 'host wiped (engine, data, AdGuard Home)' || bad 'wipe'
 IDE_UPSTREAMS=${IDE_UPSTREAMS:-} bash "$REPO/installer/install.sh" -y --skip-bootstrap --profile lite >/root/rt-inst.out 2>&1 && ok 'fresh skeleton install (no Master)' || { bad 'skeleton install'; tail -5 /root/rt-inst.out; }
@@ -101,4 +104,5 @@ cmp -s "$P/filters/serving/master.txt" "$A/userfilters/validated.txt" && [[ $(sh
 systemctl is-active --quiet ide-health.timer && systemctl is-active --quiet ide-master-update.timer && ok 'timers are armed again' || bad 'DR timers'
 bash "$P/scripts/ide" doctor >/root/rt.out 2>&1 && ok 'ide doctor passes after disaster recovery' || { bad 'DR doctor'; tail -5 /root/rt.out | sed 's/^/        /'; }
 rm -rf "$W"
+sed -i '/# rt-pin/d' /etc/hosts
 echo "restore: $pass passed, $fail failed"; [[ $fail == 0 ]]

@@ -1,0 +1,3 @@
+# Independent YouTube / Reddit optimisation
+
+**Status: NOT STARTED (optional by the plan; it must not block the release).** The existing optional NextDNS relay module is unchanged: only YouTube and `www`/`gql-fed` Reddit hosts are routed to it, only when `IDE_NEXTDNS_ID` is set, and only monitoring (no automatic failover) exists. In the production query log the relay upstreams answered at a median of ~10 ms (YouTube/Reddit names are heavily cached there), which says nothing about ad occurrence or playback quality. No independent alternative was researched and no playback test was possible; the decision rule therefore leaves NextDNS in place and **no claim about YouTube ad removal is made**.
