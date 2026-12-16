@@ -18,6 +18,7 @@ t(){ local name=$1; shift; if "$@" >"$L/step.out" 2>&1; then ok "$name"; else ba
 ng(){ local name=$1; shift; if "$@" >"$L/step.out" 2>&1; then bad "$name (unexpectedly succeeded)"; else ok "$name"; fi; }
 dnsq(){ dig @127.0.0.1 "$1" A +short +time=3 +tries=1 2>/dev/null; }
 
+for d in /opt/intelligent-dns-engine /opt/AdGuardHome /etc/ide; do [[ -e $d ]] && { echo "environment not clean: $d exists (remove it or use a fresh disposable environment)" >&2; exit 80; }; done
 echo "== environment: $(. /etc/os-release; echo "$PRETTY_NAME") $(uname -m), python $(python3 --version 2>&1 | cut -d' ' -f2), mem $(awk '/MemTotal/{print int($2/1024)}' /proc/meminfo) MiB, cgroup $(stat -fc %T /sys/fs/cgroup)"
 t "preflight on the clean environment" bash installer/preflight.sh --listen-ip 127.0.0.1
 
