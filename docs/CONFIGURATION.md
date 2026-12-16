@@ -31,6 +31,7 @@ This document lists every host key, profile limit, installer flag and AdGuard Ho
 | `IDE_DNS_ADDR` | `127.0.0.1` (`--listen-ip`) | Listen address for DNS |
 | `IDE_IFACE` | auto (`ip route get 1.1.1.1`) | Network interface |
 | `IDE_TLS_HOST` | unset (`--tls-host`) | Hostname for DoT/DoH certificate |
+| `IDE_DOH` | `1` if the listen address is loopback or `--doh` is given, otherwise `0` | Whether DoH (443/TCP) is served. `healthcheck.sh` and `tls.sh` check port 443 only when this is `1`. Unset is treated as `1` (legacy behaviour) |
 | `IDE_NEXTDNS_ID` | unset (`--nextdns-id`) | Optional NextDNS profile ID. Enables the relay module |
 | `IDE_BACKUP_DIR` | `/var/backups/ide` | Backup root |
 
@@ -47,6 +48,7 @@ Used when a key is missing. Variables already set in the environment are not ove
 | `IDE_DNS_ADDR` | `127.0.0.1` |
 | `IDE_IFACE` | from `ip route get 1.1.1.1` |
 | `IDE_CONF` | `/etc/ide/ide.conf` (path override) |
+| `IDE_DOH` | `1` (unset is treated as `1`) |
 
 ### Governor and task limits
 
@@ -124,6 +126,7 @@ Every profile runs one heavy task at a time. The `performance` profile sets a 12
 | `--tls-host NAME` | none | Hostname for TLS. Requires `--tls-cert` and `--tls-key` |
 | `--tls-cert FILE` | none | Operator certificate file (not shipped) |
 | `--tls-key FILE` | none | Operator private key file (not shipped) |
+| `--doh` | off | Serve DoH on the listen address. Needs `--tls-host`, `--tls-cert` and `--tls-key`. The admin web UI then binds the listen address too; see [LIMITATIONS.md](LIMITATIONS.md) |
 | `--nextdns-id ID` | none | Enable NextDNS relay module |
 | `--admin-bind HOST:PORT` | `127.0.0.1:3000` | AGH admin UI bind address |
 | `--cache-size BYTES` | profile `AGH_CACHE_SIZE` | Passed to AGH render |
@@ -133,6 +136,7 @@ Every profile runs one heavy task at a time. The `performance` profile sets a 12
 | `--migrate` | off | Allow adopting an existing AGH install |
 | `--repair` | off | Repair an existing install |
 | `--dry-run` | off | Print actions, change nothing |
+| `-i`, `--interactive` | off | Guided wizard (also starts with no arguments on a terminal) |
 | `-y`, `--non-interactive` | off | No prompts |
 | `--destdir DIR` | none | Stage install under DIR. No services are started |
 
@@ -213,7 +217,7 @@ Optimistic caching trades freshness for availability during upstream outages. Th
 
 ### TLS (optional)
 
-TLS is enabled only when `--tls-host`, `--tls-cert` and `--tls-key` are all given. It then sets `force_https` true and ports 443 (HTTPS) and 853 (DoT). IDE does not ship a certificate.
+TLS is enabled only when `--tls-host`, `--tls-cert` and `--tls-key` are all given. It then sets `force_https` true and ports 443 (HTTPS) and 853 (DoT). IDE does not ship a certificate. `--doh` serves DoH on the listen address; `IDE_DOH` records whether port 443 is served.
 
 ### Filters, query log, statistics
 
@@ -297,6 +301,7 @@ Tài liệu này liệt kê mọi khóa cấu hình máy, giới hạn profile, 
 | `IDE_DNS_ADDR` | `127.0.0.1` (`--listen-ip`) | Địa chỉ lắng nghe DNS |
 | `IDE_IFACE` | tự động (`ip route get 1.1.1.1`) | Giao diện mạng |
 | `IDE_TLS_HOST` | không đặt (`--tls-host`) | Tên máy cho chứng chỉ DoT/DoH |
+| `IDE_DOH` | `1` nếu địa chỉ lắng nghe là loopback hoặc có `--doh`, ngược lại `0` | Có phục vụ DoH (443/TCP) hay không. `healthcheck.sh` và `tls.sh` chỉ kiểm tra cổng 443 khi giá trị này là `1`. Không đặt được coi là `1` (hành vi cũ) |
 | `IDE_NEXTDNS_ID` | không đặt (`--nextdns-id`) | ID profile NextDNS tùy chọn. Bật module relay |
 | `IDE_BACKUP_DIR` | `/var/backups/ide` | Thư mục gốc sao lưu |
 
@@ -337,6 +342,7 @@ File `.conf` của profile được nối sau các khóa này. `vietnam.conf` đ
 | `IDE_QLOG_LIVE_CHECKS` | 80 | Số kiểm tra trực tiếp tối đa mỗi lần chạy qlog-intel |
 | `IDE_LOCK_HELD` | không đặt | `ide-run.sh` đặt `1` cho tác vụ nặng. `bootstrap.sh` bỏ qua khóa riêng khi có |
 | `IDE_CONF` | `/etc/ide/ide.conf` | Ghi đè đường dẫn file cấu hình |
+| `IDE_DOH` | `1` | Không đặt được coi là `1` |
 
 ## Profile
 
@@ -366,6 +372,7 @@ Mọi profile chỉ chạy một tác vụ nặng tại một thời điểm.
 | `--allow-client CIDR` | không có | Mạng client được phép. Có thể lặp lại |
 | `--tls-host NAME` | không có | Tên máy cho TLS. Cần `--tls-cert` và `--tls-key` |
 | `--tls-cert FILE`, `--tls-key FILE` | không có | Chứng chỉ và khóa của người vận hành (không kèm theo) |
+| `--doh` | tắt | Phục vụ DoH trên địa chỉ lắng nghe. Cần `--tls-host`, `--tls-cert` và `--tls-key`. Khi đó giao diện quản trị cũng gắn vào địa chỉ lắng nghe; xem [LIMITATIONS.md](LIMITATIONS.md) |
 | `--nextdns-id ID` | không có | Bật module relay NextDNS |
 | `--admin-bind HOST:PORT` | `127.0.0.1:3000` | Địa chỉ giao diện quản trị AGH |
 | `--skip-bootstrap` | tắt | Không xây Master đầu tiên |
@@ -373,6 +380,7 @@ Mọi profile chỉ chạy một tác vụ nặng tại một thời điểm.
 | `--migrate` | tắt | Cho phép nhận quản lý cài đặt AGH có sẵn |
 | `--repair` | tắt | Sửa cài đặt đã có |
 | `--dry-run` | tắt | In hành động, không thay đổi gì |
+| `-i`, `--interactive` | tắt | Trình hướng dẫn (cũng tự chạy khi không có tham số trong terminal) |
 | `-y`, `--non-interactive` | tắt | Không hỏi |
 | `--destdir DIR` | không có | Cài vào DIR để staging. Không khởi động dịch vụ |
 
@@ -391,7 +399,7 @@ Các nhóm chính và lý do:
 - **Tính năng DNS**: DNSSEC bật (có thể gây SERVFAIL với một số tên miền lỗi), `refuse_any` bật, `blocked_hosts` chặn các truy vấn nhận diện máy chủ.
 - **Bộ lọc**: một filter duy nhất là Master tại `$AGH_DIR/userfilters/validated.txt`, id 1900000001. Không có quy tắc người dùng và không có danh sách cho phép.
 - **Nhật ký truy vấn và thống kê**: bật, giữ 30 ngày. Query log là đầu vào của qlog-intel.
-- **TLS**: chỉ bật khi có đủ `--tls-host`, `--tls-cert`, `--tls-key`. IDE không kèm chứng chỉ.
+- **TLS**: chỉ bật khi có đủ `--tls-host`, `--tls-cert`, `--tls-key`. IDE không kèm chứng chỉ. `--doh` phục vụ DoH trên địa chỉ lắng nghe; `IDE_DOH` ghi nhận cổng 443 có được phục vụ hay không.
 
 ## Module relay (tùy chọn)
 

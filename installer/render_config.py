@@ -22,10 +22,13 @@ def main():
     ap.add_argument('--tls-cert', default='')
     ap.add_argument('--tls-key', default='')
     ap.add_argument('--nextdns-id', default='')
+    ap.add_argument('--doh', action='store_true', help='serve DoH on the listen address (the web UI shares that HTTPS listener)')
     ap.add_argument('--upstream', action='append', default=[])
     a = ap.parse_args()
 
     exposed = a.listen_ip not in ('127.0.0.1', '::1')
+    if a.doh and not (a.tls_host and a.tls_cert and a.tls_key):
+        sys.exit('--doh needs --tls-host, --tls-cert and --tls-key')
     if exposed and not a.allow_client:
         sys.exit('refusing to listen on %s without --allow-client (no open resolver by default)' % a.listen_ip)
 

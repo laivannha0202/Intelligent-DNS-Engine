@@ -2,7 +2,7 @@
 
 Intelligent-DNS-Engine (IDE) runs a self-managed AdGuard Home (AGH) instance and feeds it one generated blocklist, the **Master**. IDE builds, gates and publishes the Master on a schedule. AGH serves DNS; IDE never sits in the DNS data path.
 
-Version: `1.0.0-rc.1` (`VERSION`). Pinned AGH: `v1.0.2` (`installer/versions.env`). Rendered AGH config: schema version 35.
+Version: `1.0.0-rc.2` (`VERSION`). Pinned AGH: `v1.0.2` (`installer/versions.env`). Rendered AGH config: schema version 35.
 
 ## Components
 
@@ -188,7 +188,7 @@ Commands that change state (`update`, `discover`, `quality`, `backup`) run throu
 
 Intelligent-DNS-Engine (IDE) chạy một instance AdGuard Home (AGH) tự quản lý và cung cấp cho nó một danh sách chặn duy nhất, gọi là **Master**. IDE xây dựng, kiểm tra và xuất bản Master theo lịch. AGH phục vụ DNS; IDE không nằm trên đường xử lý DNS.
 
-Phiên bản: `1.0.0-rc.1` (`VERSION`). AGH được ghim ở `v1.0.2` (`installer/versions.env`). Cấu hình AGH được render theo schema 35.
+Phiên bản: `1.0.0-rc.2` (`VERSION`). AGH được ghim ở `v1.0.2` (`installer/versions.env`). Cấu hình AGH được render theo schema 35.
 
 ## Thành phần
 

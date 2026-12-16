@@ -5,29 +5,80 @@
 #   --prefix DIR (/opt/intelligent-dns-engine)   --agh-dir DIR (/opt/AdGuardHome)
 #   --listen-ip IP (127.0.0.1)   --allow-client CIDR (repeatable; REQUIRED for a non-loopback listen IP)
 #   --tls-host NAME --tls-cert FILE --tls-key FILE      (optional DoH/DoT/DoQ; certificate is yours, never shipped)
+#   --doh                                                (serve DoH on the listen address; NOTE the admin web UI shares that HTTPS listener: restrict port 443 with your firewall)
 #   --nextdns-id ID                                      (optional YouTube/Reddit relay module)
 #   --admin-bind HOST:PORT (127.0.0.1:3000)  --skip-bootstrap  --no-agh-install  --migrate  --repair
 #   --dry-run  -y|--non-interactive  --destdir DIR (stage into DIR; no systemctl, for packaging/tests)
+#   -i|--interactive   guided wizard (profile, overlay, who may query, encrypted DNS, relay, plan, confirmation); starts by itself when run on a terminal without arguments
 set -euo pipefail
 umask 022
 SRC=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
 profile=; vietnam=0; prefix=/opt/intelligent-dns-engine; agh=/opt/AdGuardHome; listen=127.0.0.1; allow=(); tlshost=; tlscert=; tlskey=
-nextdns=; adminbind=127.0.0.1:3000; skipboot=0; noagh=0; migrate=0; repair=0; dry=0; yes=0; destdir=
+nextdns=; adminbind=127.0.0.1:3000; skipboot=0; noagh=0; migrate=0; repair=0; dry=0; yes=0; destdir=; interactive=0; doh=0; argc=$#
 while [[ $# -gt 0 ]]; do
   case $1 in
     --profile) profile=${2:?}; shift;; --vietnam) vietnam=1;; --prefix) prefix=${2:?}; shift;; --agh-dir) agh=${2:?}; shift;;
     --listen-ip) listen=${2:?}; shift;; --allow-client) allow+=("${2:?}"); shift;; --tls-host) tlshost=${2:?}; shift;;
     --tls-cert) tlscert=${2:?}; shift;; --tls-key) tlskey=${2:?}; shift;; --nextdns-id) nextdns=${2:?}; shift;;
     --admin-bind) adminbind=${2:?}; shift;; --skip-bootstrap) skipboot=1;; --no-agh-install) noagh=1;; --migrate) migrate=1;;
-    --repair) repair=1;; --dry-run) dry=1;; -y|--non-interactive) yes=1;; --destdir) destdir=${2:?}; shift;;
-    -h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}"; exit 0;; *) echo "unknown option $1" >&2; exit 64;;
+    --repair) repair=1;; --doh) doh=1;; -i|--interactive) interactive=1;; --dry-run) dry=1;; -y|--non-interactive) yes=1;; --destdir) destdir=${2:?}; shift;;
+    -h|--help) sed -n '2,14p' "${BASH_SOURCE[0]}"; exit 0;; *) echo "unknown option $1" >&2; exit 64;;
   esac; shift
 done
+[[ $argc == 0 && -t 0 && -t 1 ]] && interactive=1
+ask(){ local a; printf '%s%s: ' "$1" "${2:+ [$2]}" >&2; read -r a || a=; REPLY_=${a:-${2:-}}; }
+yn(){ ask "$1 (y/n)" "${2:-n}"; [[ $REPLY_ == [yY]* ]]; }
+wizard(){
+  local mem cpus free os sug a n=0 det
+  mem=$(awk '/MemTotal:/{print int($2/1024)}' /proc/meminfo); cpus=$(nproc); free=$(df -Pm / | awk 'END{print int($4/1024)}'); os=$(. /etc/os-release 2>/dev/null; echo "${PRETTY_NAME:-unknown}")
+  if (( mem < 1500 )); then sug=lite; elif (( mem < 4000 )); then sug=balanced; else sug=performance; fi
+  echo >&2; echo "Intelligent-DNS-Engine $(cat "$SRC/VERSION") guided installation" >&2
+  echo "Detected: $os, $(uname -m), ${cpus} CPU, ${mem} MiB RAM, ${free} GiB free; suggested profile: $sug" >&2; echo >&2
+  while :; do ask 'Profile (lite = under 1.5 GiB RAM, balanced, performance)' "${profile:-$sug}"; [[ $REPLY_ =~ ^(lite|balanced|performance)$ ]] && { profile=$REPLY_; break; }; echo 'choose lite, balanced or performance' >&2; (( ++n > 3 )) && exit 64; done
+  yn 'Add the Vietnam overlay (ABPVN list + exclusions for Vietnamese services)?' n && vietnam=1 || vietnam=0
+  echo >&2; echo 'Who may send DNS queries to this server?' >&2
+  echo '  1) only this machine (safest; good for a first test)' >&2
+  echo '  2) other devices: your own network ranges only (never open to the Internet)' >&2
+  ask 'Choice' 1
+  if [[ $REPLY_ == 2 ]]; then
+    det=$(ip -4 -o route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+    ask 'Address to listen on' "${det:-}"; listen=$REPLY_
+    allow=(); n=0
+    while (( ${#allow[@]} == 0 )); do
+      ask 'Allowed client networks, comma separated (CIDR, e.g. your home/VPN range)'; local c; for c in ${REPLY_//,/ }; do allow+=("$c"); done
+      (( ${#allow[@]} == 0 )) && { echo 'at least one network is required (the installer never creates an open resolver)' >&2; (( ++n > 3 )) && exit 64; }
+    done
+  fi
+  echo >&2
+  if yn 'Enable encrypted DNS (DoH, DoT, DoQ)? Needs your own TLS certificate for a hostname that points to this server' n; then
+    ask 'TLS hostname'; tlshost=$REPLY_; ask 'Certificate (fullchain) file'; tlscert=$REPLY_; ask 'Private key file'; tlskey=$REPLY_
+    if [[ $listen != 127.0.0.1 && $listen != ::1 ]]; then yn 'Also serve DoH on 443? (DoT and DoQ are always on; DoH makes the admin web UI reachable on the same address, so restrict port 443 in your firewall)' n && doh=1; fi
+  fi
+  yn 'Use the optional NextDNS relay for selected YouTube/Reddit hosts?' n && { ask 'NextDNS profile ID'; nextdns=$REPLY_; }
+  echo >&2; echo '---------------- installation plan ----------------' >&2
+  { echo "  profile:        $profile$( ((vietnam)) && echo ' + Vietnam overlay')"
+    echo "  install into:   $prefix (engine), $agh (AdGuard Home $(. "$SRC/installer/versions.env"; echo "$AGH_VERSION"))"
+    echo "  DNS listens on: $listen:53; allowed clients: ${allow[*]:-this machine only}"
+    echo "  encrypted DNS:  ${tlshost:-no}${tlshost:+ (DoT + DoQ on port 853$( ((doh)) && echo ", DoH on 443") with $tlscert)}"
+    echo "  NextDNS relay:  $([[ -n $nextdns ]] && echo yes || echo no)"
+    echo "  admin UI:       $adminbind (reach it with an SSH tunnel; random password saved in /root/.ide-admin-credentials)"
+    echo "  changes:        systemd units + timers, /etc/ide/ide.conf, AdGuard Home config; first Master build takes several minutes"; } >&2
+  echo '---------------------------------------------------' >&2
+  if (( dry )); then echo '(dry-run: nothing will be changed)' >&2; else yn 'Proceed with the installation?' n || { echo 'cancelled' >&2; exit 1; }; fi
+  yes=1
+}
+(( interactive )) && wizard
+if [[ -n $tlshost$tlscert$tlskey ]]; then
+  [[ -n $tlshost && -n $tlscert && -n $tlskey ]] || { echo '--tls-host, --tls-cert and --tls-key must be given together' >&2; exit 64; }
+  [[ $dry == 1 || ( -r $tlscert && -r $tlskey ) ]] || { echo "certificate or key not readable: $tlscert / $tlskey" >&2; exit 64; }
+fi
+if (( doh )) && [[ -z $tlshost ]]; then echo '--doh needs --tls-host, --tls-cert and --tls-key' >&2; exit 64; fi
 [[ $profile =~ ^(|lite|balanced|performance)$ ]] || { echo 'bad --profile' >&2; exit 64; }
 [[ $nextdns =~ ^[A-Za-z0-9]{0,32}$ ]] || { echo 'bad --nextdns-id' >&2; exit 64; }
 [[ $listen =~ ^[0-9a-fA-F:.]+$ ]] || { echo 'bad --listen-ip' >&2; exit 64; }
 for c in "${allow[@]}"; do [[ $c =~ ^[0-9a-fA-F:.]+(/[0-9]{1,3})?$ ]] || { echo "bad --allow-client $c" >&2; exit 64; }; done
 if [[ $listen != 127.0.0.1 && $listen != ::1 && ${#allow[@]} == 0 ]]; then echo "refusing: --listen-ip $listen needs --allow-client CIDR (no open resolvers by default)" >&2; exit 64; fi
+(( doh )) && [[ $adminbind == 127.0.0.1:3000 && $listen != 127.0.0.1 && $listen != ::1 ]] && adminbind=$listen:3000
 [[ $dry == 1 || $EUID == 0 || -n $destdir ]] || { echo 'run as root (sudo), or use --dry-run' >&2; exit 77; }
 D=$destdir; P=$D$prefix; A=$D$agh; ETC=$D/etc; SD=$ETC/systemd/system
 LOG=${D}/var/log/ide-install.log; [[ $dry == 1 ]] && LOG=/dev/null
@@ -132,7 +183,7 @@ if (( ! dry )); then
   install -d -m755 "$ETC/ide"
   if [[ -e $ETC/ide/ide.conf ]]; then cb=$ETC/ide/ide.conf.bak.$(date +%s); cp -p "$ETC/ide/ide.conf" "$cb"; undo "mv -f '$cb' '$ETC/ide/ide.conf'"; else undo "rm -f '$ETC/ide/ide.conf'"; fi
   { echo "# Intelligent-DNS-Engine host configuration (generated $(date -u +%FT%TZ)); edit, then run: ide doctor"
-    echo "IDE_HOME=$prefix"; echo "AGH_DIR=$agh"; echo "IDE_DNS_ADDR=$listen"; echo "IDE_IFACE=$iface"; echo "IDE_TLS_HOST=$tlshost"
+    echo "IDE_HOME=$prefix"; echo "AGH_DIR=$agh"; echo "IDE_DNS_ADDR=$listen"; echo "IDE_IFACE=$iface"; echo "IDE_TLS_HOST=$tlshost"; echo "IDE_DOH=$( [[ $doh == 1 || $listen == 127.0.0.1 || $listen == ::1 ]] && echo 1 || echo 0 )"
     echo "IDE_NEXTDNS_ID=$nextdns"; echo "IDE_BACKUP_DIR=/var/backups/ide"; cat "$SRC/profiles/$profile.conf"; (( vietnam )) && cat "$SRC/profiles/vietnam.conf"; } >"$ETC/ide/ide.conf.new"
   chmod 640 "$ETC/ide/ide.conf.new"; mv -f "$ETC/ide/ide.conf.new" "$ETC/ide/ide.conf"
 fi
@@ -150,7 +201,7 @@ if [[ ! -f $A/AdGuardHome.yaml || $migrate == 1 ]]; then
     cred=${D}/root/.ide-admin-credentials; mkdir -p "$(dirname "$cred")"; ( umask 077; printf 'user=admin\npassword=%s\nadmin_ui=%s\n' "$pw" "$adminbind" >"$cred" ); unset pw
     args=(--out "$A/AdGuardHome.yaml" --agh-dir "$agh" --listen-ip "$listen" --password-hash "$hash" --admin-bind "$adminbind" --cache-size "${AGH_CACHE_SIZE:-33554432}")
     for c in "${allow[@]}"; do args+=(--allow-client "$c"); done
-    [[ -n $tlshost ]] && args+=(--tls-host "$tlshost" --tls-cert "$tlscert" --tls-key "$tlskey"); [[ -n $nextdns ]] && args+=(--nextdns-id "$nextdns")
+    [[ -n $tlshost ]] && args+=(--tls-host "$tlshost" --tls-cert "$tlscert" --tls-key "$tlskey"); (( doh )) && args+=(--doh); [[ -n $nextdns ]] && args+=(--nextdns-id "$nextdns")
     [[ -d $A ]] || undo "rmdir '$A/userfilters' '$A/data/filters' '$A/data' '$A' 2>/dev/null"
     mkdir -p "$A/userfilters" "$A/data/filters"; chmod 700 "$A/userfilters" "$A/data"
     python3 "$SRC/installer/render_config.py" "${args[@]}"; unset hash

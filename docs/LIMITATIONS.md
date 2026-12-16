@@ -17,6 +17,9 @@ IDE works at DNS level. It answers or refuses names. It cannot:
 ## Security scope
 
 - DoQ, DoH and DoT need the operator's own certificate. None is shipped.
+- `--doh` makes the admin web UI reachable on the listen address. AdGuard Home serves DoH and the web UI on the same HTTPS listener, so the UI binds the listen address too (unless `--admin-bind` is passed). Restrict port 443 and the admin port in your firewall. The admin password is still required.
+- Encrypted DNS (DoT and DoH with the operator's own certificate) was verified in the integration test with a self-signed CA on Ubuntu 22.04 only.
+- DoQ is configured on UDP/853 but has not been tested with a client.
 - The installer refuses a non-loopback listen address without `--allow-client`. Clients outside the allow-list are not served, but IDE does not configure a host firewall.
 - The admin UI binds to `127.0.0.1:3000` by default. Exposing it is an operator decision.
 
@@ -107,6 +110,9 @@ IDE hoạt động ở tầng DNS. Nó trả lời hoặc từ chối tên miề
 ## Phạm vi bảo mật
 
 - DoQ, DoH, DoT cần chứng chỉ của người vận hành. Không có chứng chỉ kèm theo.
+- `--doh` làm giao diện quản trị web truy cập được trên địa chỉ lắng nghe. AdGuard Home phục vụ DoH và giao diện web trên cùng một listener HTTPS, nên giao diện cũng gắn vào địa chỉ lắng nghe (trừ khi truyền `--admin-bind`). Hãy giới hạn cổng 443 và cổng quản trị bằng tường lửa. Mật khẩu quản trị vẫn bắt buộc.
+- DNS mã hóa (DoT và DoH với chứng chỉ của người vận hành) đã được kiểm tra trong integration test bằng CA tự ký, chỉ trên Ubuntu 22.04.
+- DoQ được cấu hình trên UDP/853 nhưng chưa kiểm thử với client.
 - Trình cài đặt từ chối địa chỉ lắng nghe không phải loopback nếu thiếu `--allow-client`. IDE không cấu hình tường lửa máy chủ.
 - Giao diện quản trị bind `127.0.0.1:3000` mặc định. Việc phơi bày là quyết định của người vận hành.
 

@@ -35,44 +35,42 @@ The `lite` profile was measured on a 2 vCPU / 952 MiB host: AdGuard Home RSS abo
 
 ## 1. Get a verified release
 
-Pick a tag from the repository's releases (for example `v1.0.0-rc.1`). Releases are built locally with `tools/build-release.sh`, which writes `intelligent-dns-engine-<tag>.tar.gz`, a `.zip`, `MANIFEST.json`, `RELEASE_NOTES.md` and `SHA256SUMS` to `dist/`, built with `git archive` from the tagged commit, so only tracked files are included. A GitHub Release, if one is created, is uploaded manually from `dist/`. Verify a build with `tools/verify-release.sh [dist] [--rebuild]`.
+Pick a tag from the repository's releases (for example `v1.0.0-rc.2`). Releases are built locally with `tools/build-release.sh`, which writes `intelligent-dns-engine-<tag>.tar.gz`, a `.zip`, `MANIFEST.json`, `RELEASE_NOTES.md` and `SHA256SUMS` to `dist/`, built with `git archive` from the tagged commit, so only tracked files are included. A GitHub Release, if one is created, is uploaded manually from `dist/`. Verify a build with `tools/verify-release.sh [dist] [--rebuild]`.
 
-Public repository:
-
-```bash
-TAG=v1.0.0-rc.1
-REPO=https://example.com/YOUR_ORG/intelligent-dns-engine
-curl --proto '=https' --tlsv1.2 -fLO "$REPO/releases/download/$TAG/intelligent-dns-engine-$TAG.tar.gz"
-curl --proto '=https' --tlsv1.2 -fLO "$REPO/releases/download/$TAG/SHA256SUMS"
-sha256sum -c SHA256SUMS
-```
-
-Private repository, from a clone at the tag:
+The repository is private. Clone the tag (HTTPS shown; the SSH URL works the same way):
 
 ```bash
-git clone --branch v1.0.0-rc.1 --depth 1 https://example.com/YOUR_ORG/intelligent-dns-engine.git
-cd intelligent-dns-engine
-git describe --tags --exact-match        # must print v1.0.0-rc.1
-cat VERSION                              # must match the tag without the leading v
+git clone --branch v1.0.0-rc.2 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+cd Intelligent-DNS-Engine
+git describe --tags --exact-match        # must print v1.0.0-rc.2
+cat VERSION                              # must print 1.0.0-rc.2
 ```
 
 Authenticate with one of these, never by putting a token in the URL:
 
-- A git credential helper or your OS keychain (`git config --global credential.helper ...`).
-- A read-only deploy key, for example:
+- HTTPS: git asks for your GitHub username and, as the password, a read-only fine-grained token with Contents: Read on this repository. Use a git credential helper or your OS keychain (`git config --global credential.helper ...`) if you do not want to be prompted each time.
+- SSH with a read-only deploy key, for example:
 
 ```bash
 GIT_SSH_COMMAND='ssh -i /path/to/YOUR_DEPLOY_KEY -o IdentitiesOnly=yes' \
-  git clone --branch v1.0.0-rc.1 --depth 1 git@example.com:YOUR_ORG/intelligent-dns-engine.git
+  git clone --branch v1.0.0-rc.2 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
+```
+
+Optional: if a GitHub Release exists for the tag, `tools/fetch-release.sh` downloads its assets, verifies `SHA256SUMS`, and checks that `VERSION` inside the archive equals the tag. It reads the token from the environment and never prints it:
+
+```bash
+read -rs GITHUB_TOKEN && export GITHUB_TOKEN     # paste the token; nothing is echoed
+bash tools/fetch-release.sh v1.0.0-rc.2 /tmp/ide-release
+unset GITHUB_TOKEN
 ```
 
 Copy the verified tree to the server (`YOUR_HOST` is your server):
 
 ```bash
-scp -r intelligent-dns-engine YOUR_USER@YOUR_HOST:/tmp/
+scp -r Intelligent-DNS-Engine YOUR_USER@YOUR_HOST:/tmp/
 ssh YOUR_USER@YOUR_HOST
-sudo mkdir -p /opt/src && sudo cp -r /tmp/intelligent-dns-engine /opt/src/
-cd /opt/src/intelligent-dns-engine
+sudo mkdir -p /opt/src && sudo cp -r /tmp/Intelligent-DNS-Engine /opt/src/
+cd /opt/src/Intelligent-DNS-Engine
 ```
 
 ## 2. Dry run
@@ -97,6 +95,8 @@ sudo ./installer/install.sh -y --listen-ip 203.0.113.10 --allow-client 198.51.10
 
 ### Installer flags
 
+Guided mode: `-i` or `--interactive` starts a wizard. It also starts by itself when you run `install.sh` with no arguments in a terminal. The wizard asks for the profile, the Vietnam overlay, whether this machine alone or other devices may query (other devices need a listen address and at least one allowed client CIDR), encrypted DNS (hostname, certificate, key, and optional DoH), and an optional NextDNS id. It prints the installation plan and asks you to confirm. `-y` skips all prompts.
+
 | Flag | Default | Meaning |
 |---|---|---|
 | `--profile lite\|balanced\|performance` | chosen from RAM | Resource profile |
@@ -106,15 +106,17 @@ sudo ./installer/install.sh -y --listen-ip 203.0.113.10 --allow-client 198.51.10
 | `--listen-ip IP` | `127.0.0.1` | DNS listen address |
 | `--allow-client CIDR` | none | Client network allowed to query. Repeatable. Required for a non-loopback `--listen-ip` |
 | `--admin-bind ADDR:PORT` | `127.0.0.1:3000` | Admin UI bind address |
-| `--tls-host NAME` | none | Hostname for DoH/DoT/DoQ |
-| `--tls-cert FILE` | none | Certificate chain for `--tls-host` |
-| `--tls-key FILE` | none | Private key for `--tls-host` |
+| `--tls-host NAME` | none | Hostname for DoH/DoT/DoQ. Give it with `--tls-cert` and `--tls-key`; exit 64 otherwise |
+| `--tls-cert FILE` | none | Certificate chain for `--tls-host`. Must be readable |
+| `--tls-key FILE` | none | Private key for `--tls-host`. Must be readable |
+| `--doh` | off | Serve DoH on the listen address. Needs the three TLS options. See below |
 | `--nextdns-id ID` | none | Enables the optional NextDNS relay module |
 | `--skip-bootstrap` | off | Do not build the first Master |
 | `--no-agh-install` | off | Do not install AdGuard Home (it must already exist) |
 | `--migrate` | off | Adopt an existing AdGuard Home; see [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md) |
 | `--repair` | off | Re-apply files to an existing install |
 | `--dry-run` | off | Plan only |
+| `-i`, `--interactive` | off | Guided wizard (also starts with no arguments on a terminal) |
 | `-y`, `--non-interactive` | off | No prompts |
 | `--destdir DIR` | none | Stage files without starting services |
 
@@ -122,6 +124,8 @@ Behaviour to know:
 
 - The installer refuses to overwrite an existing AdGuard Home without `--migrate`.
 - The installer refuses a non-loopback `--listen-ip` without `--allow-client`. There is no open resolver by default.
+- Without `--doh`, a non-loopback `--listen-ip` gets DoT (853/TCP) and DoQ (853/UDP) on that address, while DoH (443) stays on `127.0.0.1`. With `--doh`, the admin web UI also binds the listen address (`--admin-bind` becomes `<listen-ip>:3000` unless you pass `--admin-bind` yourself), and AdGuard Home serves DoH and the web UI on the same HTTPS listener. Restrict port 443 (and 3000) in your firewall. The admin password is still required.
+- `/etc/ide/ide.conf` records `IDE_DOH=1` when the listen address is loopback or `--doh` is given, otherwise `IDE_DOH=0`. The healthcheck tests port 443 only when `IDE_DOH=1`.
 - Installing the same `VERSION` again is a no-op. A different `VERSION` should go through `upgrade.sh`.
 - `--repair` re-applies files, units and config to an existing install. It keeps `AdGuardHome.yaml` and the Master. If the install was uninstalled (`VERSION.uninstalled` exists), reinstall needs `--repair`.
 - The pinned AdGuard Home version is in `installer/versions.env` (currently `v1.0.2`). It is downloaded over HTTPS and checked against the vendor `checksums.txt`.
@@ -130,12 +134,19 @@ Behaviour to know:
 - The installer log is `/var/log/ide-install.log`.
 - The admin password is random and written to `/root/.ide-admin-credentials` (mode 0600).
 
-### TLS is easy to leave off
+### TLS options are checked
 
-TLS is enabled only when `--tls-host`, `--tls-cert` and `--tls-key` are all given. If a certificate path is missing, the install completes with TLS disabled and no error. Check afterwards:
+`install.sh` checks the TLS options before it changes anything:
+
+- `--tls-host`, `--tls-cert` and `--tls-key` must be given together. Otherwise the installer exits with status 64.
+- The certificate and key files must be readable (not checked with `--dry-run`). Otherwise the installer exits with status 64.
+- `--doh` without the three TLS options exits with status 64.
+
+Check afterwards; `enabled: true` should appear under `tls:`:
 
 ```bash
-ide config show | grep IDE_TLS_HOST
+sudo ide config get IDE_TLS_HOST
+sudo ide config get IDE_DOH
 grep -A3 '^tls:' /opt/AdGuardHome/AdGuardHome.yaml
 ```
 
@@ -189,8 +200,8 @@ Requirements, all of which are yours to provide:
 
 - A DNS hostname you control (for example `dns.example.com`) that resolves to the server.
 - A certificate and private key valid for that hostname, readable by the AdGuard Home process.
-- Reachable ports: 443/TCP for DoH, 853/TCP for DoT, 853/UDP for DoQ.
-- Installation with `--tls-host dns.example.com --tls-cert FILE --tls-key FILE`.
+- Reachable ports: 443/TCP for DoH, 853/TCP for DoT, 853/UDP for DoQ. DoH is reachable from clients only with `--doh` and a non-loopback `--listen-ip`. DoQ is configured but has not been tested with a client.
+- Installation with `--tls-host dns.example.com --tls-cert FILE --tls-key FILE`. Add `--doh` to serve DoH on the listen address.
 
 Endpoints once TLS is enabled:
 
@@ -392,44 +403,42 @@ Hồ sơ `lite` được đo trên máy 2 vCPU / 952 MiB: RSS của AdGuard Home
 
 ## 1. Lấy bản phát hành đã xác minh
 
-Chọn một tag từ mục releases của kho mã (ví dụ `v1.0.0-rc.1`). Bản phát hành được build cục bộ bằng `tools/build-release.sh`, ghi vào `dist/` gồm `intelligent-dns-engine-<tag>.tar.gz`, `.zip`, `MANIFEST.json`, `RELEASE_NOTES.md` và `SHA256SUMS`, dựng bằng `git archive` từ commit có tag, nên chỉ chứa tệp đã được theo dõi. GitHub Release, nếu được tạo, được tải lên thủ công từ `dist/`. Xác minh bản build bằng `tools/verify-release.sh [dist] [--rebuild]`.
+Chọn một tag từ mục releases của kho mã (ví dụ `v1.0.0-rc.2`). Bản phát hành được build cục bộ bằng `tools/build-release.sh`, ghi vào `dist/` gồm `intelligent-dns-engine-<tag>.tar.gz`, `.zip`, `MANIFEST.json`, `RELEASE_NOTES.md` và `SHA256SUMS`, dựng bằng `git archive` từ commit có tag, nên chỉ chứa tệp đã được theo dõi. GitHub Release, nếu được tạo, được tải lên thủ công từ `dist/`. Xác minh bản build bằng `tools/verify-release.sh [dist] [--rebuild]`.
 
-Kho công khai:
-
-```bash
-TAG=v1.0.0-rc.1
-REPO=https://example.com/YOUR_ORG/intelligent-dns-engine
-curl --proto '=https' --tlsv1.2 -fLO "$REPO/releases/download/$TAG/intelligent-dns-engine-$TAG.tar.gz"
-curl --proto '=https' --tlsv1.2 -fLO "$REPO/releases/download/$TAG/SHA256SUMS"
-sha256sum -c SHA256SUMS
-```
-
-Kho riêng tư, clone tại tag:
+Kho mã là riêng tư. Clone đúng tag (HTTPS được hiển thị; URL SSH dùng tương tự):
 
 ```bash
-git clone --branch v1.0.0-rc.1 --depth 1 https://example.com/YOUR_ORG/intelligent-dns-engine.git
-cd intelligent-dns-engine
-git describe --tags --exact-match        # phải in v1.0.0-rc.1
-cat VERSION                              # phải khớp tag, bỏ chữ v đầu
+git clone --branch v1.0.0-rc.2 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+cd Intelligent-DNS-Engine
+git describe --tags --exact-match        # phải in v1.0.0-rc.2
+cat VERSION                              # phải in 1.0.0-rc.2
 ```
 
 Xác thực bằng một trong các cách sau, không bao giờ đặt token vào URL:
 
-- Git credential helper hoặc trình quản lý khóa của hệ điều hành (`git config --global credential.helper ...`).
-- Deploy key chỉ đọc, ví dụ:
+- HTTPS: git hỏi tên người dùng GitHub và, làm mật khẩu, một token fine-grained chỉ đọc có Contents: Read trên kho này. Dùng git credential helper hoặc trình quản lý khóa của hệ điều hành (`git config --global credential.helper ...`) nếu không muốn bị hỏi mỗi lần.
+- SSH với deploy key chỉ đọc, ví dụ:
 
 ```bash
 GIT_SSH_COMMAND='ssh -i /path/to/YOUR_DEPLOY_KEY -o IdentitiesOnly=yes' \
-  git clone --branch v1.0.0-rc.1 --depth 1 git@example.com:YOUR_ORG/intelligent-dns-engine.git
+  git clone --branch v1.0.0-rc.2 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
+```
+
+Tùy chọn: nếu đã có GitHub Release cho tag, `tools/fetch-release.sh` tải tài sản, kiểm tra `SHA256SUMS` và kiểm tra `VERSION` trong tệp nén khớp với tag. Script đọc token từ biến môi trường và không in ra:
+
+```bash
+read -rs GITHUB_TOKEN && export GITHUB_TOKEN     # dán token; không hiển thị
+bash tools/fetch-release.sh v1.0.0-rc.2 /tmp/ide-release
+unset GITHUB_TOKEN
 ```
 
 Sao chép cây đã xác minh lên máy chủ (`YOUR_HOST` là máy chủ của bạn):
 
 ```bash
-scp -r intelligent-dns-engine YOUR_USER@YOUR_HOST:/tmp/
+scp -r Intelligent-DNS-Engine YOUR_USER@YOUR_HOST:/tmp/
 ssh YOUR_USER@YOUR_HOST
-sudo mkdir -p /opt/src && sudo cp -r /tmp/intelligent-dns-engine /opt/src/
-cd /opt/src/intelligent-dns-engine
+sudo mkdir -p /opt/src && sudo cp -r /tmp/Intelligent-DNS-Engine /opt/src/
+cd /opt/src/Intelligent-DNS-Engine
 ```
 
 ## 2. Chạy thử (dry run)
@@ -454,6 +463,8 @@ sudo ./installer/install.sh -y --listen-ip 203.0.113.10 --allow-client 198.51.10
 
 ### Tham số của trình cài đặt
 
+Chế độ hướng dẫn: `-i` hoặc `--interactive` mở trình hướng dẫn. Trình hướng dẫn cũng tự chạy khi bạn chạy `install.sh` không có tham số trong terminal. Nó hỏi hồ sơ, lớp phủ Việt Nam, máy này một mình hay thiết bị khác được truy vấn (thiết bị khác cần địa chỉ lắng nghe và ít nhất một CIDR client được phép), DNS mã hóa (tên máy, chứng chỉ, khóa, và DoH tùy chọn), và NextDNS id tùy chọn. Trình hướng dẫn in kế hoạch cài đặt và yêu cầu xác nhận. `-y` bỏ qua mọi câu hỏi.
+
 | Tham số | Mặc định | Ý nghĩa |
 |---|---|---|
 | `--profile lite\|balanced\|performance` | chọn theo RAM | Hồ sơ tài nguyên |
@@ -463,15 +474,17 @@ sudo ./installer/install.sh -y --listen-ip 203.0.113.10 --allow-client 198.51.10
 | `--listen-ip IP` | `127.0.0.1` | Địa chỉ lắng nghe DNS |
 | `--allow-client CIDR` | không có | Mạng client được phép truy vấn. Lặp lại được. Bắt buộc khi `--listen-ip` không phải loopback |
 | `--admin-bind ADDR:PORT` | `127.0.0.1:3000` | Địa chỉ gắn giao diện quản trị |
-| `--tls-host NAME` | không có | Tên máy cho DoH/DoT/DoQ |
-| `--tls-cert FILE` | không có | Chuỗi chứng chỉ cho `--tls-host` |
-| `--tls-key FILE` | không có | Khóa riêng cho `--tls-host` |
+| `--tls-host NAME` | không có | Tên máy cho DoH/DoT/DoQ. Phải đi kèm `--tls-cert` và `--tls-key`; nếu không, thoát với mã 64 |
+| `--tls-cert FILE` | không có | Chuỗi chứng chỉ cho `--tls-host`. Phải đọc được |
+| `--tls-key FILE` | không có | Khóa riêng cho `--tls-host`. Phải đọc được |
+| `--doh` | tắt | Phục vụ DoH trên địa chỉ lắng nghe. Cần ba tùy chọn TLS. Xem bên dưới |
 | `--nextdns-id ID` | không có | Bật mô-đun chuyển tiếp NextDNS tùy chọn |
 | `--skip-bootstrap` | tắt | Không dựng Master đầu tiên |
 | `--no-agh-install` | tắt | Không cài AdGuard Home (phải đã có sẵn) |
 | `--migrate` | tắt | Tiếp nhận AdGuard Home đang có; xem [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md) |
 | `--repair` | tắt | Áp dụng lại tệp cho một cài đặt có sẵn |
 | `--dry-run` | tắt | Chỉ lập kế hoạch |
+| `-i`, `--interactive` | tắt | Trình hướng dẫn (cũng tự chạy khi không có tham số trong terminal) |
 | `-y`, `--non-interactive` | tắt | Không hỏi |
 | `--destdir DIR` | không có | Đặt tệp vào thư mục, không khởi động dịch vụ |
 
@@ -479,6 +492,8 @@ Hành vi cần biết:
 
 - Trình cài đặt từ chối ghi đè AdGuard Home đang có nếu không có `--migrate`.
 - Trình cài đặt từ chối `--listen-ip` không phải loopback nếu không có `--allow-client`. Mặc định không có bộ phân giải mở.
+- Khi không có `--doh`, `--listen-ip` không phải loopback nhận DoT (853/TCP) và DoQ (853/UDP) trên địa chỉ đó, còn DoH (443) vẫn ở `127.0.0.1`. Với `--doh`, giao diện quản trị cũng gắn vào địa chỉ lắng nghe (`--admin-bind` thành `<listen-ip>:3000`, trừ khi bạn tự truyền `--admin-bind`), và AdGuard Home phục vụ DoH và giao diện quản trị trên cùng một listener HTTPS. Hãy giới hạn cổng 443 (và 3000) bằng tường lửa. Mật khẩu quản trị vẫn bắt buộc.
+- `/etc/ide/ide.conf` ghi `IDE_DOH=1` khi địa chỉ lắng nghe là loopback hoặc có `--doh`, ngược lại ghi `IDE_DOH=0`. Healthcheck chỉ kiểm tra cổng 443 khi `IDE_DOH=1`.
 - Cài lại cùng `VERSION` là không làm gì. `VERSION` khác nên dùng `upgrade.sh`.
 - `--repair` áp dụng lại tệp, unit và cấu hình cho cài đặt có sẵn. Giữ `AdGuardHome.yaml` và Master. Nếu đã gỡ cài đặt (có `VERSION.uninstalled`), cài lại cần `--repair`.
 - Phiên bản AdGuard Home được ghim trong `installer/versions.env` (hiện là `v1.0.2`). Tệp được tải qua HTTPS và kiểm tra với `checksums.txt` của nhà cung cấp.
@@ -487,12 +502,19 @@ Hành vi cần biết:
 - Nhật ký cài đặt: `/var/log/ide-install.log`.
 - Mật khẩu quản trị ngẫu nhiên, ghi vào `/root/.ide-admin-credentials` (quyền 0600).
 
-### TLS dễ bị bỏ sót
+### Tùy chọn TLS được kiểm tra
 
-TLS chỉ được bật khi có đủ `--tls-host`, `--tls-cert` và `--tls-key`. Nếu thiếu đường dẫn chứng chỉ, cài đặt vẫn hoàn tất với TLS tắt và không báo lỗi. Kiểm tra sau khi cài:
+`install.sh` kiểm tra các tùy chọn TLS trước khi thay đổi gì:
+
+- `--tls-host`, `--tls-cert` và `--tls-key` phải được truyền cùng nhau. Nếu không, trình cài đặt thoát với mã 64.
+- Tệp chứng chỉ và khóa phải đọc được (không kiểm tra khi `--dry-run`). Nếu không, trình cài đặt thoát với mã 64.
+- `--doh` mà thiếu ba tùy chọn TLS sẽ thoát với mã 64.
+
+Kiểm tra sau khi cài; `enabled: true` phải xuất hiện dưới `tls:`:
 
 ```bash
-ide config show | grep IDE_TLS_HOST
+sudo ide config get IDE_TLS_HOST
+sudo ide config get IDE_DOH
 grep -A3 '^tls:' /opt/AdGuardHome/AdGuardHome.yaml
 ```
 
@@ -546,8 +568,8 @@ Yêu cầu, tất cả do bạn cung cấp:
 
 - Một tên miền DNS bạn kiểm soát (ví dụ `dns.example.com`) trỏ về máy chủ.
 - Chứng chỉ và khóa riêng hợp lệ cho tên miền đó, tiến trình AdGuard Home đọc được.
-- Các cổng truy cập được: 443/TCP cho DoH, 853/TCP cho DoT, 853/UDP cho DoQ.
-- Cài đặt với `--tls-host dns.example.com --tls-cert FILE --tls-key FILE`.
+- Các cổng truy cập được: 443/TCP cho DoH, 853/TCP cho DoT, 853/UDP cho DoQ. Client chỉ truy cập được DoH khi có `--doh` và `--listen-ip` không phải loopback. DoQ đã được cấu hình nhưng chưa kiểm thử với client.
+- Cài đặt với `--tls-host dns.example.com --tls-cert FILE --tls-key FILE`. Thêm `--doh` để phục vụ DoH trên địa chỉ lắng nghe.
 
 Điểm cuối khi TLS đã bật:
 

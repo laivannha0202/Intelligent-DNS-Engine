@@ -6,23 +6,33 @@ Requirements: Linux with systemd, root access, a fixed public IP (example `203.0
 
 ## 1. Get a verified release
 
+The repository is private. Clone the release tag:
+
 ```bash
-TAG=v1.0.0-rc.1
-REPO=https://example.com/YOUR_ORG/intelligent-dns-engine
-curl --proto '=https' --tlsv1.2 -fLO "$REPO/releases/download/$TAG/intelligent-dns-engine-$TAG.tar.gz"
-curl --proto '=https' --tlsv1.2 -fLO "$REPO/releases/download/$TAG/SHA256SUMS"
-sha256sum -c SHA256SUMS
+git clone --branch v1.0.0-rc.2 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+cd Intelligent-DNS-Engine
+git describe --tags --exact-match        # must print v1.0.0-rc.2
+cat VERSION                              # must print 1.0.0-rc.2
 ```
 
-Do not pipe a remote script into a shell. The `sha256sum -c` line must print `OK`.
+Git asks for your GitHub username and, as the password, a read-only fine-grained token (Contents: Read). Never put the token in the URL. A read-only deploy key also works; see [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md).
+
+Optional: if a GitHub Release exists for the tag, download its assets and check `SHA256SUMS`. The script reads the token from the environment and never prints it:
+
+```bash
+read -rs GITHUB_TOKEN && export GITHUB_TOKEN     # paste the token; nothing is echoed
+bash tools/fetch-release.sh v1.0.0-rc.2 /tmp/ide-release
+unset GITHUB_TOKEN
+```
+
+Do not pipe a remote script into a shell. Read `installer/install.sh` before you run it.
 
 Releases are built locally with `tools/build-release.sh` into `dist/`. If a release is published, its archive and `SHA256SUMS` are uploaded to the release page by hand. To check a local build, run `tools/verify-release.sh dist`.
 
-## 2. Unpack and preflight
+## 2. Preflight
 
 ```bash
-sudo mkdir -p /opt/src && sudo tar -xzf "intelligent-dns-engine-$TAG.tar.gz" -C /opt/src
-cd "/opt/src/intelligent-dns-engine-$TAG"
+cd Intelligent-DNS-Engine
 sudo ./installer/install.sh --dry-run --listen-ip 203.0.113.10 --allow-client 198.51.100.0/24
 ```
 
@@ -35,6 +45,8 @@ sudo ./installer/install.sh -y --listen-ip 203.0.113.10 --allow-client 198.51.10
 ```
 
 `--allow-client` is required for any non-loopback `--listen-ip`. Use your own client CIDR. The installer builds the first Master before AdGuard Home starts, which can take several minutes.
+
+Prefer prompts? Run `sudo ./installer/install.sh -i`, or run the installer with no arguments in a terminal. The guided wizard asks for the profile, the Vietnam overlay, who may send queries, optional encrypted DNS and NextDNS, shows the plan, and asks you to confirm.
 
 ## 4. Check
 
@@ -67,23 +79,33 @@ Yêu cầu: Linux có systemd, quyền root, địa chỉ IP công cộng cố �
 
 ## 1. Lấy bản phát hành đã xác minh
 
+Kho mã là riêng tư. Clone đúng tag phát hành:
+
 ```bash
-TAG=v1.0.0-rc.1
-REPO=https://example.com/YOUR_ORG/intelligent-dns-engine
-curl --proto '=https' --tlsv1.2 -fLO "$REPO/releases/download/$TAG/intelligent-dns-engine-$TAG.tar.gz"
-curl --proto '=https' --tlsv1.2 -fLO "$REPO/releases/download/$TAG/SHA256SUMS"
-sha256sum -c SHA256SUMS
+git clone --branch v1.0.0-rc.2 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+cd Intelligent-DNS-Engine
+git describe --tags --exact-match        # phải in v1.0.0-rc.2
+cat VERSION                              # phải in 1.0.0-rc.2
 ```
 
-Không đưa script từ xa vào shell. Dòng `sha256sum -c` phải in `OK`.
+Git hỏi tên người dùng GitHub và, làm mật khẩu, một token chỉ đọc (fine-grained, Contents: Read). Không đặt token vào URL. Deploy key chỉ đọc cũng được; xem [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md).
+
+Tùy chọn: nếu đã có GitHub Release cho tag, tải tài sản và kiểm tra `SHA256SUMS`. Script đọc token từ biến môi trường và không in ra:
+
+```bash
+read -rs GITHUB_TOKEN && export GITHUB_TOKEN     # dán token; không hiển thị
+bash tools/fetch-release.sh v1.0.0-rc.2 /tmp/ide-release
+unset GITHUB_TOKEN
+```
+
+Không đưa script từ xa vào shell. Đọc `installer/install.sh` trước khi chạy.
 
 Bản phát hành được dựng cục bộ bằng `tools/build-release.sh` vào `dist/`. Nếu có phát hành công khai, tệp nén và `SHA256SUMS` được tải lên trang phát hành thủ công. Để kiểm tra bản dựng cục bộ, chạy `tools/verify-release.sh dist`.
 
-## 2. Giải nén và kiểm tra trước
+## 2. Kiểm tra trước
 
 ```bash
-sudo mkdir -p /opt/src && sudo tar -xzf "intelligent-dns-engine-$TAG.tar.gz" -C /opt/src
-cd "/opt/src/intelligent-dns-engine-$TAG"
+cd Intelligent-DNS-Engine
 sudo ./installer/install.sh --dry-run --listen-ip 203.0.113.10 --allow-client 198.51.100.0/24
 ```
 
@@ -96,6 +118,8 @@ sudo ./installer/install.sh -y --listen-ip 203.0.113.10 --allow-client 198.51.10
 ```
 
 `--allow-client` bắt buộc với mọi `--listen-ip` không phải loopback. Dùng CIDR client của bạn. Trình cài đặt dựng Master đầu tiên trước khi AdGuard Home khởi động, việc này có thể mất vài phút.
+
+Muốn được hỏi từng bước? Chạy `sudo ./installer/install.sh -i`, hoặc chạy trình cài đặt không có tham số trong terminal. Trình hướng dẫn hỏi hồ sơ, lớp phủ Việt Nam, ai được gửi truy vấn, DNS mã hóa và NextDNS tùy chọn, hiển thị kế hoạch và yêu cầu xác nhận.
 
 ## 4. Kiểm tra
 

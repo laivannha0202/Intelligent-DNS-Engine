@@ -1,6 +1,24 @@
 # Changelog
 
-## 1.0.0-rc.1 - unreleased (release candidate)
+## 1.0.0-rc.2 - release candidate
+Release candidate, not a stable release. AdGuard Home v1.0.2 (official binary, SHA-256 verified, pinned in `installer/versions.env`). `v1.0.0-rc.1` is left untouched.
+Download and install (private repository; token = read-only fine-grained token with Contents: Read):
+- `git clone --branch v1.0.0-rc.2 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git` (GitHub asks for username and token), then `cd Intelligent-DNS-Engine && sudo bash installer/install.sh`
+- Or verify the assets: `GITHUB_TOKEN=... bash tools/fetch-release.sh v1.0.0-rc.2 /tmp/ide-release` (checks `SHA256SUMS`, then extract the tar.gz and run `sudo bash installer/install.sh`).
+Added
+- Guided installer (`install.sh -i`, automatic on a terminal without arguments): detects resources, suggests a profile, asks for Vietnam overlay, listen address, allowed client networks (required for any non-loopback address), encrypted DNS and optional NextDNS, prints a plan and asks to confirm.
+- `install.sh --doh` and `IDE_DOH` in `ide.conf`; `--tls-host/--tls-cert/--tls-key` must be given together and be readable (exit 64 otherwise).
+- `tools/fetch-release.sh` (download and verify release assets from the private repository), `tools/make_badges.py` (status badges from real results), logo and badges in `docs/assets/`.
+- Integration test now also installs with encrypted DNS on a non-loopback address (DoT, DoQ listener, optional DoH, verified certificate): 85 checks.
+Fixed
+- With a non-loopback `--listen-ip` and TLS, AdGuard Home served DoH on `127.0.0.1:443` only and the health check expected it on the listen address (it would have restarted AdGuard Home repeatedly). DoH is now opt-in (`--doh`) and the health check only requires it where it is served.
+- A partial or unreadable TLS argument set used to install with TLS silently disabled.
+Changed
+- README (EN/VI) rewritten: quick installation first, architecture, benchmark and test tables; documentation uses the real repository URL.
+Not changed
+- No production configuration, upstream, cache or blocklist was changed. Production still runs Phase 5; migration is not applied.
+
+## 1.0.0-rc.1 - published (tag unchanged)
 Added
 - Resource governor (`governor.py`) and unified scheduler/lock policy (`ide-run.sh`); background units carry CPU/memory/task limits and treat exit 75 as "deferred".
 - Retention (`retention.py`), backup/verify/restore (`ide-backup.sh`, `verify-backup.sh`, `restore.sh`), drift detection (`drift.py`), daily health report (`report.py`).

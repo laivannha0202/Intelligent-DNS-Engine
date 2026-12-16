@@ -151,6 +151,32 @@ t "uninstall --purge --remove-agh" bash installer/uninstall.sh -y --purge --remo
 [[ ! -e $P && ! -e $A && ! -e /etc/ide ]] && ok "purge removed engine, AdGuard Home and configuration" || bad "purge residue"
 rm -f /root/.ide-admin-credentials
 
+# -- encrypted DNS with the operator's own certificate (self-signed CA trusted by this disposable host), exposed address + allow-list
+echo "== encrypted DNS (DoT, DoH, DoQ listener) on a non-loopback address"
+lip=$(ip -4 -o route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+mkdir -p /root/tls; ( cd /root/tls && openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 30 -subj "/CN=dns.test.local" -addext "subjectAltName=DNS:dns.test.local" >/dev/null 2>&1 )
+install -m644 /root/tls/cert.pem /usr/local/share/ca-certificates/ide-test.crt; update-ca-certificates >/dev/null 2>&1
+ng "--tls-host without certificate/key is refused" bash installer/install.sh -y --skip-bootstrap --tls-host dns.test.local
+ng "--doh without TLS is refused" bash installer/install.sh -y --skip-bootstrap --doh
+t "install with DoT/DoQ only (exposed address, allow-list)" bash installer/install.sh -y --profile "$profile" --skip-bootstrap --listen-ip "$lip" --allow-client 172.16.0.0/12 --tls-host dns.test.local --tls-cert /root/tls/cert.pem --tls-key /root/tls/key.pem
+sleep 6
+[[ -n $(ss -H -ltn "sport = :853" | grep "$lip") && -n $(ss -H -lun "sport = :853" | grep "$lip") ]] && ok "DoT (tcp/853) and DoQ (udp/853) listen on the address" || bad "853 listeners"
+[[ -z $(ss -H -ltn "sport = :443" | grep "$lip") ]] && ok "DoH is not exposed unless --doh is given (443 stays on loopback)" || bad "443 exposed without --doh"
+[[ -n $(ss -H -ltn "sport = :3000" | grep 127.0.0.1) ]] && ok "admin UI stays on loopback" || bad "admin UI bind"
+t "DoT answers with a verified certificate" python3 tests/tls_probe.py "$lip" dns.test.local /root/tls/cert.pem dot
+grep -q '^IDE_DOH=0' /etc/ide/ide.conf && ok "ide.conf records DoH as not served" || bad "IDE_DOH"
+t "healthcheck passes without a DoH listener (no restart loop)" bash /opt/intelligent-dns-engine/scripts/healthcheck.sh
+t "uninstall --purge --remove-agh (DoT variant)" bash installer/uninstall.sh -y --purge --remove-agh
+t "install with --doh (DoH on the listen address)" bash installer/install.sh -y --profile "$profile" --skip-bootstrap --listen-ip "$lip" --allow-client 172.16.0.0/12 --tls-host dns.test.local --tls-cert /root/tls/cert.pem --tls-key /root/tls/key.pem --doh
+sleep 6
+[[ -n $(ss -H -ltn "sport = :443" | grep "$lip") ]] && ok "DoH (tcp/443) listens on the address with --doh" || bad "443 not on address"
+t "DoT and DoH answer with a verified certificate" python3 tests/tls_probe.py "$lip" dns.test.local /root/tls/cert.pem both
+grep -q '^IDE_DOH=1' /etc/ide/ide.conf && ok "ide.conf records DoH as served" || bad "IDE_DOH=1"
+t "healthcheck passes with DoH + DoT" bash /opt/intelligent-dns-engine/scripts/healthcheck.sh
+t "uninstall --purge --remove-agh (DoH variant)" bash installer/uninstall.sh -y --purge --remove-agh
+rm -rf /root/tls /usr/local/share/ca-certificates/ide-test.crt; update-ca-certificates --fresh >/dev/null 2>&1
+rm -f /root/.ide-admin-credentials
+
 echo; echo "integration: $pass passed, $fail failed"
 printf '%s\n' "${results[@]}" > "$L/results.txt"
 [[ $fail == 0 ]] && echo 'INTEGRATION PASS' || echo 'INTEGRATION FAIL'

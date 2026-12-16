@@ -16,6 +16,18 @@ for o in "--nextdns-id a;b" "--profile huge" "--listen-ip not_an_ip" "--allow-cl
   bash "$I" --dry-run -y $o >/dev/null 2>&1; [[ $? == 64 ]] && ok "rejects: $o" || bad "validation: $o"
 done
 
+# guided wizard (-i) fed through stdin: defaults, exposed resolver with allow-list, refusal of an empty allow-list, TLS argument checks
+out=$(printf '\n\n1\nn\nn\n' | bash "$I" -i --dry-run 2>&1); rc=$?
+[[ $rc == 0 && $out == *"installation plan"* && $out == *"listens on: 127.0.0.1:53"* || $out == *"DNS listens on: 127.0.0.1:53; allowed clients: this machine only"* ]] && ok "wizard: defaults give a loopback-only plan" || bad "wizard defaults (rc=$rc)"
+out=$(printf 'lite\ny\n2\n203.0.113.5\n203.0.113.0/24, 198.51.100.7\nn\nn\n' | bash "$I" -i --dry-run 2>&1); rc=$?
+[[ $rc == 0 && $out == *"DNS listens on: 203.0.113.5:53; allowed clients: 203.0.113.0/24 198.51.100.7"* && $out == *"Vietnam overlay"* ]] && ok "wizard: exposed resolver needs and records the allow-list" || { bad "wizard exposed (rc=$rc)"; echo "$out" | grep -E "plan|listens|profile" | head -4; }
+printf 'lite\nn\n2\n203.0.113.5\n\n\n\n\n' | bash "$I" -i --dry-run >/dev/null 2>&1; [[ $? == 64 ]] && ok "wizard: empty allow-list aborts (no open resolver)" || bad "wizard empty allow-list"
+printf 'huge\nhuge\nhuge\nhuge\n' | bash "$I" -i --dry-run >/dev/null 2>&1; [[ $? == 64 ]] && ok "wizard: invalid profile is rejected" || bad "wizard profile validation"
+out=$(printf 'lite\nn\n1\ny\nexample.test\n/nonexistent/fullchain.pem\n/nonexistent/key.pem\nn\n' | bash "$I" -i --dry-run 2>&1)
+[[ $out == *"encrypted DNS:  example.test"* ]] && ok "wizard: encrypted DNS recorded in the plan" || bad "wizard tls plan"
+bash "$I" --dry-run -y --doh >/dev/null 2>&1; [[ $? == 64 ]] && ok "--doh without TLS is refused" || bad "doh without tls"
+bash "$I" --dry-run -y --tls-host example.test >/dev/null 2>&1; [[ $? == 64 ]] && ok "--tls-host without certificate and key is refused" || bad "tls trio"
+bash "$I" -y --destdir "$T/tlsmissing" --no-agh-install --skip-bootstrap --tls-host example.test --tls-cert /nonexistent/c.pem --tls-key /nonexistent/k.pem >/dev/null 2>&1; [[ $? == 64 ]] && ok "unreadable certificate files are refused before any change" || bad "tls files"
 D=$T/d1
 bash "$I" "${common[@]}" --destdir "$D" --vietnam >"$T/o1" 2>&1; rc=$?
 [[ $rc == 0 ]] && ok "staged install succeeds" || { bad "staged install rc=$rc"; tail -5 "$T/o1"; }
