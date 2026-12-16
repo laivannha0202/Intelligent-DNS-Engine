@@ -72,7 +72,7 @@ It runs 58 checks, covering:
 - migrate dry-run and `--apply` on a Phase-5-style fixture (adguard-* units get drop-ins);
 - uninstall that keeps data (marks `VERSION.uninstalled`; a reinstall then needs `install.sh --repair`), repair, and purge.
 
-The last recorded result is PASS 58/58 on Ubuntu 20.04.5 (Python 3.8.10), 22.04.5 (Python 3.10.12) and 24.04.5 (Python 3.12.3). Each run was in a WSL2 distro with systemd (cgroup v2), x86_64.
+The last recorded result is PASS 85/85 on Ubuntu 20.04.5 (Python 3.8.10), 22.04.5 (Python 3.10.12) and 24.04.5 (Python 3.12.3). Each run was in a WSL2 distro with systemd (cgroup v2), x86_64.
 
 Limits of these results:
 
@@ -136,7 +136,7 @@ sudo bash installer/install.sh -y --destdir /tmp/ide-stage --no-agh-install --sk
 | Unit tests on Python 3.10 and 3.12 as a separate run | Not recorded | Those interpreters are the ones used by the 22.04 and 24.04 integration runs |
 | `tests/sandbox.sh` (23 behavioural checks) | Pass on Ubuntu 20.04 | Maintainer run |
 | `tests/installer_test.sh` | Part of local CI `installer-tests`; needs network | Local CI |
-| Integration test (58 checks) | PASS 58/58 on Ubuntu 20.04.5, 22.04.5 and 24.04.5 under WSL2 with systemd | Maintainer run |
+| Integration test (85 checks) | PASS 85/85 on Ubuntu 20.04.5, 22.04.5 and 24.04.5 under WSL2 with systemd | Maintainer run |
 | ARM64 | Emulated only (qemu-user, no systemd): unit tests, sandbox, installer tests, staged install with arm64 AGH v1.0.2 | Maintainer run |
 | `validate_config.py` | Part of local CI `config-validation` | Local CI |
 | Installer preflight, dry-run, refusal paths | Run on Ubuntu 20.04 x86_64 (host) and in the integration test | Maintainer run |
@@ -260,7 +260,7 @@ Chạy 58 kiểm tra, bao gồm:
 - migrate dry-run và `--apply` trên fixture kiểu Phase 5 (unit adguard-* nhận drop-in);
 - gỡ cài đặt giữ dữ liệu (đánh dấu `VERSION.uninstalled`; cài lại cần `install.sh --repair`), repair, và purge.
 
-Kết quả ghi nhận gần nhất là PASS 58/58 trên Ubuntu 20.04.5 (Python 3.8.10), 22.04.5 (Python 3.10.12) và 24.04.5 (Python 3.12.3). Mỗi lần chạy trong một distro WSL2 có systemd (cgroup v2), x86_64.
+Kết quả ghi nhận gần nhất là PASS 85/85 trên Ubuntu 20.04.5 (Python 3.8.10), 22.04.5 (Python 3.10.12) và 24.04.5 (Python 3.12.3). Mỗi lần chạy trong một distro WSL2 có systemd (cgroup v2), x86_64.
 
 Giới hạn của các kết quả này:
 
@@ -324,7 +324,7 @@ sudo bash installer/install.sh -y --destdir /tmp/ide-stage --no-agh-install --sk
 | Unit test trên Python 3.10 và 3.12 như lần chạy riêng | Chưa ghi nhận | Các trình thông dịch này là bản dùng trong integration run của 22.04 và 24.04 |
 | `tests/sandbox.sh` (23 kiểm tra hành vi) | Đạt trên Ubuntu 20.04 | Người bảo trì chạy |
 | `tests/installer_test.sh` | Thuộc bước `installer-tests` của local CI; cần mạng | Local CI |
-| Integration test (58 kiểm tra) | PASS 58/58 trên Ubuntu 20.04.5, 22.04.5 và 24.04.5 dưới WSL2 có systemd | Người bảo trì chạy |
+| Integration test (85 kiểm tra) | PASS 85/85 trên Ubuntu 20.04.5, 22.04.5 và 24.04.5 dưới WSL2 có systemd | Người bảo trì chạy |
 | ARM64 | Chỉ giả lập (qemu-user, không systemd): unit test, sandbox, test trình cài đặt, cài staging với AGH arm64 v1.0.2 | Người bảo trì chạy |
 | `validate_config.py` | Thuộc bước `config-validation` của local CI | Local CI |
 | Trình cài đặt: kiểm tra trước, dry-run, đường từ chối | Đã chạy trên Ubuntu 20.04 x86_64 (máy chủ) và trong integration test | Người bảo trì chạy |

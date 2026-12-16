@@ -19,7 +19,7 @@ Do not run `curl ... | bash`. Install from a tagged release, verify the checksum
 | Ubuntu 20.04 | warns (allowed, not recommended for new public hosts) |
 | OS not in the tested list | warns |
 
-Tested list: Ubuntu 20.04, 22.04, 24.04, Debian 11–13. Debian is not tested. The integration test passed 58/58 on Ubuntu 20.04.5, 22.04.5 and 24.04.5 under WSL2 with systemd (x86_64); ARM64 is emulated only (see [Status](../README.md#status)).
+Tested: Ubuntu 20.04, 22.04, 24.04. Debian is not tested. The integration test passed 85/85 on Ubuntu 20.04.5, 22.04.5 and 24.04.5 under WSL2 with systemd (x86_64); ARM64 is emulated only (see [Status](../README.md#15-testing-and-validation)).
 
 Port 53 detection ignores this installation's own AdGuard Home listener, so re-running or repairing an install is not blocked by it.
 
@@ -387,7 +387,7 @@ Không chạy `curl ... | bash`. Cài từ bản phát hành có tag, kiểm tra
 | Ubuntu 20.04 | cảnh báo (cho phép, không khuyến nghị cho máy mới hướng Internet) |
 | Hệ điều hành không nằm trong danh sách đã kiểm thử | cảnh báo |
 
-Danh sách đã kiểm thử: Ubuntu 20.04, 22.04, 24.04, Debian 11–13. Chưa kiểm thử Debian. Integration test đạt 58/58 trên Ubuntu 20.04.5, 22.04.5 và 24.04.5 dưới WSL2 có systemd (x86_64); ARM64 chỉ giả lập (xem [Trạng thái](../README.vi.md#trạng-thái)).
+Đã kiểm thử: Ubuntu 20.04, 22.04, 24.04. Chưa kiểm thử Debian. Integration test đạt 85/85 trên Ubuntu 20.04.5, 22.04.5 và 24.04.5 dưới WSL2 có systemd (x86_64); ARM64 chỉ giả lập (xem [Trạng thái](../README.vi.md#15-kiểm-thử-và-xác-thực)).
 
 Kiểm tra cổng 53 bỏ qua listener AdGuard Home của chính bản cài đặt này, nên chạy lại hoặc sửa chữa cài đặt không bị nó chặn.
 

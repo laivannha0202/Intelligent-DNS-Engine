@@ -295,7 +295,11 @@ Quality gate: **local CI** (`tools/local-ci.sh`, `tools/local-ci.ps1`) plus a **
 
 | Check | Result |
 |---|---|
-| (filled after the release CI run) | |
+| **Strict local CI** at commit `1295e3b` (12 steps: compile, 41 unit tests, config/YAML validation, actionlint, shell syntax, shellcheck, 23 sandbox behaviour checks, 29 installer tests, licence check, secret/privacy/denylist scan, release verification) | Ubuntu 20.04 / 22.04 / 24.04 (WSL2): **PASS 12/12 each**; Windows PowerShell 5.1: **PASS 8/8** |
+| **Integration test**: real install on a disposable systemd host: preflight, port conflict refusal, fresh install with AdGuard Home download + checksum, first Master with all gates, DNS answers, ad host blocked, doctor/status/backup/restore, idempotent reinstall, upgrade + rollback, uninstall, and encrypted DNS (DoT, DoQ listener, DoH) with a verified certificate | Ubuntu 20.04.5, 22.04.5, 24.04.5: **PASS 85/85 each** (the earlier 69 checks plus 16 encrypted-DNS checks added in rc.2) |
+| **Reproducible build**: release `tar.gz` built on three Ubuntu releases | byte-identical, `tools/verify-release.sh --rebuild` OK |
+| **Production host (Phase 5)** | read-only checks only: AdGuard Home active, 0 restarts, RSS ~200 MiB; **this release has not been applied to it** |
+| **ARM64** | emulated only (qemu chroot, real arm64 AdGuard Home binary staged): partial, **not** a hardware test |
 
 Logs, tool versions and commit SHAs: [`docs/reports/ci-evidence/`](docs/reports/ci-evidence) and [FINAL_LOCAL_CI_REPORT](docs/reports/FINAL_LOCAL_CI_REPORT.md). Integration hosts are WSL2 distributions with systemd (shared host kernel, 32 GiB RAM): they prove installer/engine behaviour per Ubuntu release, not behaviour under 1 GiB of RAM. **Not tested:** Debian, ARM64 hardware, cloud images, PowerShell 7, DoQ clients, device-level ad removal.
 

@@ -1,123 +1,322 @@
-# Intelligent-DNS-Engine
+<p align="center"><img src="docs/assets/logo.svg" alt="Intelligent-DNS-Engine" width="760"></p>
 
-Công cụ lọc DNS tự quản lý, xây dựng trên AdGuard Home, dành cho máy chủ Linux ít RAM (đã kiểm chứng trên máy 2 vCPU / 952 MiB). Công cụ tự tạo danh sách chặn (gọi là "Master") từ một danh mục nguồn công khai, kiểm tra mọi bản dựng qua nhiều cổng kiểm soát, rồi mới cho AdGuard Home nạp. Không có gì được phục vụ khi chưa qua kiểm tra, và Master trước đó được giữ lại làm phương án dự phòng.
+<p align="center">
+<img src="docs/assets/badge-version.svg" alt="version"> <img src="docs/assets/badge-status.svg" alt="status"> <img src="docs/assets/badge-adguardhome.svg" alt="AdGuard Home"> <img src="docs/assets/badge-localci.svg" alt="local CI"> <img src="docs/assets/badge-integration.svg" alt="integration"> <img src="docs/assets/badge-license.svg" alt="license">
+</p>
 
-Kết quả Master Blocklist không được phân phối lại. Mỗi máy tự tạo danh sách của mình từ `config/sources.json`.
+<p align="center"><a href="README.md">English</a> | <b>Tiếng Việt</b></p>
 
-Phiên bản: `1.0.0-rc.1` (bản release candidate, chưa phải bản ổn định). `v0.5.0` là bản baseline Phase 5 đã làm sạch.
+**Intelligent-DNS-Engine** biến [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome) thành một máy chủ DNS tự quản lý, chặn quảng cáo và trình theo dõi, chạy tốt trên VPS 1 GiB. Dự án tự xây dựng danh sách chặn từ các nguồn công khai, chỉ loại bỏ các luật thừa khi có thể chứng minh kết quả giống hệt, kiểm thử mọi bản build với engine AdGuard Home thật trước khi phát hành, nạp lại cấu hình mà không khởi động lại DNS, tự khôi phục về bản trước, tự sao lưu và cài đặt chỉ bằng một lệnh.
 
-## Liên kết nhanh
-
-- [Bắt đầu nhanh](docs/QUICK_START.md)
-- [Hướng dẫn cài đặt](docs/INSTALLATION_GUIDE.md): bản phát hành đã kiểm chứng, thiết bị DNS, router, Android, iOS/iPadOS, Windows, macOS
-- [Hướng dẫn chuyển đổi](docs/MIGRATION_GUIDE.md): tiếp nhận một AdGuard Home đang chạy
-- [Hướng dẫn kiểm thử](docs/TESTING_GUIDE.md): local CI, integration test, build bản phát hành
-- [Sao lưu và khôi phục](docs/BACKUP_RESTORE.md)
-- [Xử lý sự cố](docs/TROUBLESHOOTING.md)
-- [Đo hiệu năng](performance/README.md)
-- Bản tiếng Anh của trang này: [README.md](README.md)
-
-## Công cụ làm gì
-
-- Tải các danh sách nguồn trong `config/sources.json` (chỉ HTTPS, yêu cầu có điều kiện, giới hạn kích thước, tuổi tối thiểu của từng nguồn trong `config/policy.json`).
-- Loại bỏ quy tắc trùng lặp chính xác và quy tắc thừa đã được chứng minh (`engine/semdedup.py`); không bao giờ chạm vào ngoại lệ, bộ sửa đổi, regex hoặc mục tiêu `badfilter`.
-- Chạy Master qua các cổng kiểm tra xuất bản, ngữ nghĩa và hằng ngày trước khi xuất bản cho AdGuard Home.
-- Xác nhận Master bằng bộ hẹn giờ kiểm tra sức khỏe, rồi nâng cấp hoặc quay lui về bản Master trước đó.
-- Chạy bộ điều tiết tài nguyên để các tác vụ nặng bị hoãn khi thiếu bộ nhớ, tải cao, steal, swap hoặc đĩa.
-- Cung cấp sao lưu, xác minh, khôi phục, phát hiện trôi cấu hình, dọn dẹp lưu trữ và báo cáo sức khỏe qua CLI `ide`.
-- Tìm nguồn ứng viên hằng tuần; mỗi lần chạy tối đa một nguồn được thăng cấp (`discover-sources.py --promote`), và nguồn đó vẫn phải qua mọi cổng cập nhật.
-- Tùy chọn: phân tích nhật ký truy vấn (báo cáo ứng viên chỉ đọc) và mô-đun chuyển tiếp NextDNS cho một số máy chủ YouTube/Reddit đã chọn.
-
-## Công cụ không làm gì
-
-- Không chặn quảng cáo cosmetic, scriptlet, theo đường dẫn hoặc quảng cáo first-party trong trang.
-- Không chặn quảng cáo video chèn trong luồng (chèn phía máy chủ).
-- Không giải mã TLS, không cài CA, không làm proxy mở.
-
-## Trạng thái
-
-Trạng thái theo từng tính năng. "Đã kiểm thử" chỉ liệt kê những gì thực sự đã chạy; xem [Hạn chế](#hạn-chế).
-
-Việc kiểm thử do local CI (`tools/local-ci.sh`, `tools/local-ci.ps1`) và integration test (`tools/integration-test.sh`) thực hiện. Không dùng GitHub Actions và đó không phải điều kiện phát hành: các workflow trong `.github/workflows/` là tùy chọn và chưa từng chạy.
-
-| Tính năng | Trạng thái | Nơi đã kiểm thử | Production hay staging |
-|---|---|---|---|
-| Trình cài đặt: kiểm tra trước, `--dry-run`, đường từ chối | Đã triển khai | Ubuntu 20.04 x86_64 (máy chủ); integration test trên 20.04, 22.04, 24.04 (WSL2) | Chưa chạy trên máy production |
-| Trình cài đặt: cài đặt staged `--destdir` (chạy hai lần, idempotent) | Đã triển khai | Ubuntu 20.04 x86_64 | Chỉ staging |
-| Cài đặt mới từ đầu đến cuối (bootstrap, tải và khởi động AdGuard Home, build Master đầu tiên) | Đã triển khai | Integration test trên 20.04, 22.04, 24.04 (WSL2, systemd): PASS 58/58 | Chưa chạy trên máy production |
-| Sửa chữa cài đặt (`install.sh --repair`) và rollback file, YAML, thông tin xác thực và cấu hình | Đã triển khai | Integration test (WSL2) | Chưa chạy trên máy production |
-| Quy trình cập nhật Master và các cổng kiểm tra | Đã triển khai | Đã chạy thử toàn bộ (dry run) với script tham số hóa trên máy production dưới giới hạn production: thoát 0 sau 372 giây, so sánh 28.424 tên miền với engine thật, 0 sai khác, 0/1.235 tên hợp lệ bị chặn, không OOM. Bản cập nhật Phase 5 theo lịch lúc 05:31 UTC đã được publish và làm mới native được xác nhận mà không khởi động lại | Máy production |
-| Khử trùng lặp ngữ nghĩa (`semdedup.py`) | Đã triển khai, 9 unit test | Python 3.8 và 3.15 | Chỉ logic |
-| Tải an toàn (`safefetch.py`), 6 unit test | Đã triển khai | Python 3.8 và 3.15 | Chỉ logic |
-| Phân tích nhật ký truy vấn (`qlog-intel`) | Đã triển khai, 13 unit test, chỉ đọc | Chạy trên nhật ký truy vấn thật 130.917 mục | Nhật ký production, chỉ đọc |
-| Sao lưu, xác minh, khôi phục, phát hiện giả mạo | Đã triển khai | Sandbox `/tmp`, Ubuntu 20.04; integration test (WSL2) | Sandbox |
-| Quản lý vòng đời nguồn: cách ly, rà soát, khôi phục, gỡ bỏ (`ide source`) | Đã triển khai | Test fixture (13), Python 3.8 và 3.15 | Chỉ logic |
-| Dọn dẹp lưu trữ và phát hiện trôi cấu hình | Đã triển khai | Sandbox `/tmp`, Ubuntu 20.04; integration test (WSL2) | Sandbox |
-| Bộ điều tiết tài nguyên và khóa `ide-run` | Đã triển khai | Sandbox `/tmp`, Ubuntu 20.04; integration test (hoãn khi thiếu bộ nhớ, WSL2) | Sandbox |
-| Báo cáo sức khỏe (`report.py`) | Đã triển khai | Integration test (`report`, WSL2) | Chưa chạy trên máy production |
-| Khám phá và đánh giá nguồn (`discover-sources.py`, `source-quality.py`) | Đã triển khai | Không nằm trong danh sách kiểm thử | Chưa kiểm thử |
-| `upgrade.sh` | Đã triển khai | Integration test: upgrade lỗi được rollback, upgrade thành công (WSL2) | Chưa chạy trên máy production |
-| `uninstall.sh` | Đã triển khai | Integration test: gỡ bỏ giữ dữ liệu, repair, purge (WSL2) | Chưa chạy trên máy production |
-| `migrate.sh` | Đã triển khai | Integration test: dry run và `--apply` trên fixture kiểu Phase 5 (WSL2) | Chưa chạy `--apply` trên máy production |
-| Chuyển tiếp NextDNS (tùy chọn) | Đã triển khai, tùy chọn | Chưa kiểm thử | Chưa kiểm thử |
-| Đo hiệu năng `performance/dns_bench.py`, `performance/dns_transport_bench.py` | Đã triển khai | Chạy bằng Python; đường PowerShell 7 chưa kiểm thử; DoQ chưa đo | Đã đo từ client Việt Nam tới VPS Tokyo (xem [PERFORMANCE_TUNING.md](docs/PERFORMANCE_TUNING.md)) |
-| Local CI (`tools/local-ci.sh`, `tools/local-ci.ps1`) | Đã triển khai; cổng kiểm tra chính | Do người bảo trì chạy | Không áp dụng |
-| Integration test (`tools/integration-test.sh`), 58 kiểm tra | Đã triển khai | PASS 58/58 trên Ubuntu 20.04.5, 22.04.5, 24.04.5 dưới WSL2 có systemd (x86_64). Không phải bare metal hay image cloud | Chỉ máy dùng một lần |
-| ARM64 | Chỉ giả lập | qemu-user trong chroot aarch64 Ubuntu 22.04, không systemd: unit test, sandbox, test trình cài đặt, cài staging với binary AdGuard Home arm64 v1.0.2 thật | Chưa kiểm thử trên phần cứng |
-| Workflow GitHub Actions (`ci.yml`, `integration.yml`, `release.yml`) | Tùy chọn, chưa từng chạy | Tài khoản báo `startup_failure`; nguyên nhân chưa điều tra | Không phải cổng kiểm tra |
-| Debian | Chưa kiểm thử | - | Chưa kiểm thử |
-
-Số unit test: 41 (`unittest` chuẩn: 13 `test_qlog_intel.py`, 6 `test_safefetch.py`, 9 `test_semdedup.py`, 13 `test_source_lifecycle.py`). Các kiểm tra khác: 23 kiểm tra hành vi trong `tests/sandbox.sh`, test trình cài đặt trong `tests/installer_test.sh` (cần mạng cho Tranco và PSL), và 58 kiểm tra integration cho mỗi distro.
-
-## Local CI và phát hành
-
-Chạy toàn bộ kiểm tra cục bộ từ thư mục gốc repository:
-
-```bash
-tools/local-ci.sh                 # Linux, WSL hoặc Git Bash; thêm --strict để lỗi khi có bước bị bỏ qua
-tools/local-ci.ps1 -Wsl Ubuntu    # Windows PowerShell; chạy các bước Linux trong distro WSL
-```
-
-Kết quả ghi vào `ci-logs/<UTC>/` gồm log từng bước, `results.tsv`, `result.json` và `SUMMARY.md` (commit, trạng thái cây, hệ điều hành và phiên bản công cụ). Dòng cuối là `LOCAL CI PASS` hoặc `LOCAL CI FAIL`. Danh sách bước xem trong [docs/TESTING_GUIDE.md](docs/TESTING_GUIDE.md).
-
-Bản phát hành được build cục bộ:
-
-```bash
-tools/build-release.sh [--allow-dirty]    # ghi vào dist/: tar.gz, zip, MANIFEST.json, RELEASE_NOTES.md, SHA256SUMS
-tools/verify-release.sh [dist] [--rebuild]
-```
-
-GitHub Release, nếu được tạo, được tải lên thủ công từ `dist/`.
-
-## Bố cục kho mã
-
-| Đường dẫn | Nội dung |
+| | |
 |---|---|
-| `engine/` | Script chạy (sao chép vào `$IDE_HOME/scripts`) và CLI `ide` |
-| `installer/` | `install.sh`, `preflight.sh`, `upgrade.sh`, `uninstall.sh`, `migrate.sh`, `render_config.py`, `render_units.py`, `versions.env` |
-| `systemd/` | Mẫu unit (`*.in`) và bộ hẹn giờ |
-| `profiles/` | Hồ sơ `lite`, `balanced`, `performance` và lớp phủ `vietnam` |
-| `config/` | Danh mục nguồn, chính sách, quy tắc tùy chỉnh, danh sách loại trừ, mẫu cấu hình |
-| `performance/` | Công cụ đo hiệu năng (`dns_bench.py`, `dns_transport_bench.py`, `cdn-bench.ps1`) và tập máy chủ |
-| `tests/` | Unit test, `sandbox.sh` và `installer_test.sh` |
-| `tools/` | Local CI (`local-ci.sh`, `local-ci.ps1`), integration test (`integration-test.sh`), build và xác minh bản phát hành (`build-release.sh`, `verify-release.sh`), kiểm tra cấu hình, quét quyền riêng tư và giấy phép, đánh giá nguồn ứng viên (`evaluate_sources.py`) |
-| `research/` | Ghi chú nghiên cứu |
-| `.github/workflows/` | `ci.yml`, `integration.yml` (thủ công), `release.yml`: tùy chọn, chưa từng chạy, không phải điều kiện phát hành |
+| **Phiên bản** | `1.0.0-rc.2` - **release candidate**, không phải bản ổn định |
+| **AdGuard Home** | binary chính thức `v1.0.2`, được ghim trong `installer/versions.env`, tải qua HTTPS và xác minh với `checksums.txt` của nhà cung cấp |
+| **Bản phát hành** | [v1.0.0-rc.2 pre-release](https://github.com/laivannha0202/Intelligent-DNS-Engine/releases/tag/v1.0.0-rc.2) (repository riêng tư: đăng nhập GitHub để mở) |
+| **Kiến trúc** | `x86_64` đã kiểm thử; `arm64` chỉ được giả lập (xem [Kiểm thử](#15-kiểm-thử-và-xác-thực)) |
+| **Hệ điều hành đã kiểm thử** | Ubuntu 20.04, 22.04, 24.04 (cài đặt đầy đủ dưới systemd). Debian, các bản phân phối khác: **chưa kiểm thử** |
+| **Tài nguyên** | đã xác thực trên **2 vCPU / 952 MiB RAM**; trình cài đặt từ chối khi RAM dưới 700 MiB hoặc dung lượng trống dưới 3 GiB; RSS điển hình của AdGuard Home 175-183 MiB với Master 577k luật |
+| **CI** | **local CI** không tốn chi phí (không dùng GitHub Actions). Kết quả gần nhất được ghi lại: xem [Kiểm thử](#15-kiểm-thử-và-xác-thực) |
 
-Các giá trị riêng của máy chỉ nằm trong `/etc/ide/ide.conf`.
+---
 
-## Hạn chế
+## 1. Cài đặt nhanh
 
-Xem [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) cho các sự cố vận hành. Các giới hạn đã biết:
+> Mọi nội dung dưới đây đã được kiểm tra với mã nguồn trong repository này. Hãy chạy trên **máy chủ** (Ubuntu có systemd). Thay các địa chỉ ví dụ (`203.0.113.10`, `198.51.100.0/24`, `dns.example.com`) bằng địa chỉ của bạn.
 
-- DNS không thể chặn quảng cáo cosmetic, scriptlet, theo đường dẫn, first-party hoặc quảng cáo video trong luồng.
-- DoQ, DoH và DoT cần chứng chỉ của riêng bạn; không kèm chứng chỉ nào.
-- Ubuntu 20.04 đã hết hỗ trợ chuẩn. Hệ điều hành này được cho phép vì lý do tương thích và không khuyến nghị cho triển khai mới hướng Internet.
-- Kết quả integration đến từ WSL2 (dùng chung kernel và không gian mạng), không phải từ bare metal hay image cloud. Debian và phần cứng ARM64 thật chưa được kiểm thử.
-- `config/p2/blind.tsv` và `config/p2/marginal.tsv` là mẫu tên miền có nhãn, lấy từ danh sách của bên thứ ba; việc rà soát giấy phép đang chờ trước khi công bố.
-- Chưa chọn giấy phép cho dự án; `LICENSE.md` ghi mọi quyền được bảo lưu chờ chủ sở hữu quyết định.
-- Hệ quả điều khoản dịch vụ của chuyển tiếp NextDNS chưa được xác minh.
+**1. Lấy mã nguồn tại thẻ phát hành** (repository là riêng tư: GitHub sẽ hỏi tên người dùng và một *token chỉ đọc dạng fine-grained*; không bao giờ đặt token vào URL):
 
-## Quy ước tài liệu
+```bash
+git clone --branch v1.0.0-rc.2 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+cd Intelligent-DNS-Engine
+# or with a read-only deploy key:
+# GIT_SSH_COMMAND='ssh -i ~/.ssh/ide_deploy -o IdentitiesOnly=yes' \
+#   git clone --branch v1.0.0-rc.2 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
+```
 
-Tài liệu ngắn gọn, theo tác vụ. Lệnh dùng giá trị giữ chỗ: `203.0.113.10` (địa chỉ ví dụ), `example.com`, `YOUR_HOST`, `/opt/intelligent-dns-engine`.
+**2. Kiểm tra những gì đã tải về:**
+
+```bash
+cat VERSION                       # 1.0.0-rc.2
+git describe --tags --exact-match # v1.0.0-rc.2
+```
+
+*Tùy chọn - xác minh các gói phát hành đã công bố* (SHA-256 của mọi tệp phát hành; token được đọc từ biến môi trường, không bao giờ được in ra):
+
+```bash
+GITHUB_TOKEN=YOUR_READ_ONLY_TOKEN bash tools/fetch-release.sh v1.0.0-rc.2 /tmp/ide-release
+```
+
+**3. Chạy thử** (in ra kế hoạch, không thay đổi gì, không cần quyền root):
+
+```bash
+bash installer/install.sh --dry-run -y
+```
+
+**4. Cài đặt**
+
+```bash
+sudo bash installer/install.sh                 # guided: asks a few questions, shows the plan, asks to confirm
+sudo bash installer/install.sh -y              # automatic: profile chosen from RAM, DNS for this machine only
+```
+
+Trình cài đặt phát hiện RAM/CPU/đĩa/cổng, chọn profile, tải và xác minh AdGuard Home, build và kiểm thử Master đầu tiên **trước khi** AdGuard Home khởi động, cài đặt các timer systemd, chạy kiểm tra sức khỏe và in ra những việc cần làm tiếp theo. Chạy lại cùng phiên bản sẽ không thay đổi gì; bất kỳ lỗi nào cũng sẽ hoàn tác việc cài đặt.
+
+**Profile và tùy chọn**
+
+```bash
+sudo bash installer/install.sh -y --profile lite          # < 1.5 GiB RAM  (cache 32 MiB)
+sudo bash installer/install.sh -y --profile balanced      # 1.5 - 4 GiB    (cache 64 MiB)
+sudo bash installer/install.sh -y --profile performance   # > 4 GiB        (cache 128 MiB)
+sudo bash installer/install.sh -y --vietnam               # add the Vietnam overlay (ABPVN list + Vietnamese-service exclusions)
+```
+
+**Phục vụ các thiết bị khác** (mạng gia đình/văn phòng, VPN). Mặc định **không có open resolver**: địa chỉ không phải loopback sẽ bị từ chối trừ khi bạn cũng liệt kê các mạng được phép truy vấn. Trình cài đặt không thay đổi tường lửa của bạn; hãy tự mở 53/tcp+udp chỉ cho các mạng đó.
+
+```bash
+sudo bash installer/install.sh -y --listen-ip 203.0.113.10 --allow-client 198.51.100.0/24 --allow-client 192.0.2.7
+```
+
+**DNS mã hóa (DoT, DoQ, DoH tùy chọn)** với *chứng chỉ riêng* của bạn cho một tên miền trỏ về máy chủ. DoT và DoQ lắng nghe ở cổng 853; thêm `--doh` để phục vụ DoH trên 443 (giao diện web quản trị dùng chung listener HTTPS đó, vì vậy hãy hạn chế cổng 443 trong tường lửa):
+
+```bash
+sudo bash installer/install.sh -y --listen-ip 203.0.113.10 --allow-client 198.51.100.0/24 \
+  --tls-host dns.example.com \
+  --tls-cert /etc/letsencrypt/live/dns.example.com/fullchain.pem \
+  --tls-key  /etc/letsencrypt/live/dns.example.com/privkey.pem  [--doh]
+```
+
+**Mở giao diện quản trị** (chỉ lắng nghe ở `127.0.0.1:3000`; dùng đường hầm SSH từ máy tính của bạn):
+
+```bash
+ssh -L 3000:127.0.0.1:3000 YOUR_USER@YOUR_SERVER       # then browse http://127.0.0.1:3000
+sudo cat /root/.ide-admin-credentials                  # random password; change it after the first login
+```
+
+**Kiểm tra DNS hoạt động** (trên máy chủ, hoặc từ một client được phép với `@203.0.113.10`):
+
+```bash
+sudo ide doctor
+dig @127.0.0.1 example.com +short                      # a real address
+dig @127.0.0.1 pagead2.googlesyndication.com +short    # 0.0.0.0  (blocked)
+```
+
+**Nâng cấp** (sao lưu trước, không bao giờ khởi động lại AdGuard Home, khôi phục script/unit/phiên bản trước nếu xác minh thất bại):
+
+```bash
+git fetch --depth 1 origin tag NEW_TAG && git checkout NEW_TAG
+sudo bash installer/upgrade.sh
+```
+
+**Di chuyển một cài đặt hiện có** (ví dụ bố cục Phase-5 dưới `/opt/adguard-optimization`; lệnh đầu tiên là chạy thử):
+
+```bash
+sudo bash installer/migrate.sh                         # plan only
+sudo bash installer/migrate.sh --apply                 # backup, new scripts, systemd drop-ins; AdGuard Home is not restarted
+```
+
+**Sao lưu và khôi phục** (các bản sao lưu nằm trong `/var/backups/ide`; khôi phục là chạy thử trừ khi có `--apply`):
+
+```bash
+sudo ide backup                                        # add --secrets to include TLS material and the query log
+sudo ide verify-backup /var/backups/ide/ide-YYYYMMDDTHHMMSSZ
+sudo ide restore /var/backups/ide/ide-YYYYMMDDTHHMMSSZ [--only engine|adguard|systemd|master|secrets] [--apply]
+```
+
+**Gỡ cài đặt** (mặc định giữ lại dữ liệu và AdGuard Home):
+
+```bash
+sudo bash installer/uninstall.sh                       # removes units and the `ide` command
+sudo bash installer/uninstall.sh --purge --remove-agh  # also deletes engine data, configuration and AdGuard Home
+sudo bash installer/install.sh --repair                # re-apply after a keep-data uninstall
+```
+
+Không bao giờ chạy script từ xa bằng cách pipe trực tiếp vào shell: hãy làm theo các bước ở trên.
+
+---
+
+## 2. Tính năng chính
+
+| Lĩnh vực | Bạn nhận được gì |
+|---|---|
+| **Chặn quảng cáo / trình theo dõi** | 21 nguồn được chọn lọc (22 với overlay Việt Nam) gộp thành một Master duy nhất (~577k luật trên máy đã xác thực) với khử trùng lặp chính xác và ngữ nghĩa *có thể chứng minh*; exception, modifier, regex và `badfilter` không bao giờ bị động đến; kiểm tra CNAME gốc của AdGuard Home bao phủ các trình theo dõi bị che giấu |
+| **DNS / CDN** | upstream của AdGuard Home với `load_balance`, cache lạc quan, DNSSEC, chuyển tiếp ECS (/24 của client, để CDN ánh xạ theo vị trí của client), DoT / DoQ / DoH với chứng chỉ riêng của bạn; công cụ benchmark cho UDP, TCP, DoT và DoH |
+| **Tự động hóa** | timer: cập nhật Master 4 lần/ngày, kiểm tra sức khỏe mỗi 5 phút, phân tích query log hằng ngày, khám phá nguồn hằng tuần, kiểm tra sức khỏe nguồn hằng tuần, đánh giá chất lượng nguồn hằng tháng, lưu giữ hằng ngày, sao lưu hằng tuần, báo cáo sức khỏe hằng ngày |
+| **An toàn** | mọi bản build phải qua các cổng publish, tương đương ngữ nghĩa (engine AdGuard Home thật), dương tính giả và tài nguyên; nạp lại native không cần khởi động lại; tự động khôi phục về Last Known Good; tải nguồn URL không đáng tin an toàn trước SSRF |
+| **Tài nguyên thấp** | không có daemon thường trú bổ sung (chỉ timer systemd oneshot); resource governor hoãn các tác vụ nền khi áp lực về bộ nhớ/tải/swap/đĩa; một tác vụ nặng tại một thời điểm; giới hạn CPU/RAM cho từng tác vụ; dung lượng đĩa cho staging/log/sao lưu được giới hạn |
+| **Quản lý** | một CLI, `ide`; sao lưu/khôi phục/xác minh; phát hiện drift; vòng đời nguồn (cách ly, xem xét, khôi phục, xóa) |
+| **Di động** | một trình cài đặt cho Ubuntu 20.04/22.04/24.04 x86_64 với các profile Lite / Balanced / Performance và overlay Việt Nam |
+
+## 3. Kiến trúc
+
+Các thành phần kết hợp với nhau như thế nào - và phần nào là AdGuard Home, phần nào là dự án này:
+
+| Tầng | Được cung cấp bởi |
+|---|---|
+| **Lõi DNS AdGuard Home** (resolver, cache, DoH/DoT/DoQ, so khớp luật, giao diện web) | **binary AdGuard Home chính thức**, không chỉnh sửa và được ghim phiên bản; dự án này không fork hay build lại |
+| **Pipeline lọc** (tải, khử trùng lặp, cổng kiểm soát, publish, xác nhận, khôi phục) | Intelligent-DNS-Engine (`engine/`) |
+| **Global Source Discovery**, **Semantic Deduplication**, **Query Log Intelligence** | Intelligent-DNS-Engine |
+| **Resource Governor**, **Automatic Recovery**, **Automatic Management** (timer, lưu giữ, sao lưu, drift, báo cáo sức khỏe) | Intelligent-DNS-Engine |
+| **Trình cài đặt di động** và CLI `ide` | Intelligent-DNS-Engine (`installer/`, `engine/ide`) |
+
+```mermaid
+flowchart LR
+  subgraph Sources["Nguồn công khai"]
+    S1["21 danh sách chặn<br/>config/sources.json"]
+    S2["Khám phá: GitHub / GitLab / Codeberg"]
+  end
+  subgraph Pipeline["Pipeline lọc (timer, mỗi lần một tác vụ)"]
+    G0["Governor + khóa<br/>ide-run.sh"] --> D1["Tải có điều kiện<br/>safefetch (chống SSRF)"]
+    D1 --> D2["Khử trùng lặp chính xác + ngữ nghĩa"]
+    D2 --> D3["Cổng: publish, tương đương ngữ nghĩa,<br/>dương tính giả, tài nguyên"]
+    D3 --> D4["Publish tệp + pending"]
+  end
+  S1 --> D1
+  S2 -. "thăng hạng tối đa 1 mỗi lần chạy" .-> S1
+  D4 --> AGH
+  subgraph AGH["AdGuard Home (binary chính thức)"]
+    A1["DNS 53 / DoT / DoQ / DoH"] --- A2["Cache + upstream + Master"]
+  end
+  H["Timer kiểm tra sức khỏe (5 phút)"] -->|"xác nhận hoặc từ chối"| D4
+  H -. "từ chối: khôi phục Last Known Good" .-> A2
+  Q["Query-log intelligence<br/>(chỉ đọc)"] --> A2
+  B["Sao lưu / lưu giữ / drift / báo cáo"] --- Pipeline
+  C["Client"] --> A1
+```
+
+```mermaid
+flowchart TD
+  T["timer systemd"] --> R["ide-run.sh"]
+  R --> GV{"Resource governor<br/>RAM, PSI, tải, steal, swap, đĩa"}
+  GV -- "tài nguyên thấp" --> DEF["exit 75: hoãn sang lần kích hoạt tiếp theo"]
+  GV -- ok --> L{"update.lock đang rảnh?"}
+  L -- bận --> DEF
+  L -- yes --> TASK["tác vụ (nice, ionice, giới hạn CPU/RAM)"]
+  HC["kiểm tra sức khỏe"] -. "khóa riêng, không bao giờ bị chặn" .-> AGH2["AdGuard Home"]
+```
+
+## 4. Công nghệ
+
+AdGuard Home (chính thức, được ghim phiên bản) | Python 3 standard library + PyYAML | bash | timer systemd và giới hạn cgroup | curl, dig, openssl | Xếp hạng Tranco và Public Suffix List (tải khi cài đặt, không phân phối lại). Không dùng Docker, cơ sở dữ liệu, Redis, bộ giám sát hay mô hình ML thường trú.
+
+## 5. Yêu cầu hệ thống
+
+| | Tối thiểu | Đã xác thực |
+|---|---|---|
+| CPU | 1 vCPU | 2 vCPU (AMD EPYC) |
+| RAM | 700 MiB (trình cài đặt chặn dưới mức này) | 952 MiB, RAM khả dụng khi nhàn rỗi 414-444 MiB |
+| Đĩa | 3 GiB trống (trình cài đặt chặn dưới mức này) | 45 GB, đã dùng 12 % |
+| HĐH | Linux có systemd, Python >= 3.8 | Ubuntu 20.04 / 22.04 / 24.04 x86_64 |
+| Mạng | HTTPS đi ra (nguồn, tải AdGuard Home); cổng 53 trống trên địa chỉ lắng nghe | - |
+Ubuntu 20.04 đã hết thời gian hỗ trợ tiêu chuẩn: vẫn hoạt động, nhưng với máy chủ Internet mới hãy chọn 22.04 hoặc 24.04.
+
+## 6. Các profile cài đặt
+
+| Profile | RAM | Cache AdGuard | Giới hạn tác vụ nền (update) | Ghi chú |
+|---|---|---|---|---|
+| `lite` | < 1.5 GiB | 32 MiB | 312 MiB / 45 % CPU | lớp máy đã xác thực |
+| `balanced` | 1.5 - 4 GiB | 64 MiB | 512 MiB / 60 % CPU | giá trị ngoại suy, không đo riêng |
+| `performance` | > 4 GiB | 128 MiB | 1 GiB / 100 % CPU | giá trị ngoại suy, không đo riêng |
+| `--vietnam` | overlay | - | - | thêm danh sách ABPVN của Việt Nam và các ngoại lệ không bao giờ tự động chặn cho dịch vụ Việt Nam; kết hợp với bất kỳ profile nào |
+Các profile là tệp thuần trong `profiles/`; giá trị của máy chủ nằm trong `/etc/ide/ide.conf`.
+
+## 7. Benchmark hiệu năng
+
+Đo từ một client Windows ở Việt Nam tới một resolver trên VPS ở Tokyo (3 vòng, 70 hostname, `performance/dns_transport_bench.py`). Median / P95 tính bằng ms; tỷ lệ lỗi <= 0.5 %. **Một client, một mạng: chỉ mang tính tham khảo, không phải xếp hạng.**
+
+| Resolver / giao thức | ấm, kết nối mới | ấm, tái sử dụng kết nối | nguội (NXDOMAIN duy nhất) |
+|---|---|---|---|
+| Máy chủ này, UDP | 83 / 120 | - | 148 / 183 |
+| Máy chủ này, TCP | 85 / 126 | 78 / 110 | 148 / 178 |
+| Máy chủ này, DoT | 205 / 259 | 80 / 110 | 271 / 304 |
+| Máy chủ này, DoH (HTTP/1.1) | 83 / 118 | 80 / 112 | 147 / 207 |
+| Google 8.8.8.8 (UDP / DoT / DoH) | 36 / 76 / 42 | - / 30 / 44 | 33 / 84 / 40 |
+| Cloudflare 1.1.1.1 (UDP / DoT / DoH) | 33 / 111 / 33 | - / 29 / 32 | 37 / 118 / 37 |
+
+- Khoảng 80 ms là độ trễ khứ hồi VN-Tokyo, không phải chi phí của engine (median cache ấm trên chính máy chủ dưới 0.5 ms). Tái sử dụng kết nối giúp DoT/DoH nhanh ngang UDP.
+- ECS được chuyển tiếp: upstream thấy /24 của chính client, nên câu trả lời CDN được ánh xạ theo vị trí client.
+- Chất lượng câu trả lời CDN (kết nối TCP tới địa chỉ được trả về, 70 host): VPS 57.5 ms so với 44-46 ms qua các đường khác; bằng hoặc tốt hơn với Google, Meta và các dịch vụ Việt Nam, kém hơn với Apple, Microsoft, streaming và game. Chỉ mang tính gợi ý (2 vòng); không có gì được thay đổi vì kết quả này.
+- Chưa đo: DoQ, HTTP/2 và HTTP/3 (không có stack QUIC trong standard library), các client và mạng khác.
+Chi tiết và phương pháp: [FINAL_PERFORMANCE_REPORT](docs/reports/FINAL_PERFORMANCE_REPORT.md), [PERFORMANCE_TUNING](docs/PERFORMANCE_TUNING.md).
+
+## 8. Chặn quảng cáo nâng cao
+
+- **Thiết kế phạm vi bao phủ:** quảng cáo banner/hiển thị/mobile/trong ứng dụng, trình theo dõi, telemetry, nguồn malware/phishing, danh sách thiết bị (Smart-TV, push), danh sách pop-up, tên miền bypass DNS mã hóa, danh sách tiếng Việt, cùng các luật *plain-host* đã chuyển đổi từ EasyList/EasyPrivacy/AdGuard/uBlock.
+- **Che giấu CNAME:** AdGuard Home kiểm tra mọi đích CNAME một cách native. Đo trên một log truy vấn thật gồm 130.917 truy vấn: 99 trên 100 tên có đích CNAME bị chặn đã bị chặn sẵn trực tiếp.
+- **Query Log Intelligence v2** (chỉ đọc): phân loại các tên không bị chặn thành critical / legitimate / confirmed / suspicious / unknown dựa trên các tín hiệu độc lập (CNAME tới họ bị chặn hoặc trình theo dõi, đồng thuận nhiều danh sách, anh em của một họ trình theo dõi, mẫu subdomain xoay vòng, lịch sử lần đầu xuất hiện). Tần suất hoặc từ khóa không bao giờ là tín hiệu. **Nó không bao giờ tự thay đổi Master.**
+- **Đánh giá nguồn:** 11 danh sách ứng viên được đo với Master đang chạy và lưu lượng thật; không danh sách nào được thêm (không có giá trị biên, hoặc xung đột với ngân hàng/CDN/ứng dụng). Phương pháp: `tools/evaluate_sources.py`.
+- **Giới hạn thực tế:** DNS không thể loại bỏ quảng cáo cosmetic, scriptlet, dựa trên đường dẫn, first-party hoặc video chèn trong luồng (chèn phía máy chủ), cũng như các lớp phủ chống adblock. Không có giải mã TLS và không có CA nào được cài đặt. Việc loại bỏ quảng cáo trên thiết bị thật **chưa được đo** (bộ công cụ: [`tests/DEVICE_TEST_KIT.md`](tests/DEVICE_TEST_KIT.md)).
+- YouTube/Reddit: có một module relay NextDNS tùy chọn (`--nextdns-id`); không đưa ra tuyên bố về việc chặn hoàn toàn.
+
+## 9. Cập nhật tự động
+
+| Timer | Khi nào | Thực hiện |
+|---|---|---|
+| `ide-master-update` | 05, 11, 17, 23 h UTC (+ độ trễ ngẫu nhiên) | tải có điều kiện, khử trùng lặp, cổng kiểm soát, publish; AdGuard Home nạp lại native |
+| `ide-health` | mỗi 5 phút | healthcheck; xác nhận hoặc từ chối Master đang pending; khởi động lại AdGuard Home chỉ sau 3 lần thất bại liên tiếp |
+| `ide-qlog-intel`, `ide-report` | hằng ngày | phân tích chỉ đọc, báo cáo sức khỏe |
+| `ide-discover` / `ide-source-watch` | hằng tuần | tìm nguồn ứng viên (thăng hạng tối đa 1 mỗi lần chạy, vẫn qua cổng kiểm soát) / theo dõi nguồn |
+| `ide-quality` | hằng tháng | chấm điểm nguồn, loại bỏ các nguồn đã chứng minh là thừa |
+| `ide-retention` / `ide-backup` | hằng ngày / hằng tuần | giới hạn dung lượng đĩa / sao lưu cấu hình |
+Tất cả đều dùng `Persistent=true` với độ trễ ngẫu nhiên và một khóa dùng chung, nên việc khởi động lại máy không làm chạy mọi thứ cùng lúc.
+
+## 10. Lệnh quản trị
+
+| Lệnh | Mục đích |
+|---|---|
+| `sudo ide status` / `sudo ide doctor` / `ide health` / `ide report` | trạng thái, chẩn đoán đầy đủ, kiểm tra DNS, báo cáo sức khỏe |
+| `sudo ide update` | build, kiểm thử và publish Master ngay bây giờ |
+| `sudo ide discover` / `ide quality` / `ide qlog` | khám phá nguồn, xem xét chất lượng, ứng viên từ query log |
+| `sudo ide source list\|quarantine\|review\|restore\|remove` | vòng đời nguồn |
+| `sudo ide backup` / `ide verify-backup DIR` / `ide restore DIR` | sao lưu, xác minh, khôi phục |
+| `sudo ide rollback` | publish lại Master trước đó qua đường an toàn thông thường |
+| `ide drift [--accept]` / `ide retention [--apply]` | drift cấu hình, lưu giữ dung lượng đĩa |
+| `ide config show` / `ide logs` / `ide benchmark` / `ide version` | cấu hình (ẩn bí mật), nhật ký journal, benchmark, phiên bản |
+
+## 11. Cấu hình
+
+Các giá trị của máy chủ nằm trong `/etc/ide/ide.conf` (do trình cài đặt ghi, mode 0640): `IDE_HOME`, `AGH_DIR`, `IDE_DNS_ADDR`, `IDE_IFACE`, `IDE_TLS_HOST`, `IDE_DOH`, `IDE_NEXTDNS_ID`, `IDE_BACKUP_DIR` và các giới hạn của profile. Nguồn: `config/sources.json`, tuổi làm mới cho từng nguồn: `config/policy.json`, luật chặn riêng của bạn: `config/custom-block.txt` (cần có bằng chứng), ngoại lệ: `config/p3-exclude.txt`. Tham khảo đầy đủ: [CONFIGURATION](docs/CONFIGURATION.md).
+
+## 12. Nâng cấp và di chuyển
+
+Xem các lệnh ở trên và [MIGRATION_GUIDE](docs/MIGRATION_GUIDE.md). Nâng cấp không bao giờ khởi động lại AdGuard Home; việc di chuyển một máy Phase-5 hiện có mới chỉ **chạy thử** trên máy production (đường `--apply` đã được kiểm thử tích hợp trên một fixture).
+
+## 13. Sao lưu và khôi phục
+
+[BACKUP_RESTORE](docs/BACKUP_RESTORE.md): bản sao lưu nhất quán, có checksum, có lưu giữ; xác minh từ chối việc bị sửa đổi và các đường dẫn archive không an toàn; khôi phục là chạy thử trừ khi có `--apply`, và có thể nhắm tới một thư mục cách ly bằng `--root`.
+
+## 14. Xử lý sự cố
+
+[TROUBLESHOOTING](docs/TROUBLESHOOTING.md). Các bước đầu tiên: `sudo ide doctor`, `ide status`, `ide logs`, `sudo ide report`. Mã thoát 75 từ một timer nghĩa là "đã hoãn vì tài nguyên thấp hoặc tác vụ khác đang giữ khóa" - không phải lỗi.
+
+## 15. Kiểm thử và xác thực
+
+Cổng chất lượng: **local CI** (`tools/local-ci.sh`, `tools/local-ci.ps1`) cùng với **kiểm thử tích hợp cài đặt thật** (`tools/integration-test.sh`). Không sử dụng GitHub Actions và các workflow của nó (`.github/workflows/`) là tệp tùy chọn chưa bao giờ chạy.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| **CI cục bộ nghiêm ngặt** tại commit `1295e3b` (12 bước: biên dịch, 41 unit test, kiểm tra cấu hình/YAML, actionlint, cú pháp shell, shellcheck, 23 kiểm tra hành vi sandbox, 29 test trình cài đặt, kiểm tra giấy phép, quét bí mật/riêng tư/denylist, xác minh bản phát hành) | Ubuntu 20.04 / 22.04 / 24.04 (WSL2): **PASS 12/12 mỗi bản**; Windows PowerShell 5.1: **PASS 8/8** |
+| **Integration test**: cài thật trên máy systemd dùng một lần: preflight, từ chối khi xung đột cổng, cài mới (tải AdGuard Home + checksum), Master đầu tiên qua mọi cổng kiểm, DNS trả lời, tên miền quảng cáo bị chặn, doctor/status/backup/restore, cài lại idempotent, nâng cấp + rollback, gỡ cài đặt, và DNS mã hóa (DoT, listener DoQ, DoH) với chứng chỉ được xác minh | Ubuntu 20.04.5, 22.04.5, 24.04.5: **PASS 85/85 mỗi bản** (69 kiểm tra trước đó cộng 16 kiểm tra DNS mã hóa thêm ở rc.2) |
+| **Bản build tái lập**: `tar.gz` build trên ba bản Ubuntu | giống hệt từng byte, `tools/verify-release.sh --rebuild` OK |
+| **Máy chủ production (Phase 5)** | chỉ kiểm tra đọc: AdGuard Home active, 0 lần restart, RSS ~200 MiB; **bản phát hành này chưa được áp dụng lên đó** |
+| **ARM64** | chỉ giả lập (qemu chroot, binary AdGuard Home arm64 thật): một phần, **không** phải test phần cứng |
+
+Nhật ký, phiên bản công cụ và commit SHA: [`docs/reports/ci-evidence/`](docs/reports/ci-evidence) và [FINAL_LOCAL_CI_REPORT](docs/reports/FINAL_LOCAL_CI_REPORT.md). Các máy tích hợp là các distribution WSL2 có systemd (dùng chung kernel máy chủ, 32 GiB RAM): chúng chứng minh hành vi của trình cài đặt/engine theo từng bản Ubuntu, không phải hành vi với 1 GiB RAM. **Chưa kiểm thử:** Debian, phần cứng ARM64, cloud image, PowerShell 7, client DoQ, việc loại bỏ quảng cáo ở cấp thiết bị.
+
+
+## 16. Giới hạn
+
+- Chỉ ở tầng DNS: không chặn quảng cáo cosmetic/scriptlet/đường dẫn/first-party/trong luồng; không giải mã TLS; không có open proxy.
+- DNS mã hóa cần chứng chỉ riêng của bạn (không có chứng chỉ nào được đính kèm). Trình cài đặt không đụng tới tường lửa. DoQ được AdGuard Home cấu hình trên UDP 853 nhưng chưa có kiểm thử client ở đây.
+- `--doh` làm cho giao diện web quản trị có thể truy cập trên cùng địa chỉ HTTPS: hãy hạn chế cổng 443.
+- Production **chưa** được di chuyển sang bản phát hành này; máy production Phase 5 không thay đổi.
+- Release candidate: các timer hằng tuần/hằng tháng (khám phá, đánh giá chất lượng, theo dõi nguồn) chưa được quan sát chạy theo lịch riêng.
+- Danh sách đầy đủ: [LIMITATIONS](docs/LIMITATIONS.md).
+
+## 17. Giấy phép và ghi công bên thứ ba
+
+Chưa chọn giấy phép cho dự án: mọi quyền được bảo lưu bởi chủ repository ([LICENSE.md](LICENSE.md)). AdGuard Home là GPL-3.0 và được tải xuống, không phân phối lại; danh sách chặn Master đã biên dịch **không** được phân phối lại (mỗi máy tự build). Các danh sách nguồn, registry, xếp hạng Tranco và Public Suffix List giữ nguyên điều khoản riêng của chúng: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES.md). Ghi chú nghiên cứu: [research/](research).
+
+## Tài liệu
+
+[Quick start](docs/QUICK_START.md) | [Installation guide](docs/INSTALLATION_GUIDE.md) | [Architecture](docs/ARCHITECTURE.md) | [Configuration](docs/CONFIGURATION.md) | [Performance tuning](docs/PERFORMANCE_TUNING.md) | [Source management](docs/SOURCE_MANAGEMENT.md) | [Deduplication](docs/DEDUPLICATION.md) | [Backup & restore](docs/BACKUP_RESTORE.md) | [Migration](docs/MIGRATION_GUIDE.md) | [Troubleshooting](docs/TROUBLESHOOTING.md) | [Testing guide](docs/TESTING_GUIDE.md) | [Limitations](docs/LIMITATIONS.md) | [Security](SECURITY.md) | [Contributing](CONTRIBUTING.md) | [Reports](docs/reports)

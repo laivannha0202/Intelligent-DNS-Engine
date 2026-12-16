@@ -1,0 +1,67 @@
+﻿{
+    "result":  "LOCAL CI PASS",
+    "commit":  "1295e3bd34c3b32a537165c0b859293b1aff3498",
+    "tree":  "clean",
+    "strict":  true,
+    "passed":  8,
+    "failed":  0,
+    "skipped":  0,
+    "steps":  [
+                  {
+                      "name":  "py-compile",
+                      "result":  "PASS",
+                      "exit":  0,
+                      "seconds":  0,
+                      "note":  ""
+                  },
+                  {
+                      "name":  "unit-tests",
+                      "result":  "PASS",
+                      "exit":  0,
+                      "seconds":  1,
+                      "note":  ""
+                  },
+                  {
+                      "name":  "config-validation",
+                      "result":  "PASS",
+                      "exit":  0,
+                      "seconds":  1,
+                      "note":  ""
+                  },
+                  {
+                      "name":  "license-check",
+                      "result":  "PASS",
+                      "exit":  0,
+                      "seconds":  0,
+                      "note":  ""
+                  },
+                  {
+                      "name":  "yaml-validation",
+                      "result":  "PASS",
+                      "exit":  0,
+                      "seconds":  0,
+                      "note":  ""
+                  },
+                  {
+                      "name":  "actionlint",
+                      "result":  "PASS",
+                      "exit":  0,
+                      "seconds":  0,
+                      "note":  ""
+                  },
+                  {
+                      "name":  "shellcheck",
+                      "result":  "PASS",
+                      "exit":  0,
+                      "seconds":  2,
+                      "note":  ""
+                  },
+                  {
+                      "name":  "secret-scan",
+                      "result":  "PASS",
+                      "exit":  0,
+                      "seconds":  1,
+                      "note":  ""
+                  }
+              ]
+}

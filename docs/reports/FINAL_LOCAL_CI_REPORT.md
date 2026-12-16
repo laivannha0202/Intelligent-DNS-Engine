@@ -30,7 +30,7 @@
 | secret-scan (privacy scan + gitleaks 8.30.1 over history + private-value denylist) | PASS | PASS | PASS | PASS |
 | release-verify (archives built from the same commit) | PASS | PASS | PASS | - |
 | **overall (strict)** | **PASS 12/12** | **PASS 12/12** | **PASS 12/12** | **PASS 8/8** |
-Environment per run (python, PyYAML, bash, tool versions, kernel, CPUs, RAM, commit, clean/dirty tree) is recorded in `ci-evidence/<env>/SUMMARY.md` and `result.json`; exit codes are in the same files.
+Environment per run (python, PyYAML, bash, tool versions, kernel, CPUs, RAM, commit, clean/dirty tree) is recorded in `ci-evidence/rc.1/<env>/SUMMARY.md` and `result.json`; exit codes are in the same files.
 
 ## Integration test (69 checks) - real install, systemd, DNS
 | Environment | Result | Code state |
@@ -42,7 +42,7 @@ Environment per run (python, PyYAML, bash, tool versions, kernel, CPUs, RAM, com
 Covered: preflight; port-conflict refusal; fresh install (AdGuard Home download + checksum, first Master with all gates, 10 timers); DNS answers and ad host blocked; doctor/status/report/config/retention/drift; idempotent reinstall; existing-AdGuard refusal; low-memory deferral; backup/verify/isolated restore/tamper rejection; `ide update`; rejected-candidate rollback; five bad-source injections (404, HTML page, `https://127.0.0.1`, `https://169.254.169.254`, plain `http`); upgrade dry run, failed upgrade rolled back, healthy upgrade; migrate dry run and `--apply` on a Phase-5-style fixture; uninstall (keep data), repair, purge.
 
 ## Reproducible release build
-`tools/build-release.sh` at `c6a56aa` produced a byte-identical `intelligent-dns-engine-v1.0.0-rc.1.tar.gz` on Ubuntu 20.04, 22.04 and 24.04 (sha256 `85b1efeb...cc2`, `ci-evidence/release-build-SHA256SUMS.txt`). The `.zip` differs byte-wise on 24.04 (different zip implementation); its content is identical (`verify-release.sh` compares tar and zip contents). The release actually published is built after the final commit (see `GITHUB_RELEASE_REPORT.md`).
+`tools/build-release.sh` at `c6a56aa` produced a byte-identical `intelligent-dns-engine-v1.0.0-rc.1.tar.gz` on Ubuntu 20.04, 22.04 and 24.04 (sha256 `85b1efeb...cc2`, `ci-evidence/rc.1/release-build-SHA256SUMS.txt`). The `.zip` differs byte-wise on 24.04 (different zip implementation); its content is identical (`verify-release.sh` compares tar and zip contents). The release actually published is built after the final commit (see `GITHUB_RELEASE_REPORT.md`).
 
 ## Defects the local CI and integration tests found (all fixed and re-run)
 See `FINAL_REGRESSION_TEST_REPORT.md` (9 items: fresh-install abort on the comment-only custom-block template, incomplete installer rollback, wrong `ss` column in preflight, upgrade rollback gaps, uninstall/reinstall semantics, `--destdir` needing systemd, shellcheck 0.7 findings, a LAN address in a report, a doctor start-up race).
