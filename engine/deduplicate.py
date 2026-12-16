@@ -52,7 +52,8 @@ if sys.argv[2]=='download':
 cbp=Path('config/custom-block.txt')
 if cbp.exists():
  (src/'cb.txt').write_text(''.join(l if l.endswith('\n') else l+'\n' for l in cbp.read_text().splitlines() if l.strip() and not l.startswith(('!','#'))))
- sources['cb']={'id':1900000099,'name':'Operator-verified custom block','url':'local','enabled':True};ids.append('cb')
+ if (src/'cb.txt').stat().st_size:   # a template with comments only contributes no source
+  sources['cb']={'id':1900000099,'name':'Operator-verified custom block','url':'local','enabled':True};ids.append('cb')
 HOST=re.compile(r'^\|\|([a-z0-9][a-z0-9._-]{0,250}[a-z0-9])\^$');EXC=re.compile(r'^@@\|\|([a-z0-9][a-z0-9._-]*)[\^/$:*]')
 VALID=re.compile(r'^(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z][a-z0-9-]{1,62}$')
 SHARED=('amazonaws.com','cloudfront.net','azurewebsites.net','googleusercontent.com','appspot.com','herokuapp.com','github.io','pages.dev','workers.dev','netlify.app','vercel.app','web.app','firebaseapp.com','blogspot.com','wordpress.com','akamaihd.net','akamaized.net','fastly.net','edgekey.net','edgesuite.net','azureedge.net','trafficmanager.net','windows.net','cloudapp.net','herokudns.com')
