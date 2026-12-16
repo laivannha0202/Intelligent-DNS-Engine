@@ -43,7 +43,10 @@ case $cmd in
     systemctl is-active --quiet AdGuardHome && echo "OK   AdGuardHome active" || { echo "FAIL AdGuardHome inactive"; rc=1; }
     for u in $(systemctl list-unit-files --no-legend 'ide-*.timer' 'adguard-*.timer' | awk '{print $1}'); do
       systemctl is-enabled --quiet "$u" && systemctl is-active --quiet "$u" && echo "OK   $u enabled+active" || { echo "WARN $u not enabled/active"; }
-      s=${u%.timer}.service; r=$(systemctl show "$s" -p Result --value); [[ $r == success || $r == "" ]] || { echo "FAIL $s last result: $r"; rc=1; }
+      s=${u%.timer}.service; r=$(systemctl show "$s" -p Result --value)
+      if [[ $r == success || $r == "" ]]; then :
+      elif [[ $s == *health.service ]]; then echo "WARN $s last tick failed ($r): the watchdog exits 1 on any non-ok class; the CURRENT state is the 'health class' line below"   # a transient failure (rules still loading after a start) must not fail the doctor for the next 5 minutes
+      else echo "FAIL $s last result: $r"; rc=1; fi
     done
     hcl=$(bash "$S/healthclass.sh" 2>&1 | tail -1); [[ $hcl == class=ok ]] && echo "OK   health class: ok" || echo "WARN health class: ${hcl#class=} (restart-eligible: process, dns-core; see logs/health-events.jsonl)"
     for f in "$IDE_HOME"/logs/task.*.status; do [[ -f $f ]] || continue
