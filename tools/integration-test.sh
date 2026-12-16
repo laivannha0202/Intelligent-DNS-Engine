@@ -16,7 +16,7 @@ ok(){ echo "ok   - $1"; pass=$((pass+1)); results+=("PASS|$1"); }
 bad(){ echo "FAIL - $1"; fail=$((fail+1)); results+=("FAIL|$1"); }
 t(){ local name=$1; shift; if "$@" >"$L/step.out" 2>&1; then ok "$name"; else bad "$name"; { grep -E 'FAIL|WARN|rror|BLOCK' "$L/step.out" | head -8; tail -4 "$L/step.out"; } | sed 's/^/        /'; fi; }
 ng(){ local name=$1; shift; if "$@" >"$L/step.out" 2>&1; then bad "$name (unexpectedly succeeded)"; else ok "$name"; fi; }
-ready(){ local i; for i in $(seq 1 40); do [[ $(dig @127.0.0.1 example.com A +short +time=2 +tries=1 2>/dev/null | grep -cE "^[0-9]+\.") -ge 1 ]] && return 0; sleep 2; done; return 1; }
+ready(){ local _; for _ in $(seq 1 40); do [[ $(dig @127.0.0.1 example.com A +short +time=2 +tries=1 2>/dev/null | grep -cE "^[0-9]+\.") -ge 1 ]] && return 0; sleep 2; done; return 1; }
 dnsq(){ dig @127.0.0.1 "$1" A +short +time=3 +tries=1 2>/dev/null; }
 
 for d in /opt/intelligent-dns-engine /opt/AdGuardHome /etc/ide; do [[ -e $d ]] && { echo "environment not clean: $d exists (remove it or use a fresh disposable environment)" >&2; exit 80; }; done
