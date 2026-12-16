@@ -1,0 +1,2 @@
+# shellcheck configuration shared by local CI and editors
+disable=SC1090,SC1091
