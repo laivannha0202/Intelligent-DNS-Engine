@@ -1,8 +1,8 @@
 #!/bin/bash
 # preflight.sh [--listen-ip IP] [--agh-dir DIR] [--prefix DIR]  - read-only host assessment. Exit 0 = ok (warnings allowed), 1 = blockers found.
 set -uo pipefail
-listen=127.0.0.1; agh=/opt/AdGuardHome; prefix=/opt/intelligent-dns-engine
-while [[ $# -gt 0 ]]; do case $1 in --listen-ip) listen=$2; shift;; --agh-dir) agh=$2; shift;; --prefix) prefix=$2; shift;; *) echo "unknown option $1" >&2; exit 64;; esac; shift; done
+listen=127.0.0.1; agh=/opt/AdGuardHome; prefix=/opt/intelligent-dns-engine; nosysd=0
+while [[ $# -gt 0 ]]; do case $1 in --listen-ip) listen=$2; shift;; --agh-dir) agh=$2; shift;; --prefix) prefix=$2; shift;; --no-systemd-check) nosysd=1;; *) echo "unknown option $1" >&2; exit 64;; esac; shift; done
 blockers=0; warn(){ echo "WARN   $*"; }; block(){ echo "BLOCK  $*"; blockers=$((blockers+1)); }; ok(){ echo "OK     $*"; }
 # OS
 . /etc/os-release 2>/dev/null || true
@@ -22,7 +22,7 @@ echo "MEM_TOTAL_MB=$((mem_kb/1024)) MEM_AVAILABLE_MB=$((avail_kb/1024)) CPUS=$(n
 d=$prefix; while [[ ! -d $d ]]; do d=$(dirname "$d"); done
 free_mb=$(df -Pm "$d" | awk 'END{print $4}'); (( free_mb >= 3072 )) && ok "disk free ${free_mb} MiB" || block "disk free ${free_mb} MiB < 3072"
 # systemd / cgroup
-if [[ -d /run/systemd/system ]]; then ok "systemd $(systemctl --version | head -1 | awk '{print $2}')"; else block "systemd not running"; fi
+if [[ -d /run/systemd/system ]]; then ok "systemd $(systemctl --version | head -1 | awk '{print $2}')"; elif (( nosysd )); then warn "systemd not running (staged/packaging mode: units are rendered but not enabled)"; else block "systemd not running"; fi
 cg=$(stat -fc %T /sys/fs/cgroup 2>/dev/null); case $cg in cgroup2fs) ok "cgroup v2";; tmpfs) warn "cgroup v1/hybrid: CPUQuota/MemoryMax work; IOWeight is not applied";; *) warn "cgroup type $cg unknown";; esac
 # dependencies
 for c in curl dig openssl python3 tar flock sha256sum awk; do command -v "$c" >/dev/null && ok "dep $c" || warn "missing $c (installer will apt-get it)"; done

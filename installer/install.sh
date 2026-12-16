@@ -41,7 +41,7 @@ rollback(){ local rc=$?; trap - ERR; say "FAILED (exit $rc); rolling back change
 (( dry )) || trap rollback ERR
 
 # 1 preflight
-say "preflight"; bash "$SRC/installer/preflight.sh" --listen-ip "$listen" --agh-dir "$agh" --prefix "$prefix" | tee /tmp/ide-preflight.$$ || { [[ $dry == 1 ]] || { rm -f /tmp/ide-preflight.$$; exit 1; }; }
+say "preflight"; bash "$SRC/installer/preflight.sh" --listen-ip "$listen" --agh-dir "$agh" --prefix "$prefix" ${destdir:+--no-systemd-check} | tee /tmp/ide-preflight.$$ || { [[ $dry == 1 ]] || { rm -f /tmp/ide-preflight.$$; exit 1; }; }
 arch=$(sed -n 's/^ARCH=//p' /tmp/ide-preflight.$$); memmb=$(sed -n 's/^MEM_TOTAL_MB=\([0-9]*\).*/\1/p' /tmp/ide-preflight.$$); rm -f /tmp/ide-preflight.$$
 if [[ -z $profile ]]; then if (( memmb < 1500 )); then profile=lite; elif (( memmb < 4000 )); then profile=balanced; else profile=performance; fi; say "profile chosen from RAM (${memmb} MiB): $profile"; fi
 # 2 existing installation detection
