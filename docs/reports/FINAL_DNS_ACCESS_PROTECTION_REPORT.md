@@ -1,5 +1,7 @@
 # DNS service sharing and access protection
 
+> **OWNER DECISION 2026-12-16 (supersedes section 3 and 6 as a to-do): access protection is DEFERRED.** The home router's WAN address changes often, so an IP allow-list would lock the owner out. Therefore: `allowed_clients` stays as it is (empty), no ClientID is required, port 53 stays open, no iptables/firewall/Oracle security-list/NSG/router/SSH change, DNS IPv4/DoH/DoT/DoQ endpoints unchanged. **The open-resolver and exposed-admin-UI risk is accepted for now and stays recorded here for separate handling later.** The rc.3 internal protections (SSRF and DNS-rebinding protection, governor, backups, rollback, self-healing) are unaffected and remain in the release.
+
 **Verdict on the PRODUCTION host (Phase 5, unchanged by this work): it behaves as an open recursive resolver and its admin UI is reachable from the Internet.** Evidence below; nothing was changed because firewall, AdGuard Home access policy and router changes need your explicit approval. New installs of this project do not behave this way (loopback by default, `--allow-client` mandatory for any other address).
 
 ## 1. What was verified (read-only, small traffic, 2026-12-16)
@@ -57,3 +59,14 @@ So AdGuard Home's native `allowed_clients` enforces both CIDRs and ClientIDs. Li
 Remove the entries (UI/API) or restore `AdGuardHome.yaml` from the backup; delete the iptables rules added. Lockout protection: step 2 keeps your own address and the VPS's own addresses in the list, and SSH is not touched.
 ### Cost
 None. Residual risk after the plan: the admin UI is still reachable on 443 (login only); DoT-with-ID needs a wildcard certificate that does not exist today.
+
+## 7. Device-by-device impact if the plan is ever applied (for the later, separate decision)
+| Device | Today | If `allowed_clients` is restricted or plain port 53 is closed |
+|---|---|---|
+| Home router / LAN devices behind it | plain DNS from a **changing WAN address** | locked out whenever the WAN address changes unless the router (or a small host behind it) speaks DoH/DoT with a ClientID; a router that only supports plain IPv4 DNS cannot be protected by an IP list at all |
+| Windows PC | plain DNS (Ethernet adapter) or router DNS (Wi-Fi) | DoH with ClientID in Windows 11 DNS settings works; Windows 10 needs a stub/app |
+| Android | plain or Private DNS (DoT hostname) | Private DNS accepts only a hostname: ClientID as a subdomain needs a **wildcard certificate**; otherwise use a DoH app (Intra, browser DoH) with the path ClientID |
+| iOS | plain or DNS profile | a DoH profile with the ClientID path works |
+| Remote people with dynamic IP | plain/DoH from anywhere | ClientID per person (revocable, bearer secret) |
+| This project's own health check on the VPS | queries its own address | its addresses must be in the list or the health tick reports `upstream` |
+Alternatives that need no IP list and no wildcard certificate: per-source rate limiting (reduces abuse, keeps everyone working), moving the admin UI behind an SSH tunnel (needs a firewall change), a WireGuard tunnel to the VPS (new component, rejected for now).

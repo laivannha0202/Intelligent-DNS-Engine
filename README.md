@@ -241,7 +241,7 @@ Measured from a Windows client in Vietnam to a resolver on a Tokyo VPS (3 rounds
 - CDN-answer quality (TCP connect to the answered address, 70 hosts): VPS 57.5 ms vs 44-46 ms through other paths; equal or better for Google, Meta and Vietnamese services, worse for Apple, Microsoft, streaming and gaming. Suggestive only (2 rounds); nothing was changed because of it.
 - Not measured: DoQ, HTTP/2 and HTTP/3 (no QUIC stack in the standard library), other clients and networks.
 **rc.3 measurements (2026-12-16, Tokyo VPS and the same client):**
-- Upstreams from the VPS, 300 long-tail names: median Google 15.7 ms, Cloudflare 16.6 ms, Quad9 82.9 ms (P95 307 / 766 / 502 ms). Google stays the default.
+- Upstreams from the VPS, 300 long-tail names: median Google 15.7 ms, Cloudflare 16.6 ms, Quad9 82.9 ms over plain UDP (P95 307 / 766 / 502 ms); over DoT Google 15.9, Cloudflare 10.7, Quad9 12.8 ms, and a private Cloudflare Gateway 16.9 ms with 4 false positives in 700 valid hosts and 2.4x worse CDN mapping. Google stays the default; no fallback change.
 - ECS: with the client's /24 forwarded the CDN answers are closer: median TCP connect 66.4 -> 44.2 ms over 70 hosts (Meta 68.6 -> 25.6, ByteDance 68.9 -> 27.4). Apple, Microsoft, gaming and streaming names return the same addresses either way (~57-69 ms): DNS cannot improve them from Tokyo.
 - Cache: 12,038 distinct names in 21.7 h; a 10,000-entry cache already reaches the 90.5 % ceiling, the observed hit ratio is 75.6 %. No cache change recommended.
 - Full Master rebuild under the production limits (MemoryMax 312 MiB, CPU 45 %): peak 250 MiB, 3 min 26 s, and DNS answers kept a 0.54 ms median (0 failures in 1,027 probes) - on a 12-core test host, so timings are indicative only.

@@ -45,8 +45,35 @@ Dry-run against the real production layout (read-only) detected: IDE_HOME `/opt/
 Expected visible effects after approval: `ide doctor` prints `WARN open-resolver risk` (it is true, see section 4); the first update after migration rebuilds the Master once (SEMVER bump, ~6 min on the VPS, memory capped at 312 MiB) and the result goes through the normal gates, so rule count may change slightly because the two disabled exception lists stop applying.
 Resource impact: no resident process added; timers unchanged except three light daily/weekly ones.
 
-## 4. Open resolver and admin UI - decision needed
-Facts in `FINAL_DNS_ACCESS_PROTECTION_REPORT.md` (verified from an unlisted Vietnamese address: external names resolved; 53/443/853/3000/22 open; admin UI on plain HTTP 3000). Not part of the migration; I will not change AdGuard Home access lists, iptables or Oracle rules without your explicit approval. Recommended order if you agree: (1) rate limit per source instead of the global iptables cap, (2) `allowed_clients` with your fixed CIDRs and ClientIDs for roaming devices, (3) close 3000 and plain 53 except from known sources. Each step has a rollback (restore `AdGuardHome.yaml` from the migration backup; remove the iptables rule).
+## 4. Open resolver and admin UI - DEFERRED by owner decision (2026-12-16)
+Risk recorded, nothing changed: `allowed_clients` stays empty, port 53/3000/443/853 stay open, no firewall, Oracle or router change (the router's WAN address changes often, so an IP list would lock the owner out). Details and the later options: `FINAL_DNS_ACCESS_PROTECTION_REPORT.md`. The migration does not touch AdGuardHome.yaml, iptables or any access setting; `ide doctor` will print `WARN open-resolver risk` and that warning is expected.
+
+## 4b. Production RAM check (read-only, 2026-12-16 16:13-16:18 UTC)
+| Metric | Morning (09:27) | Now |
+|---|---|---|
+| AdGuard Home RSS | 195.8 MiB | 248-257 MiB (RssAnon 231-240 MiB, RssFile 17 MiB; PSS = RSS) |
+| MemAvailable | 425-436 MiB | 372-392 MiB |
+| Swap in use | 57 MiB (system) | 2 MiB belonging to AdGuard Home; swap-in/out counters moved by 12-19 pages in 5 minutes (idle) |
+| PSI memory | avg300 0.08 | avg10 0.00-0.90, avg60 0.16-0.23, avg300 0.00 |
+| CPU | 0.7 % | 0.9 % (742 s CPU in 21.6 h) |
+| Active jobs / pending refresh | none | none |
+Interpretation: the step from ~196 to ~250 MiB coincides with my ~5,500 test queries and with AdGuard Home's native reload of the Master file (the data copy was rewritten at 15:43 UTC): the reload builds a new rule engine, the old one is garbage-collected and the Go runtime hands pages back slowly. Over the 5-minute observation RSS moved 254.1 -> 254.6 -> 258-263 MiB (traffic), swap activity was nil and PSI zero: **no sign of pressure; no evidence either way of a long-term leak** because Phase 5 kept no memory history. rc.3's daily report (`ide report`) records RSS/MemAvailable every day: a rising floor after each reload over several days would indicate growth; a plateau means Go heap retention. AdGuard Home is **not** restarted to lower the figure (that would only reset a number and cost an outage).
+Headroom for the migration itself: the migration adds no resident memory and runs short bash/python steps (backup ~tens of MiB for a few seconds). The first Master rebuild afterwards is the heavy step: it peaked at 250 MiB under its 312 MiB cap in the test; with 372-392 MiB available that leaves roughly 120-140 MiB plus 2 GiB of swap, and the governor will defer the run if MemAvailable is below 330 MiB. Verdict: **sufficient, with a thin margin for the rebuild; the rebuild is deferred automatically rather than forced**. Optional later hardening (needs an AdGuard Home restart, so a maintenance-window decision): a `GOMEMLIMIT` drop-in for AdGuard Home to make the runtime return memory sooner. Not proposed now.
+
+## 4c. Fallback resolver (Cloudflare Gateway) - no change
+Measured on the VPS (DoT): median 16.9 ms but P95 802 ms, bursts answered REFUSED, 4 of 700 valid sites blocked by its own policy, CDN answers 2.4x slower than Google+ECS. The current fallback pair stays. Details: `FINAL_MAXIMUM_DNS_PERFORMANCE_REPORT.md` section 8.
+
+## 4d. Pre-migration verification (read-only, 16:18 UTC)
+| Check | Result |
+|---|---|
+| Release | `v1.0.0-rc.3`, tar.gz sha256 `593395f3...4b5`; reproduced on the VPS and on Ubuntu 20.04; assets re-downloaded and verified |
+| Tested product tree | commit `ed12220` (later commits: docs/evidence/version) |
+| Integration failures rerun | fetch-state 5/5, upgrade 20/20, restore+DR 42/42, migration 23/23 on 20.04 |
+| Active update / pending refresh / lock | none / none / `update.lock` free |
+| DNS | UDP answers (78 ms from Vietnam); DoT and DoH verified end to end with the real certificate (valid until 2027-03-12) |
+| Disk | 40.6 GB free |
+| `/var/backups/ide` | does not exist yet: the migration creates it and takes the verified pre-migration backup |
+| Dry-run | repeated on the real layout with the final code (TLS host, DoH=1, NextDNS detected) |
 
 ## 5. Rollback
 - Failure during `--apply`: automatic (every journalled path, timers, drop-ins); DNS re-checked; AdGuard Home never stopped.

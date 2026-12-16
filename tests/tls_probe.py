@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Encrypted-DNS probe for the integration test (stdlib). Sends one A query over DoT (853) and DoH (POST, 443) to IP, verifying the server certificate
-against CAFILE for HOST. Exit 0 only when the answer has rcode 0 and at least one A record.   usage: tls_probe.py IP HOST CAFILE [dot|doh|both] [name]"""
+against CAFILE for HOST. Exit 0 only when the answer has rcode 0 and at least one A record.   usage: tls_probe.py IP HOST CAFILE|- (system store) [dot|doh|both] [name]"""
 import http.client
 import os
 import socket
@@ -20,7 +20,7 @@ def check(buf, txid):
 
 
 def dot(ip, host, ca, name):
-    ctx = ssl.create_default_context(cafile=ca)
+    ctx = ssl.create_default_context(cafile=None if ca == "-" else ca)
     txid, pkt = query(name)
     with socket.create_connection((ip, 853), 8) as s, ctx.wrap_socket(s, server_hostname=host) as t:
         t.sendall(struct.pack('!H', len(pkt)) + pkt)
@@ -32,7 +32,7 @@ def dot(ip, host, ca, name):
 
 
 def doh(ip, host, ca, name):
-    ctx = ssl.create_default_context(cafile=ca)
+    ctx = ssl.create_default_context(cafile=None if ca == "-" else ca)
     txid, pkt = query(name)
     c = http.client.HTTPSConnection(ip, 443, timeout=8, context=ctx)
     c.sock = ctx.wrap_socket(socket.create_connection((ip, 443), 8), server_hostname=host)

@@ -90,9 +90,22 @@ def parse_a(d):
 
 def cmd_resolve(a):
     res = {}
+    dot = None
+    if a.upstream.startswith('tls://'):   # DoT upstream (e.g. a private gateway): no ECS can be sent, so 'ecs' repeats the plain answer
+        sys.path.insert(0, str(HERE))
+        from longtail_ab import DoT
+        dot = DoT(a.upstream)
+
+    def ask(h, cidr=None):
+        if dot is None:
+            return resolve_a(a.upstream, h, cidr)
+        dot.last = None
+        dot.query(h, 4)
+        return parse_a(dot.last) if dot.last else []
     for cat, hs in hosts(a.categories).items():
         for h in hs:
-            res[h] = {'cat': cat, 'noecs': resolve_a(a.upstream, h), 'ecs': resolve_a(a.upstream, h, a.ecs)}
+            n = ask(h)
+            res[h] = {'cat': cat, 'noecs': n, 'ecs': n if dot is not None else ask(h, a.ecs)}
             time.sleep(0.05)
     Path(a.out).write_text(json.dumps({'upstream': a.upstream, 'when': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'hosts': res}, indent=1))
     same = sum(1 for v in res.values() if sorted(v['noecs']) == sorted(v['ecs']))

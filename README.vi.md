@@ -241,7 +241,7 @@ Các profile là tệp thuần trong `profiles/`; giá trị của máy chủ n�
 - Chất lượng câu trả lời CDN (kết nối TCP tới địa chỉ được trả về, 70 host): VPS 57.5 ms so với 44-46 ms qua các đường khác; bằng hoặc tốt hơn với Google, Meta và các dịch vụ Việt Nam, kém hơn với Apple, Microsoft, streaming và game. Chỉ mang tính gợi ý (2 vòng); không có gì được thay đổi vì kết quả này.
 - Chưa đo: DoQ, HTTP/2 và HTTP/3 (không có stack QUIC trong standard library), các client và mạng khác.
 **Số đo rc.3 (2026-12-16, VPS Tokyo và cùng client):**
-- Upstream từ VPS, 300 tên miền đuôi dài: median Google 15,7 ms, Cloudflare 16,6 ms, Quad9 82,9 ms (P95 307 / 766 / 502 ms). Google vẫn là mặc định.
+- Upstream từ VPS, 300 tên miền đuôi dài: median Google 15,7 ms, Cloudflare 16,6 ms, Quad9 82,9 ms qua UDP thường (P95 307 / 766 / 502 ms); qua DoT: Google 15,9, Cloudflare 10,7, Quad9 12,8 ms, còn Cloudflare Gateway riêng là 16,9 ms, có 4 chặn nhầm trên 700 host hợp lệ và ánh xạ CDN kém hơn 2,4 lần. Google vẫn là mặc định; không đổi fallback.
 - ECS: khi chuyển tiếp /24 của client, địa chỉ CDN gần hơn: median TCP connect 66,4 -> 44,2 ms trên 70 host (Meta 68,6 -> 25,6, ByteDance 68,9 -> 27,4). Apple, Microsoft, game và streaming trả về cùng địa chỉ dù có ECS hay không (~57-69 ms): DNS không cải thiện được từ Tokyo.
 - Cache: 12.038 tên riêng biệt trong 21,7 giờ; cache 10.000 mục đã đạt trần 90,5 %, tỷ lệ hit thực tế là 75,6 %. Không khuyến nghị đổi cache.
 - Dựng lại toàn bộ Master dưới giới hạn production (MemoryMax 312 MiB, CPU 45 %): đỉnh 250 MiB, 3 phút 26 giây, DNS vẫn trả lời với median 0,54 ms (0 lỗi trong 1.027 lần thăm dò) - trên máy thử 12 nhân nên thời gian chỉ mang tính tham khảo.

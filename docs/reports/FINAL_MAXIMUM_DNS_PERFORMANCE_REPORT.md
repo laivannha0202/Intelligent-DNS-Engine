@@ -20,7 +20,7 @@ Median of per-round medians, ms. Failure rate 0 % except Quad9 DoH.
 | Google 8.8.8.8 / dns.google | 3.0 | 11.6 | 3.2 | 5.1 | 4.3 | 8.7 |
 | Cloudflare 1.1.1.1 | 2.5 | 45.3 (unexplained outlier, not investigated) | 1.9 | 4.4 | 3.3 | 6.7 |
 | Quad9 9.9.9.9 | 1.6 | 3.5 | 1.7 | **100 % failure in this tool** (cause not investigated: no conclusion about Quad9 DoH) | - | 6.3 |
-Reading: all three are within a few ms for popular names; the choice only matters for the long tail (table in section 1), where Google and Cloudflare tie at the median and Google has the better tail. Quad9 is ~5x slower at the median there. No upstream beat Google on any metric that matters, so **no change**. A parallel/fastest mode would double upstream traffic for no measurable gain.
+Reading: all three are within a few ms for popular names; the choice only matters for the long tail (table in section 1), where Google and Cloudflare tie at the median and Google has the better tail. Quad9 over **UDP** is ~5x slower at the median there (over DoT it is not: section 8). No upstream beat Google on any metric that matters, so **no change**. A parallel/fastest mode would double upstream traffic for no measurable gain.
 Limits: one VPS, one afternoon, "cold" is not guaranteed (other users may have cached a name), HTTP/2 and HTTP/3 not measured (stdlib client speaks HTTP/1.1 only), DoQ not measured (no QUIC stack in the standard library).
 
 ## 3. Cache (from 127,310 non-blocked real queries over 21.7 h)
@@ -58,3 +58,23 @@ Compared with the rc.2 report (UDP 83, DoT reused 80, DoH 80-83): UDP and DoT ar
 
 ## 7. What was not done
 PowerShell 7 benchmark run, HTTP/2 and HTTP/3 DoH, DoQ, DNSSEC on/off A/B, multi-day measurement windows, and a user-run mobile-network test. Scripts for the first three are in `performance/`; the rest need a QUIC-capable client.
+
+## 8. Private Cloudflare Gateway vs Quad9 as fallback (2026-12-16, measured on the Tokyo VPS over DoT, one reused connection per resolver)
+The Gateway endpoint is the owner's private one and is **not** written anywhere in the repository.
+| Resolver (DoT) | long-tail first-query median ms | P90 | P95 | P99 | paired wins (278 names) | reused-connection 2nd query median |
+|---|---|---|---|---|---|---|
+| Google 8.8.8.8 | 15.9 | 258 | 330 | 666 | 63 | 2.4 |
+| Cloudflare public 1.1.1.1 | 10.7 | 551 | 971 | 2,015 | 92 | 8.7 |
+| Quad9 9.9.9.9 | 12.8 | 331 | 581 | 1,557 | 103 | 10.8 |
+| **Cloudflare Gateway (private)** | 16.9 | 558 | 802 | 2,309 | 20 | 14.4 |
+Failures were 1-2 timeouts per 300 for every resolver (about equal).
+**Correction of section 1/2:** the earlier "Quad9 82.9 ms median, 5x slower" was measured over **plain UDP/53**; over DoT Quad9 is as fast as the others (12.8 ms). The statement "Quad9 is slow" is withdrawn; Quad9's UDP path from this VPS is slow, its DoT path is not.
+Policy and mapping behaviour of the Gateway (your Gateway policy, not a property of Cloudflare in general):
+| Test | Result |
+|---|---|
+| Burst of ~400 queries without pacing | **220 of 400 answered REFUSED** - the Gateway rate-limits bursts; paced at 0.25 s it answered normally |
+| Valid corpus (700 hosts, paced) | **4 false positives** (sunk to 0.0.0.0): `webmd.com`, `minhngoc.net.vn`, `archive.vn`, `vietlott.vn` (category policy); Google, Quad9 and Cloudflare public: 0 |
+| Ad corpora (150+150, paced) | Gateway blocks 69/150 and 46/150 (its own policy); Google blocks 1 and 0 |
+| CDN answers (70 hosts, no ECS possible, client in Vietnam, TCP connect median of best address) | **104.0 ms** vs 66.4 ms (Google without ECS) and 44.2 ms (Google with ECS); Apple 121, ByteDance 219, Meta 107, Microsoft 117, gaming 121 ms: the Gateway's egress is far from Vietnam |
+| DNSSEC | not separately tested |
+**Decision: do not use the Gateway as the fallback.** It is not faster than the current fallback pair (Quad9 DoH + Cloudflare DoT), has a worse tail, refuses bursts, applies a second filtering policy that blocks 4 of 700 legitimate sites (the Master is meant to be the only policy), and maps CDNs 2.4x worse than Google+ECS, which would degrade every site during a primary outage. Production keeps `fallback_dns` as it is; no upstream change is proposed. The Gateway remains a good choice for what it is built for (a separate, policy-managed resolver for specific devices).
