@@ -9,7 +9,11 @@ Added
 - `safefetch.py` (SSRF-safe fetching) used by discovery and URL validation in the updater.
 - Source lifecycle tool (`source_lifecycle.py`: quarantine, review, restore, remove).
 - Query-log intelligence v2 (`qlog_intel.py`, `psl.py`): multi-signal classes, live re-check of CNAME-signal names, history state.
-- Benchmark tools (`performance/`), device test kit, GitHub Actions (ci, manual integration, release), documentation (EN/VI), research notes.
+- Benchmark tools (`performance/`: `cdn-bench.ps1`, `dns_bench.py`, `dns_transport_bench.py`), device test kit, documentation (EN/VI), research notes.
+- Zero-cost local CI: `tools/local-ci.sh`, `tools/local-ci.ps1`, `tools/integration-test.sh` (69 checks on a disposable systemd host), `tools/build-release.sh`, `tools/verify-release.sh`, `tools/license_check.py`, `tools/denylist_scan.py`, `tools/evaluate_sources.py`, `tests/installer_test.sh`. GitHub Actions workflows are kept as optional and have never run.
+- `install.sh --repair`; `preflight.sh --no-systemd-check`.
+Fixed (found by the local CI and integration tests)
+- First Master build aborted with the shipped comment-only `custom-block.txt`; installer rollback left yaml/credentials behind; preflight read the wrong `ss` column and blocked on its own AdGuard Home; failed upgrade did not restore units/VERSION; reinstall after a keep-data uninstall reported "nothing to do"; `--destdir` required a running systemd.
 Changed
 - `update-blocklists.sh`, `load-now.sh` skip re-locking when run under `ide-run.sh`; `deduplicate.py` tolerates absent optional sources; `relay-health.py` is a no-op without `IDE_NEXTDNS_ID` and learns its address set.
 Not changed
