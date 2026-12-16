@@ -13,11 +13,18 @@ echo "installed: $old   this checkout: $new"
 (( yes )) || { read -r -p "Upgrade $old -> $new ? [y/N] " a; [[ $a == y || $a == Y ]] || exit 1; }
 for f in "$SRC"/engine/*.py; do python3 -m py_compile "$f"; done; for f in "$SRC"/engine/*.sh "$SRC"/engine/ide; do bash -n "$f"; done
 bk=$("$SRC/engine/ide-backup.sh"); echo "backup: $bk"
-prev=$P/scripts.pre-upgrade; rm -rf "$prev"; cp -a "$P/scripts" "$prev"
-restore(){ echo 'verification failed: restoring previous scripts'; rm -rf "$P/scripts"; mv "$prev" "$P/scripts"; exit 1; }
+prev=$P/scripts.pre-upgrade; uprev=$P/units.pre-upgrade; rm -rf "$prev" "$uprev"; cp -a "$P/scripts" "$prev"; mkdir "$uprev"
+cp -a /etc/systemd/system/ide-* "$uprev"/ 2>/dev/null || true; cp -p "$P/VERSION" "$uprev/VERSION.old"
+restore(){
+  echo 'verification failed: restoring previous scripts, units and version'
+  rm -rf "$P/scripts"; mv "$prev" "$P/scripts"
+  rm -f /etc/systemd/system/ide-*; cp -a "$uprev"/ide-* /etc/systemd/system/ 2>/dev/null || true
+  cp -p "$uprev/VERSION.old" "$P/VERSION"; rm -rf "$uprev"; systemctl daemon-reload; exit 1
+}
+trap restore ERR
 for f in "$SRC"/engine/*; do [[ -f $f ]] && install -m755 "$f" "$P/scripts/$(basename "$f")"; done
 install -m644 "$SRC/VERSION" "$P/VERSION"
 python3 "$SRC/installer/render_units.py" --src "$SRC/systemd" --out /etc/systemd/system --conf /etc/ide/ide.conf --ide-home "$P" --agh-dir "$AGH_DIR" --skip AdGuardHome.service.in >/dev/null
 systemctl daemon-reload
 "$P/scripts/ide" doctor || restore
-rm -rf "$prev"; echo "upgraded to $new (AdGuard Home was not restarted)"
+rm -rf "$prev" "$uprev"; echo "upgraded to $new (AdGuard Home was not restarted)"

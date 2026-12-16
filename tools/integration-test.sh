@@ -115,7 +115,13 @@ t "uninstall (keep data)" bash installer/uninstall.sh -y
 [[ ! -e /usr/local/bin/ide && -z $(systemctl list-unit-files --no-legend 'ide-*' | head -1) ]] && ok "units and CLI removed" || bad "uninstall residue"
 [[ -f $P/filters/serving/master.txt && -f $A/AdGuardHome.yaml ]] && ok "data and AdGuard Home kept" || bad "uninstall deleted data"
 t "AdGuard Home keeps serving DNS after uninstall" bash -c '[[ $(dig @127.0.0.1 example.com A +short | grep -cE "^[0-9]+\.") -ge 1 ]]'
-ng "reinstall over the kept AdGuard Home is refused" bash installer/install.sh -y --profile "$profile"
+ng "reinstall over the kept AdGuard Home is refused without --repair" bash installer/install.sh -y --profile "$profile"
+t "install --repair restores engine, units and timers" bash installer/install.sh -y --profile "$profile" --repair
+sleep 5
+t "AdGuard Home active after repair" systemctl is-active --quiet AdGuardHome
+t "timers active after repair" bash -c 'for u in $(systemctl list-unit-files --no-legend "ide-*.timer" | cut -d" " -f1); do systemctl is-active --quiet "$u" || exit 1; done'
+t "ide doctor after repair" ide doctor
+[[ $(dnsq pagead2.googlesyndication.com) == 0.0.0.0 ]] && ok "blocking intact after repair (Master kept, no rebuild needed)" || bad "blocking after repair"
 t "uninstall --purge --remove-agh" bash installer/uninstall.sh -y --purge --remove-agh
 [[ ! -e $P && ! -e $A && ! -e /etc/ide ]] && ok "purge removed engine, AdGuard Home and configuration" || bad "purge residue"
 rm -f /root/.ide-admin-credentials

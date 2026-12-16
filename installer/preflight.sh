@@ -30,7 +30,8 @@ python3 -c 'import yaml' 2>/dev/null && ok "python3-yaml" || warn "missing pytho
 python3 -c 'import sys;sys.exit(0 if sys.version_info>=(3,8) else 1)' 2>/dev/null && ok "python >= 3.8" || block "python3 >= 3.8 required"
 # ports on the intended listen address
 check_port(){ local proto=$1 port=$2 line
-  line=$(ss -H -l"${proto}"np 2>/dev/null | awk -v p=":$port" -v ip="$listen" '$5 ~ p"$" && ($5 ~ "^"ip":" || $5 ~ "^\\*:" || $5 ~ "^0.0.0.0:" || $5 ~ "^\\[::\\]:") {print $5" "$NF}' | head -1)
+  # `ss -H -l<proto>n` prints: State Recv-Q Send-Q Local Peer (no Netid column when a single protocol is selected) -> local address is field 4
+  line=$(ss -H -l"${proto}"n 2>/dev/null | awk -v p=":$port" -v ip="$listen" '$4 ~ p"$" && ($4 ~ "^"ip":" || $4 ~ "^\\*:" || $4 ~ "^0\\.0\\.0\\.0:" || $4 ~ "^\\[::\\]:") {print $4}' | head -1)
   [[ -z $line ]] && ok "${proto}/$port free on $listen" || block "${proto}/$port in use: $line"; }
 check_port u 53; check_port t 53
 for p in 443 853; do [[ -n $(ss -H -ltn 2>/dev/null | awk -v p=":$p" '$4 ~ p"$"') ]] && warn "tcp/$p in use: DoH/DoT will not start until freed (not required for plain DNS)"; done
