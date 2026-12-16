@@ -1,0 +1,60 @@
+{
+ "when": "2026-12-16T12:10:51Z",
+ "host": "redacted",
+ "names": 300,
+ "paired_names": 278,
+ "rank_range": [
+  100000,
+  1000000
+ ],
+ "resolvers": {
+  "google": {
+   "first_median_ms": 15.7,
+   "first_p90_ms": 247.2,
+   "first_p95_ms": 306.7,
+   "first_p99_ms": 545.9,
+   "answered": 279,
+   "second_median_ms": 14.1,
+   "second_p95_ms": 335.7,
+   "rcodes_first_pass": {
+    "0": 294,
+    "timeout": 3,
+    "2": 2,
+    "3": 1
+   },
+   "wins_paired": 103
+  },
+  "cloudflare": {
+   "first_median_ms": 16.6,
+   "first_p90_ms": 567.9,
+   "first_p95_ms": 766.1,
+   "first_p99_ms": 2018.3,
+   "answered": 281,
+   "second_median_ms": 13.9,
+   "second_p95_ms": 903.6,
+   "rcodes_first_pass": {
+    "0": 295,
+    "timeout": 1,
+    "2": 2,
+    "3": 2
+   },
+   "wins_paired": 96
+  },
+  "quad9": {
+   "first_median_ms": 82.9,
+   "first_p90_ms": 319.6,
+   "first_p95_ms": 501.5,
+   "first_p99_ms": 1024.5,
+   "answered": 280,
+   "second_median_ms": 11.0,
+   "second_p95_ms": 471.7,
+   "rcodes_first_pass": {
+    "0": 294,
+    "timeout": 2,
+    "2": 1,
+    "3": 3
+   },
+   "wins_paired": 79
+  }
+ }
+}

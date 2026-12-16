@@ -1,0 +1,18 @@
+pinned 1 hosts
+install rc=0
+### shellcheck(0.7) policy
+SHELLCHECK-OK
+### fetch-state block
+        update: No source changed; nothing reloaded
+ok   - check results saved after an update that re-checked every source (ETag/304 path): checked times refreshed, no failures recorded
+ok   - re-check update exits 0
+ok   - existing source returning HTTP 404: last good copy kept, failure counted, exponential backoff set
+ok   - a failing existing source does not abort the update
+ok   - a source in backoff is not fetched again (fail_count stays 1)
+### upgrade
+upgrade: 20 passed, 0 failed
+### restore+DR
+restore: 42 passed, 0 failed
+### migration
+migration: 23 passed, 0 failed
+FINAL20-END

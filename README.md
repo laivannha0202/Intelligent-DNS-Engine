@@ -10,9 +10,9 @@
 
 | | |
 |---|---|
-| **Version** | `1.0.0-rc.2` - **release candidate**, not a stable release |
+| **Version** | `1.0.0-rc.3` - **release candidate**, not a stable release |
 | **AdGuard Home** | official binary `v1.0.2`, pinned in `installer/versions.env`, downloaded over HTTPS and verified against the vendor `checksums.txt` |
-| **Release** | [v1.0.0-rc.2 pre-release](https://github.com/laivannha0202/Intelligent-DNS-Engine/releases/tag/v1.0.0-rc.2) (private repository: sign in to GitHub to open it) |
+| **Release** | [v1.0.0-rc.3 pre-release](https://github.com/laivannha0202/Intelligent-DNS-Engine/releases/tag/v1.0.0-rc.3) (private repository: sign in to GitHub to open it) |
 | **Architectures** | `x86_64` tested; `arm64` only emulated (see [Testing](#15-testing-and-validation)) |
 | **Operating systems tested** | Ubuntu 20.04, 22.04, 24.04 (full install under systemd). Debian, other distributions: **not tested** |
 | **Resources** | validated on **2 vCPU / 952 MiB RAM**; the installer refuses below 700 MiB RAM or 3 GiB free disk; typical AdGuard Home RSS 175-183 MiB with a 577k-rule Master |
@@ -27,24 +27,24 @@
 **1. Get the code at the release tag** (the repository is private: GitHub asks for a username and a *read-only fine-grained token*; never put the token in the URL):
 
 ```bash
-git clone --branch v1.0.0-rc.2 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+git clone --branch v1.0.0-rc.3 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
 cd Intelligent-DNS-Engine
 # or with a read-only deploy key:
 # GIT_SSH_COMMAND='ssh -i ~/.ssh/ide_deploy -o IdentitiesOnly=yes' \
-#   git clone --branch v1.0.0-rc.2 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
+#   git clone --branch v1.0.0-rc.3 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
 ```
 
 **2. Check what you got:**
 
 ```bash
-cat VERSION                       # 1.0.0-rc.2
-git describe --tags --exact-match # v1.0.0-rc.2
+cat VERSION                       # 1.0.0-rc.3
+git describe --tags --exact-match # v1.0.0-rc.3
 ```
 
 *Optional - verify the published archives* (SHA-256 of every release asset; the token is read from the environment, never printed):
 
 ```bash
-GITHUB_TOKEN=YOUR_READ_ONLY_TOKEN bash tools/fetch-release.sh v1.0.0-rc.2 /tmp/ide-release
+GITHUB_TOKEN=YOUR_READ_ONLY_TOKEN bash tools/fetch-release.sh v1.0.0-rc.3 /tmp/ide-release
 ```
 
 **3. Dry run** (prints the plan, changes nothing, needs no root):
@@ -101,7 +101,7 @@ dig @127.0.0.1 example.com +short                      # a real address
 dig @127.0.0.1 pagead2.googlesyndication.com +short    # 0.0.0.0  (blocked)
 ```
 
-**Upgrade** (backup first, never restarts AdGuard Home, restores the previous scripts/units/version if verification fails):
+**Upgrade** (one transaction: verified backup first, never restarts AdGuard Home, any failure rolls back every file, unit and timer state; after a hard kill run `sudo bash installer/upgrade.sh --rollback`):
 
 ```bash
 git fetch --depth 1 origin tag NEW_TAG && git checkout NEW_TAG
@@ -112,16 +112,19 @@ sudo bash installer/upgrade.sh
 
 ```bash
 sudo bash installer/migrate.sh                         # plan only
-sudo bash installer/migrate.sh --apply                 # backup, new scripts, systemd drop-ins; AdGuard Home is not restarted
+sudo bash installer/migrate.sh --apply                 # one transaction: verified backup, staged files, journalled apply; any failure rolls everything back; AdGuard Home is not restarted
+sudo bash installer/migrate.sh --rollback              # only after a hard kill (power loss, SIGKILL) left a journal
 ```
 
-**Backup and restore** (backups live in `/var/backups/ide`; restore is a dry run unless `--apply`):
+**Backup and restore** (backups live in `/var/backups/ide`; backups are private; restore is a dry run unless `--apply`, and into `/` it also needs `--yes` or typing `restore`):
 
 ```bash
-sudo ide backup                                        # add --secrets to include TLS material and the query log
+sudo ide backup                                        # recovery backup; --secrets = full private backup (TLS key, query log)
 sudo ide verify-backup /var/backups/ide/ide-YYYYMMDDTHHMMSSZ
-sudo ide restore /var/backups/ide/ide-YYYYMMDDTHHMMSSZ [--only engine|adguard|systemd|master|secrets] [--apply]
+sudo ide restore /var/backups/ide/ide-YYYYMMDDTHHMMSSZ [--only engine|adguard|systemd|revisions|secrets] [--apply --yes]
 ```
+
+Disaster recovery on a wiped host: `sudo bash installer/install.sh -y --skip-bootstrap`, then `sudo ide restore DIR --apply --yes`, then `sudo systemctl restart AdGuardHome` and `sudo ide doctor` (this exact sequence is exercised by `tools/restore-test.sh`).
 
 **Uninstall** (keeps your data and AdGuard Home by default):
 
@@ -142,7 +145,7 @@ Never run a remote script piped into a shell: use the steps above.
 | **Ad / tracker blocking** | 21 curated sources (22 with the Vietnam overlay) merged into one Master (~577k rules on the validated host) with exact and *provable* semantic deduplication; exceptions, modifiers, regex and `badfilter` are never touched; AdGuard Home's native CNAME check covers cloaked trackers |
 | **DNS / CDN** | AdGuard Home upstreams with `load_balance`, optimistic cache, DNSSEC, ECS forwarding (client /24, so CDNs map by the client's location), DoT / DoQ / DoH on your own certificate; benchmark tools for UDP, TCP, DoT and DoH |
 | **Automation** | timers: Master update 4x/day, health check every 5 min, query-log intelligence daily, source discovery weekly, source health weekly, source quality monthly, retention daily, backup weekly, health report daily |
-| **Safety** | every build must pass publish, semantic-equivalence (real AdGuard Home engine), false-positive and resource gates; native reload without restart; automatic rollback to Last Known Good; SSRF-safe fetching of untrusted source URLs |
+| **Safety** | every build must pass publish, semantic-equivalence (real AdGuard Home engine), false-positive and resource gates; native reload without restart; automatic rollback to Last Known Good; install, upgrade, migration and restore are **journalled transactions with full rollback**; downloads connect only to the validated address (no DNS rebinding, proxies ignored, size/time caps); a failing source keeps serving its last good copy with backoff; AdGuard Home is restarted only for failures a restart can fix, with a circuit breaker |
 | **Low resource** | no permanent extra daemon (systemd oneshot timers only); resource governor defers background work under memory/load/swap/disk pressure; one heavy task at a time; per-task CPU/RAM limits; bounded staging/log/backup disk use |
 | **Management** | one CLI, `ide`; backup/restore/verify; drift detection; source lifecycle (quarantine, review, restore, remove) |
 | **Portable** | one installer for Ubuntu 20.04/22.04/24.04 x86_64 with profiles Lite / Balanced / Performance and a Vietnam overlay |
@@ -237,6 +240,11 @@ Measured from a Windows client in Vietnam to a resolver on a Tokyo VPS (3 rounds
 - ECS is forwarded: the upstream sees the client's own /24, so CDN answers are mapped by client location.
 - CDN-answer quality (TCP connect to the answered address, 70 hosts): VPS 57.5 ms vs 44-46 ms through other paths; equal or better for Google, Meta and Vietnamese services, worse for Apple, Microsoft, streaming and gaming. Suggestive only (2 rounds); nothing was changed because of it.
 - Not measured: DoQ, HTTP/2 and HTTP/3 (no QUIC stack in the standard library), other clients and networks.
+**rc.3 measurements (2026-12-16, Tokyo VPS and the same client):**
+- Upstreams from the VPS, 300 long-tail names: median Google 15.7 ms, Cloudflare 16.6 ms, Quad9 82.9 ms (P95 307 / 766 / 502 ms). Google stays the default.
+- ECS: with the client's /24 forwarded the CDN answers are closer: median TCP connect 66.4 -> 44.2 ms over 70 hosts (Meta 68.6 -> 25.6, ByteDance 68.9 -> 27.4). Apple, Microsoft, gaming and streaming names return the same addresses either way (~57-69 ms): DNS cannot improve them from Tokyo.
+- Cache: 12,038 distinct names in 21.7 h; a 10,000-entry cache already reaches the 90.5 % ceiling, the observed hit ratio is 75.6 %. No cache change recommended.
+- Full Master rebuild under the production limits (MemoryMax 312 MiB, CPU 45 %): peak 250 MiB, 3 min 26 s, and DNS answers kept a 0.54 ms median (0 failures in 1,027 probes) - on a 12-core test host, so timings are indicative only.
 Details and method: [FINAL_PERFORMANCE_REPORT](docs/reports/FINAL_PERFORMANCE_REPORT.md), [PERFORMANCE_TUNING](docs/PERFORMANCE_TUNING.md).
 
 ## 8. Advanced ad blocking
@@ -283,7 +291,7 @@ See the commands above and [MIGRATION_GUIDE](docs/MIGRATION_GUIDE.md). Upgrades 
 
 ## 13. Backup and restore
 
-[BACKUP_RESTORE](docs/BACKUP_RESTORE.md): consistent, checksummed backups with retention; verification rejects tampering and unsafe archive paths; restore is a dry run unless `--apply` and can target an isolated directory with `--root`.
+[BACKUP_RESTORE](docs/BACKUP_RESTORE.md): consistent, checksummed backups with retention; verification rejects tampering and unsafe archive paths; restore is a dry run unless `--apply`, extracts into a staging directory, validates it, takes a pre-restore backup, journals every file and rolls back on failure; `--root DIR` restores into an isolated directory.
 
 ## 14. Troubleshooting
 
@@ -295,11 +303,13 @@ Quality gate: **local CI** (`tools/local-ci.sh`, `tools/local-ci.ps1`) plus a **
 
 | Check | Result |
 |---|---|
-| **Strict local CI** at commit `1295e3b` (12 steps: compile, 41 unit tests, config/YAML validation, actionlint, shell syntax, shellcheck, 23 sandbox behaviour checks, 29 installer tests, licence check, secret/privacy/denylist scan, release verification) | Ubuntu 20.04 / 22.04 / 24.04 (WSL2): **PASS 12/12 each**; Windows PowerShell 5.1: **PASS 8/8** |
-| **Integration test**: real install on a disposable systemd host: preflight, port conflict refusal, fresh install with AdGuard Home download + checksum, first Master with all gates, DNS answers, ad host blocked, doctor/status/backup/restore, idempotent reinstall, upgrade + rollback, uninstall, and encrypted DNS (DoT, DoQ listener, DoH) with a verified certificate | Ubuntu 20.04.5, 22.04.5, 24.04.5: **PASS 85/85 each** (the earlier 69 checks plus 16 encrypted-DNS checks added in rc.2) |
-| **Reproducible build**: release `tar.gz` built on three Ubuntu releases | byte-identical, `tools/verify-release.sh --rebuild` OK |
-| **Production host (Phase 5)** | read-only checks only: AdGuard Home active, 0 restarts, RSS ~200 MiB; **this release has not been applied to it** |
-| **ARM64** | emulated only (qemu chroot, real arm64 AdGuard Home binary staged): partial, **not** a hardware test |
+| **Strict local CI** at product commit `ed12220` (12 steps: compile, 54 unit tests, config/YAML validation, actionlint, shell syntax, shellcheck, 32 sandbox checks, 19+ installer tests, licence check, secret/privacy/denylist scan, release verification) | Ubuntu **20.04 (the production OS) 12/12**; Ubuntu 22.04 and 24.04 12/12 (at the preceding commit, product code differs only by the `ide doctor` watchdog rule); Windows PowerShell 5.1 **8/8** |
+| **Integration test, Ubuntu 20.04** (real install on a disposable systemd host: install, DNS/blocking, backup, update, injected source faults, rollback, upgrade, restore, migration, uninstall/repair/purge, encrypted DNS) | full run **77/80**; the 3 failures were the new fetch-state assertions, which wrongly assumed the live upstream lists do not change within an hour (test fixed, see report). After the fixes the affected blocks were re-run on the final code: fetch-state 5/5, **upgrade 20/20, backup/restore + disaster recovery 42/42, transactional migration 23/23** (failure injected at every stage, SIGKILL + `--rollback`) |
+| **Compatibility, Ubuntu 22.04 and 24.04** | fresh install + DNS + `ide doctor`, upgrade 20/20, restore + disaster recovery 42/42 on both (24.04 on the final code; 22.04 before the doctor change); the earlier full integration of rc.2 (85/85 on 20.04/22.04/24.04) is kept for the unchanged parts |
+| **Resource regression** (full Master rebuild under the production cgroup limits, Ubuntu 22.04 on a 32 GiB host) | completed, peak 250 MiB of the 312 MiB limit, 3 min 26 s; DNS kept answering (1,027 probes, 0 failures) |
+| **Reproducible build** | release archive built from the tagged commit on a different host (see the release report) |
+| **Production host (Phase 5)** | read-only checks only; **this release has not been applied to it** |
+| **ARM64** | emulated only in rc.1: not a hardware test; Debian, cloud images, PowerShell 7 and DoQ clients are untested |
 
 Logs, tool versions and commit SHAs: [`docs/reports/ci-evidence/`](docs/reports/ci-evidence) and [FINAL_LOCAL_CI_REPORT](docs/reports/FINAL_LOCAL_CI_REPORT.md). Integration hosts are WSL2 distributions with systemd (shared host kernel, 32 GiB RAM): they prove installer/engine behaviour per Ubuntu release, not behaviour under 1 GiB of RAM. **Not tested:** Debian, ARM64 hardware, cloud images, PowerShell 7, DoQ clients, device-level ad removal.
 
@@ -308,7 +318,8 @@ Logs, tool versions and commit SHAs: [`docs/reports/ci-evidence/`](docs/reports/
 - DNS-level only: no cosmetic/scriptlet/path/first-party/in-stream ad blocking; no TLS interception; no open proxy.
 - Encrypted DNS needs your own certificate (none is shipped). The installer does not touch the firewall. DoQ is configured by AdGuard Home on UDP 853 but has no client test here.
 - `--doh` makes the admin web UI reachable on the same HTTPS address: restrict port 443.
-- Production has **not** been migrated to this release; the Phase 5 production host is unchanged.
+- Production has **not** been migrated to this release; the Phase 5 production host is unchanged. A transaction killed with SIGKILL needs a manual `--rollback` (the journal tells you).
+- ECS forwards the client's /24 to the upstream (this is what makes CDN answers closer); disable it only if you prefer that privacy to the speed.
 - Release candidate: weekly/monthly timers (discovery, quality, source watch) have not yet been observed running on their own schedule.
 - Full list: [LIMITATIONS](docs/LIMITATIONS.md).
 

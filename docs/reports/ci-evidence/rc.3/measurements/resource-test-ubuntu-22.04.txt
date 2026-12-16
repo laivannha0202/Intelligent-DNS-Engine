@@ -1,0 +1,6 @@
+idle   {"n": 80, "fail": 1, "median_ms": 0.59, "p95_ms": 266.75, "p99_ms": 447.85}
+job exit=0 wall=221s cgroup peak memory=250 MiB (limit 312M, high 249M) CPU time=1min 29.651s swapouts_during=90913 pages
+log    Main processes terminated with: code=exited/status=0
+log    Service runtime: 3min 26.137s
+log    CPU time consumed: 1min 29.651s
+during {"n": 1027, "fail": 0, "median_ms": 0.54, "p95_ms": 0.82, "p99_ms": 1.0}

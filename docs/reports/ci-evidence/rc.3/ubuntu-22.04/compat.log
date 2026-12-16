@@ -1,0 +1,22 @@
+### smoke: fresh install
+install rc=0
+smoke: example.com -> 104.20.23.154
+smoke: ad host -> 0.0.0.0
+OK   DNS healthcheck
+OK   AdGuardHome active
+OK   ide-backup.timer enabled+active
+OK   ide-discover.timer enabled+active
+OK   ide-health.timer enabled+active
+OK   ide-master-update.timer enabled+active
+OK   ide-qlog-intel.timer enabled+active
+OK   ide-quality.timer enabled+active
+OK   ide-relay-health.timer enabled+active
+OK   ide-report.timer enabled+active
+OK   ide-retention.timer enabled+active
+OK   ide-source-watch.timer enabled+active
+### upgrade
+upgrade: 20 passed, 0 failed
+### restore + disaster recovery
+restore: 42 passed, 0 failed
+### purge
+COMPAT-END

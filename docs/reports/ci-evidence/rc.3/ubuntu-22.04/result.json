@@ -1,0 +1,95 @@
+{
+ "result": "LOCAL CI PASS",
+ "commit": "5c256b4febbde4ec68a2514e489c6a24b7c0eab1",
+ "tree": "clean",
+ "strict": true,
+ "passed": 12,
+ "failed": 0,
+ "skipped": 0,
+ "steps": [
+  {
+   "name": "py-compile",
+   "result": "PASS",
+   "exit": "0",
+   "seconds": 0,
+   "note": ""
+  },
+  {
+   "name": "unit-tests",
+   "result": "PASS",
+   "exit": "0",
+   "seconds": 1,
+   "note": ""
+  },
+  {
+   "name": "config-validation",
+   "result": "PASS",
+   "exit": "0",
+   "seconds": 0,
+   "note": ""
+  },
+  {
+   "name": "yaml-validation",
+   "result": "PASS",
+   "exit": "0",
+   "seconds": 0,
+   "note": ""
+  },
+  {
+   "name": "actionlint",
+   "result": "PASS",
+   "exit": "0",
+   "seconds": 0,
+   "note": ""
+  },
+  {
+   "name": "shell-syntax",
+   "result": "PASS",
+   "exit": "0",
+   "seconds": 0,
+   "note": ""
+  },
+  {
+   "name": "shellcheck",
+   "result": "PASS",
+   "exit": "0",
+   "seconds": 3,
+   "note": ""
+  },
+  {
+   "name": "sandbox-behaviour",
+   "result": "PASS",
+   "exit": "0",
+   "seconds": 160,
+   "note": ""
+  },
+  {
+   "name": "installer-tests",
+   "result": "PASS",
+   "exit": "0",
+   "seconds": 10,
+   "note": ""
+  },
+  {
+   "name": "license-check",
+   "result": "PASS",
+   "exit": "0",
+   "seconds": 0,
+   "note": ""
+  },
+  {
+   "name": "secret-scan",
+   "result": "PASS",
+   "exit": "0",
+   "seconds": 1,
+   "note": ""
+  },
+  {
+   "name": "release-verify",
+   "result": "PASS",
+   "exit": "0",
+   "seconds": 1,
+   "note": ""
+  }
+ ]
+}

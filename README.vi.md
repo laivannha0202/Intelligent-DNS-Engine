@@ -10,9 +10,9 @@
 
 | | |
 |---|---|
-| **Phiên bản** | `1.0.0-rc.2` - **release candidate**, không phải bản ổn định |
+| **Phiên bản** | `1.0.0-rc.3` - **release candidate**, không phải bản ổn định |
 | **AdGuard Home** | binary chính thức `v1.0.2`, được ghim trong `installer/versions.env`, tải qua HTTPS và xác minh với `checksums.txt` của nhà cung cấp |
-| **Bản phát hành** | [v1.0.0-rc.2 pre-release](https://github.com/laivannha0202/Intelligent-DNS-Engine/releases/tag/v1.0.0-rc.2) (repository riêng tư: đăng nhập GitHub để mở) |
+| **Bản phát hành** | [v1.0.0-rc.3 pre-release](https://github.com/laivannha0202/Intelligent-DNS-Engine/releases/tag/v1.0.0-rc.3) (repository riêng tư: đăng nhập GitHub để mở) |
 | **Kiến trúc** | `x86_64` đã kiểm thử; `arm64` chỉ được giả lập (xem [Kiểm thử](#15-kiểm-thử-và-xác-thực)) |
 | **Hệ điều hành đã kiểm thử** | Ubuntu 20.04, 22.04, 24.04 (cài đặt đầy đủ dưới systemd). Debian, các bản phân phối khác: **chưa kiểm thử** |
 | **Tài nguyên** | đã xác thực trên **2 vCPU / 952 MiB RAM**; trình cài đặt từ chối khi RAM dưới 700 MiB hoặc dung lượng trống dưới 3 GiB; RSS điển hình của AdGuard Home 175-183 MiB với Master 577k luật |
@@ -27,24 +27,24 @@
 **1. Lấy mã nguồn tại thẻ phát hành** (repository là riêng tư: GitHub sẽ hỏi tên người dùng và một *token chỉ đọc dạng fine-grained*; không bao giờ đặt token vào URL):
 
 ```bash
-git clone --branch v1.0.0-rc.2 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+git clone --branch v1.0.0-rc.3 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
 cd Intelligent-DNS-Engine
 # or with a read-only deploy key:
 # GIT_SSH_COMMAND='ssh -i ~/.ssh/ide_deploy -o IdentitiesOnly=yes' \
-#   git clone --branch v1.0.0-rc.2 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
+#   git clone --branch v1.0.0-rc.3 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
 ```
 
 **2. Kiểm tra những gì đã tải về:**
 
 ```bash
-cat VERSION                       # 1.0.0-rc.2
-git describe --tags --exact-match # v1.0.0-rc.2
+cat VERSION                       # 1.0.0-rc.3
+git describe --tags --exact-match # v1.0.0-rc.3
 ```
 
 *Tùy chọn - xác minh các gói phát hành đã công bố* (SHA-256 của mọi tệp phát hành; token được đọc từ biến môi trường, không bao giờ được in ra):
 
 ```bash
-GITHUB_TOKEN=YOUR_READ_ONLY_TOKEN bash tools/fetch-release.sh v1.0.0-rc.2 /tmp/ide-release
+GITHUB_TOKEN=YOUR_READ_ONLY_TOKEN bash tools/fetch-release.sh v1.0.0-rc.3 /tmp/ide-release
 ```
 
 **3. Chạy thử** (in ra kế hoạch, không thay đổi gì, không cần quyền root):
@@ -101,7 +101,7 @@ dig @127.0.0.1 example.com +short                      # a real address
 dig @127.0.0.1 pagead2.googlesyndication.com +short    # 0.0.0.0  (blocked)
 ```
 
-**Nâng cấp** (sao lưu trước, không bao giờ khởi động lại AdGuard Home, khôi phục script/unit/phiên bản trước nếu xác minh thất bại):
+**Nâng cấp** (một giao dịch: sao lưu đã xác minh trước, không bao giờ khởi động lại AdGuard Home, mọi lỗi đều hoàn tác từng tệp, unit và trạng thái timer; sau khi bị kill cứng hãy chạy `sudo bash installer/upgrade.sh --rollback`):
 
 ```bash
 git fetch --depth 1 origin tag NEW_TAG && git checkout NEW_TAG
@@ -112,16 +112,19 @@ sudo bash installer/upgrade.sh
 
 ```bash
 sudo bash installer/migrate.sh                         # plan only
-sudo bash installer/migrate.sh --apply                 # backup, new scripts, systemd drop-ins; AdGuard Home is not restarted
+sudo bash installer/migrate.sh --apply                 # one transaction: verified backup, staged files, journalled apply; any failure rolls everything back; AdGuard Home is not restarted
+sudo bash installer/migrate.sh --rollback              # only after a hard kill (power loss, SIGKILL) left a journal
 ```
 
-**Sao lưu và khôi phục** (các bản sao lưu nằm trong `/var/backups/ide`; khôi phục là chạy thử trừ khi có `--apply`):
+**Sao lưu và khôi phục** (các bản sao lưu nằm trong `/var/backups/ide` và là dữ liệu riêng tư; khôi phục là chạy thử trừ khi có `--apply`, và khôi phục vào `/` còn cần `--yes` hoặc gõ `restore`):
 
 ```bash
-sudo ide backup                                        # add --secrets to include TLS material and the query log
+sudo ide backup                                        # recovery backup; --secrets = full private backup (TLS key, query log)
 sudo ide verify-backup /var/backups/ide/ide-YYYYMMDDTHHMMSSZ
-sudo ide restore /var/backups/ide/ide-YYYYMMDDTHHMMSSZ [--only engine|adguard|systemd|master|secrets] [--apply]
+sudo ide restore /var/backups/ide/ide-YYYYMMDDTHHMMSSZ [--only engine|adguard|systemd|revisions|secrets] [--apply --yes]
 ```
+
+Khôi phục thảm họa trên máy đã xóa sạch: `sudo bash installer/install.sh -y --skip-bootstrap`, rồi `sudo ide restore DIR --apply --yes`, rồi `sudo systemctl restart AdGuardHome` và `sudo ide doctor` (đúng chuỗi này được `tools/restore-test.sh` kiểm thử).
 
 **Gỡ cài đặt** (mặc định giữ lại dữ liệu và AdGuard Home):
 
@@ -142,7 +145,7 @@ Không bao giờ chạy script từ xa bằng cách pipe trực tiếp vào shel
 | **Chặn quảng cáo / trình theo dõi** | 21 nguồn được chọn lọc (22 với overlay Việt Nam) gộp thành một Master duy nhất (~577k luật trên máy đã xác thực) với khử trùng lặp chính xác và ngữ nghĩa *có thể chứng minh*; exception, modifier, regex và `badfilter` không bao giờ bị động đến; kiểm tra CNAME gốc của AdGuard Home bao phủ các trình theo dõi bị che giấu |
 | **DNS / CDN** | upstream của AdGuard Home với `load_balance`, cache lạc quan, DNSSEC, chuyển tiếp ECS (/24 của client, để CDN ánh xạ theo vị trí của client), DoT / DoQ / DoH với chứng chỉ riêng của bạn; công cụ benchmark cho UDP, TCP, DoT và DoH |
 | **Tự động hóa** | timer: cập nhật Master 4 lần/ngày, kiểm tra sức khỏe mỗi 5 phút, phân tích query log hằng ngày, khám phá nguồn hằng tuần, kiểm tra sức khỏe nguồn hằng tuần, đánh giá chất lượng nguồn hằng tháng, lưu giữ hằng ngày, sao lưu hằng tuần, báo cáo sức khỏe hằng ngày |
-| **An toàn** | mọi bản build phải qua các cổng publish, tương đương ngữ nghĩa (engine AdGuard Home thật), dương tính giả và tài nguyên; nạp lại native không cần khởi động lại; tự động khôi phục về Last Known Good; tải nguồn URL không đáng tin an toàn trước SSRF |
+| **An toàn** | mọi bản build phải qua các cổng publish, tương đương ngữ nghĩa (engine AdGuard Home thật), dương tính giả và tài nguyên; nạp lại native không cần khởi động lại; tự động khôi phục về Last Known Good; cài đặt, nâng cấp, di chuyển và khôi phục là **giao dịch có nhật ký và hoàn tác đầy đủ**; tải xuống chỉ kết nối tới địa chỉ đã xác thực (chống DNS rebinding, bỏ qua proxy, giới hạn kích thước/thời gian); nguồn lỗi tiếp tục phục vụ bản tốt gần nhất kèm backoff; AdGuard Home chỉ bị khởi động lại với những lỗi mà khởi động lại có thể khắc phục, có cầu dao ngắt |
 | **Tài nguyên thấp** | không có daemon thường trú bổ sung (chỉ timer systemd oneshot); resource governor hoãn các tác vụ nền khi áp lực về bộ nhớ/tải/swap/đĩa; một tác vụ nặng tại một thời điểm; giới hạn CPU/RAM cho từng tác vụ; dung lượng đĩa cho staging/log/sao lưu được giới hạn |
 | **Quản lý** | một CLI, `ide`; sao lưu/khôi phục/xác minh; phát hiện drift; vòng đời nguồn (cách ly, xem xét, khôi phục, xóa) |
 | **Di động** | một trình cài đặt cho Ubuntu 20.04/22.04/24.04 x86_64 với các profile Lite / Balanced / Performance và overlay Việt Nam |
@@ -237,6 +240,11 @@ Các profile là tệp thuần trong `profiles/`; giá trị của máy chủ n�
 - ECS được chuyển tiếp: upstream thấy /24 của chính client, nên câu trả lời CDN được ánh xạ theo vị trí client.
 - Chất lượng câu trả lời CDN (kết nối TCP tới địa chỉ được trả về, 70 host): VPS 57.5 ms so với 44-46 ms qua các đường khác; bằng hoặc tốt hơn với Google, Meta và các dịch vụ Việt Nam, kém hơn với Apple, Microsoft, streaming và game. Chỉ mang tính gợi ý (2 vòng); không có gì được thay đổi vì kết quả này.
 - Chưa đo: DoQ, HTTP/2 và HTTP/3 (không có stack QUIC trong standard library), các client và mạng khác.
+**Số đo rc.3 (2026-12-16, VPS Tokyo và cùng client):**
+- Upstream từ VPS, 300 tên miền đuôi dài: median Google 15,7 ms, Cloudflare 16,6 ms, Quad9 82,9 ms (P95 307 / 766 / 502 ms). Google vẫn là mặc định.
+- ECS: khi chuyển tiếp /24 của client, địa chỉ CDN gần hơn: median TCP connect 66,4 -> 44,2 ms trên 70 host (Meta 68,6 -> 25,6, ByteDance 68,9 -> 27,4). Apple, Microsoft, game và streaming trả về cùng địa chỉ dù có ECS hay không (~57-69 ms): DNS không cải thiện được từ Tokyo.
+- Cache: 12.038 tên riêng biệt trong 21,7 giờ; cache 10.000 mục đã đạt trần 90,5 %, tỷ lệ hit thực tế là 75,6 %. Không khuyến nghị đổi cache.
+- Dựng lại toàn bộ Master dưới giới hạn production (MemoryMax 312 MiB, CPU 45 %): đỉnh 250 MiB, 3 phút 26 giây, DNS vẫn trả lời với median 0,54 ms (0 lỗi trong 1.027 lần thăm dò) - trên máy thử 12 nhân nên thời gian chỉ mang tính tham khảo.
 Chi tiết và phương pháp: [FINAL_PERFORMANCE_REPORT](docs/reports/FINAL_PERFORMANCE_REPORT.md), [PERFORMANCE_TUNING](docs/PERFORMANCE_TUNING.md).
 
 ## 8. Chặn quảng cáo nâng cao
@@ -283,7 +291,7 @@ Xem các lệnh ở trên và [MIGRATION_GUIDE](docs/MIGRATION_GUIDE.md). Nâng 
 
 ## 13. Sao lưu và khôi phục
 
-[BACKUP_RESTORE](docs/BACKUP_RESTORE.md): bản sao lưu nhất quán, có checksum, có lưu giữ; xác minh từ chối việc bị sửa đổi và các đường dẫn archive không an toàn; khôi phục là chạy thử trừ khi có `--apply`, và có thể nhắm tới một thư mục cách ly bằng `--root`.
+[BACKUP_RESTORE](docs/BACKUP_RESTORE.md): bản sao lưu nhất quán, có checksum, có lưu giữ; xác minh từ chối việc bị sửa đổi và các đường dẫn archive không an toàn; khôi phục là chạy thử trừ khi có `--apply`, giải nén vào thư mục tạm, kiểm tra hợp lệ, sao lưu trước khi khôi phục, ghi nhật ký từng tệp và hoàn tác nếu lỗi; `--root DIR` khôi phục vào một thư mục cách ly.
 
 ## 14. Xử lý sự cố
 
@@ -295,11 +303,13 @@ Cổng chất lượng: **local CI** (`tools/local-ci.sh`, `tools/local-ci.ps1`)
 
 | Kiểm tra | Kết quả |
 |---|---|
-| **CI cục bộ nghiêm ngặt** tại commit `1295e3b` (12 bước: biên dịch, 41 unit test, kiểm tra cấu hình/YAML, actionlint, cú pháp shell, shellcheck, 23 kiểm tra hành vi sandbox, 29 test trình cài đặt, kiểm tra giấy phép, quét bí mật/riêng tư/denylist, xác minh bản phát hành) | Ubuntu 20.04 / 22.04 / 24.04 (WSL2): **PASS 12/12 mỗi bản**; Windows PowerShell 5.1: **PASS 8/8** |
-| **Integration test**: cài thật trên máy systemd dùng một lần: preflight, từ chối khi xung đột cổng, cài mới (tải AdGuard Home + checksum), Master đầu tiên qua mọi cổng kiểm, DNS trả lời, tên miền quảng cáo bị chặn, doctor/status/backup/restore, cài lại idempotent, nâng cấp + rollback, gỡ cài đặt, và DNS mã hóa (DoT, listener DoQ, DoH) với chứng chỉ được xác minh | Ubuntu 20.04.5, 22.04.5, 24.04.5: **PASS 85/85 mỗi bản** (69 kiểm tra trước đó cộng 16 kiểm tra DNS mã hóa thêm ở rc.2) |
-| **Bản build tái lập**: `tar.gz` build trên ba bản Ubuntu | giống hệt từng byte, `tools/verify-release.sh --rebuild` OK |
-| **Máy chủ production (Phase 5)** | chỉ kiểm tra đọc: AdGuard Home active, 0 lần restart, RSS ~200 MiB; **bản phát hành này chưa được áp dụng lên đó** |
-| **ARM64** | chỉ giả lập (qemu chroot, binary AdGuard Home arm64 thật): một phần, **không** phải test phần cứng |
+| **CI cục bộ nghiêm ngặt** tại commit sản phẩm `ed12220` (12 bước: biên dịch, 54 unit test, kiểm tra cấu hình/YAML, actionlint, cú pháp shell, shellcheck, 32 kiểm tra sandbox, 19+ test trình cài đặt, kiểm tra giấy phép, quét bí mật/riêng tư/denylist, xác minh bản phát hành) | Ubuntu **20.04 (hệ điều hành production) 12/12**; Ubuntu 22.04 và 24.04 12/12 (ở commit liền trước, mã sản phẩm chỉ khác quy tắc watchdog của `ide doctor`); Windows PowerShell 5.1 **8/8** |
+| **Integration test, Ubuntu 20.04** (cài thật trên máy systemd dùng một lần: cài đặt, DNS/chặn, sao lưu, cập nhật, lỗi nguồn được cố ý gây ra, rollback, nâng cấp, khôi phục, migration, gỡ/sửa/purge, DNS mã hóa) | chạy đầy đủ **77/80**; 3 lỗi là các kiểm tra fetch-state mới, vốn giả định sai rằng các danh sách upstream không đổi trong một giờ (đã sửa test, xem báo cáo). Sau khi sửa, các khối liên quan được chạy lại trên mã cuối: fetch-state 5/5, **upgrade 20/20, sao lưu/khôi phục + khôi phục thảm họa 42/42, migration giao dịch 23/23** (gây lỗi ở mọi giai đoạn, SIGKILL + `--rollback`) |
+| **Tương thích Ubuntu 22.04 và 24.04** | cài mới + DNS + `ide doctor`, upgrade 20/20, khôi phục + khôi phục thảm họa 42/42 trên cả hai (24.04 trên mã cuối; 22.04 trước thay đổi doctor); integration đầy đủ của rc.2 (85/85 trên 20.04/22.04/24.04) được giữ cho phần không đổi |
+| **Hồi quy tài nguyên** (dựng lại toàn bộ Master dưới giới hạn cgroup của production, Ubuntu 22.04 trên máy 32 GiB) | hoàn tất, đỉnh 250 MiB trên giới hạn 312 MiB, 3 phút 26 giây; DNS vẫn trả lời (1.027 lần thăm dò, 0 lỗi) |
+| **Build tái lập** | bản lưu trữ phát hành được build từ commit đã gắn tag trên một máy khác (xem báo cáo phát hành) |
+| **Máy production (Phase 5)** | chỉ kiểm tra đọc; **bản phát hành này chưa được áp dụng lên đó** |
+| **ARM64** | ở rc.1 chỉ giả lập: không phải test phần cứng; Debian, cloud image, PowerShell 7 và client DoQ chưa được kiểm thử |
 
 Nhật ký, phiên bản công cụ và commit SHA: [`docs/reports/ci-evidence/`](docs/reports/ci-evidence) và [FINAL_LOCAL_CI_REPORT](docs/reports/FINAL_LOCAL_CI_REPORT.md). Các máy tích hợp là các distribution WSL2 có systemd (dùng chung kernel máy chủ, 32 GiB RAM): chúng chứng minh hành vi của trình cài đặt/engine theo từng bản Ubuntu, không phải hành vi với 1 GiB RAM. **Chưa kiểm thử:** Debian, phần cứng ARM64, cloud image, PowerShell 7, client DoQ, việc loại bỏ quảng cáo ở cấp thiết bị.
 
@@ -309,7 +319,8 @@ Nhật ký, phiên bản công cụ và commit SHA: [`docs/reports/ci-evidence/`
 - Chỉ ở tầng DNS: không chặn quảng cáo cosmetic/scriptlet/đường dẫn/first-party/trong luồng; không giải mã TLS; không có open proxy.
 - DNS mã hóa cần chứng chỉ riêng của bạn (không có chứng chỉ nào được đính kèm). Trình cài đặt không đụng tới tường lửa. DoQ được AdGuard Home cấu hình trên UDP 853 nhưng chưa có kiểm thử client ở đây.
 - `--doh` làm cho giao diện web quản trị có thể truy cập trên cùng địa chỉ HTTPS: hãy hạn chế cổng 443.
-- Production **chưa** được di chuyển sang bản phát hành này; máy production Phase 5 không thay đổi.
+- Production **chưa** được di chuyển sang bản phát hành này; máy production Phase 5 không thay đổi. Giao dịch bị SIGKILL cần `--rollback` thủ công (nhật ký sẽ hướng dẫn).
+- ECS chuyển tiếp /24 của client tới upstream (đây là điều làm địa chỉ CDN gần hơn); chỉ tắt nếu bạn ưu tiên quyền riêng tư hơn tốc độ.
 - Release candidate: các timer hằng tuần/hằng tháng (khám phá, đánh giá chất lượng, theo dõi nguồn) chưa được quan sát chạy theo lịch riêng.
 - Danh sách đầy đủ: [LIMITATIONS](docs/LIMITATIONS.md).
 

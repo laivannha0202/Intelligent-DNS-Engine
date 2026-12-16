@@ -1,0 +1,12 @@
+### smoke: fresh install
+install rc=0
+smoke: example.com -> 104.20.23.154
+smoke: ad host -> 0.0.0.0
+OK   DNS healthcheck
+OK   AdGuardHome active
+### upgrade
+upgrade: 20 passed, 0 failed
+### restore + disaster recovery
+restore: 42 passed, 0 failed
+### purge
+COMPAT-END

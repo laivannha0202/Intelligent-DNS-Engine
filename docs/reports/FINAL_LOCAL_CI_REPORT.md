@@ -1,5 +1,21 @@
 # Final local CI report
 
+## v1.0.0-rc.3 (current)
+**Strict local CI at product commit `ed12220`: Ubuntu 20.04 (production OS) 12/12, Windows PowerShell 5.1 8/8; Ubuntu 22.04 and 24.04 12/12 at the preceding commit `5c256b4` (the only product-code difference since is the `ide doctor` watchdog rule).** Evidence: `ci-evidence/rc.3/`.
+Integration on Ubuntu 20.04 (full): **77/80**. The three failures were the new fetch-state assertions in `tools/integration-test.sh`: they assumed no upstream list changes during the run, but EasyList changed (hourly), so the update legitimately published a new revision and the state is stored with that revision until AdGuard Home confirms it. This was a **test-harness defect, not a product defect** (product behaviour was verified in a standalone reproduction first). The rewritten test reads the state the run produced and passed 5/5 on the final code.
+Re-runs on the final code, Ubuntu 20.04: upgrade 20/20, backup/restore + disaster recovery 42/42, transactional migration 23/23, shellcheck 0.7 policy clean. Ubuntu 24.04 (final code) and 22.04 (before the doctor change): fresh install, `ide doctor`, upgrade 20/20, restore + disaster recovery 42/42.
+| Symptom | Root cause | Class |
+|---|---|---|
+| `ide doctor` FAIL right after an install/upgrade, upgrade rolled back (24.04) | `ide-health.service` had one failed tick (exit 1 while rules were still loading) and doctor treated "last result" as fatal for 5 minutes | **product** - fixed: a failed watchdog tick is a WARN, the current health class decides |
+| 7 restore-test failures (20.04) | the disaster-recovery step wipes the resolver; the router sinks `filters.adtidy.org` and `github.com` could not be resolved | environment/harness - names are pinned before the wipe |
+| Installer tests failing on 20.04 (twice) | another distro (shared WSL network namespace) or an earlier test host still held 127.0.0.1:53 | environment - tests now run strictly one at a time |
+| Migration test hung 14 minutes | its cleanup enabled `ide-*.service` (running a real discovery) instead of the `.timer` units | harness - fixed |
+| Installs failing with `0.0.0.0` for a source host | the home router sinks `filters.adtidy.org`; safefetch correctly refuses non-global addresses | environment (router change); IP-literal upstreams (`--upstream`) and one pinned host are used for tests |
+| 11/12 steps on 22.04 once | tree dirty because reports were being written during the run | process |
+Not re-run (no relevant code change): ARM64 emulation, rc.2's TLS/DoH matrix on 22.04/24.04.
+
+## v1.0.0-rc.2 and rc.1 (history)
+
 **Result: LOCAL CI PASS** (strict mode: no step failed and no step skipped) on all four environments below, at commit `c6a56aa561998ad329290ad02c2453744b5bbe3f`.
 **GitHub Actions was not run** and no GitHub Actions result is claimed. The workflows in `.github/workflows/` are optional files kept for later use; they are not a release condition (owner decision: no paid services).
 

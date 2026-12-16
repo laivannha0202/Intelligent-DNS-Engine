@@ -1,0 +1,94 @@
+{
+ "when": "2026-12-16T12:13:08Z",
+ "rounds": 3,
+ "categories": {
+  "apple": {
+   "hosts": 6,
+   "median_noecs_ms": 67.5,
+   "median_ecs_ms": 68.9,
+   "ecs_faster_by_>5ms": 0,
+   "ecs_slower_by_>5ms": 1,
+   "identical_sets": 4
+  },
+  "bytedance": {
+   "hosts": 7,
+   "median_noecs_ms": 68.9,
+   "median_ecs_ms": 27.4,
+   "ecs_faster_by_>5ms": 5,
+   "ecs_slower_by_>5ms": 1,
+   "identical_sets": 3
+  },
+  "cdn-infra": {
+   "hosts": 7,
+   "median_noecs_ms": 57.0,
+   "median_ecs_ms": 57.7,
+   "ecs_faster_by_>5ms": 0,
+   "ecs_slower_by_>5ms": 1,
+   "identical_sets": 6
+  },
+  "communication": {
+   "hosts": 6,
+   "median_noecs_ms": 63.7,
+   "median_ecs_ms": 36.3,
+   "ecs_faster_by_>5ms": 2,
+   "ecs_slower_by_>5ms": 2,
+   "identical_sets": 5
+  },
+  "gaming": {
+   "hosts": 8,
+   "median_noecs_ms": 66.5,
+   "median_ecs_ms": 67.9,
+   "ecs_faster_by_>5ms": 2,
+   "ecs_slower_by_>5ms": 2,
+   "identical_sets": 8
+  },
+  "google": {
+   "hosts": 8,
+   "median_noecs_ms": 25.1,
+   "median_ecs_ms": 25.7,
+   "ecs_faster_by_>5ms": 3,
+   "ecs_slower_by_>5ms": 0,
+   "identical_sets": 5
+  },
+  "meta": {
+   "hosts": 7,
+   "median_noecs_ms": 68.6,
+   "median_ecs_ms": 25.6,
+   "ecs_faster_by_>5ms": 7,
+   "ecs_slower_by_>5ms": 0,
+   "identical_sets": 0
+  },
+  "microsoft": {
+   "hosts": 6,
+   "median_noecs_ms": 70.5,
+   "median_ecs_ms": 66.7,
+   "ecs_faster_by_>5ms": 1,
+   "ecs_slower_by_>5ms": 1,
+   "identical_sets": 4
+  },
+  "streaming": {
+   "hosts": 7,
+   "median_noecs_ms": 56.3,
+   "median_ecs_ms": 58.8,
+   "ecs_faster_by_>5ms": 1,
+   "ecs_slower_by_>5ms": 0,
+   "identical_sets": 6
+  },
+  "vietnam": {
+   "hosts": 8,
+   "median_noecs_ms": 13.1,
+   "median_ecs_ms": 7.9,
+   "ecs_faster_by_>5ms": 2,
+   "ecs_slower_by_>5ms": 1,
+   "identical_sets": 7
+  },
+  "ALL": {
+   "hosts": 70,
+   "median_noecs_ms": 66.4,
+   "median_ecs_ms": 44.2,
+   "ecs_faster_by_>5ms": 23,
+   "ecs_slower_by_>5ms": 9,
+   "identical_sets": 48
+  }
+ }
+}
