@@ -4,7 +4,7 @@
 |---|---|
 | Repository | `laivannha0202/Intelligent-DNS-Engine`, default branch `main` |
 | Visibility | **Private** (set on 2026-12-16 with the owner's approval; verified: unauthenticated web 404, API `"private": true`) |
-| Pushed | `main` at `f531589` and tag `v0.5.0` (annotated, commit `da13cc0`, the sanitized Phase 5 baseline). Remote has only `main` and that tag |
+| Pushed | `main` (head `d4435a9`; release-candidate content from `f531589`) and tag `v0.5.0` (annotated, commit `da13cc0`, the sanitized Phase 5 baseline). Remote has only `main` and that tag |
 | `v1.0.0-rc.1` | not tagged (rule: tag only after CI and the integration run are green) |
 | Branch model | single `main` (one maintainer); `develop`/feature branches optional |
 | CI | `ci.yml` (python 3.8/3.10/3.12, shell, sandbox tests, secrets, installer dry-run + staged install on 22.04/24.04), `integration.yml` (manual fresh install), `release.yml` (tag -> source archive + SHA256SUMS -> GitHub pre-release). Actions pinned to commit SHAs; default permission `contents: read`; `contents: write` only in the release job; no repository secrets; no SSH or deployment to any server |
