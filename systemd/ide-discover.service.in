@@ -1,0 +1,24 @@
+[Unit]
+Description=Global filter source discovery (weekly)
+After=network-online.target AdGuardHome.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@IDE_HOME@
+UMask=0077
+# 75 = deferred by the resource governor or lock busy: not a failure
+SuccessExitStatus=75
+ExecStart=@IDE_HOME@/scripts/ide-run.sh --heavy --lock-wait 3000 -- @IDE_HOME@/scripts/discover-sources.py --promote
+Nice=15
+CPUWeight=20
+CPUQuota=@LIMIT_DISCOVER_CPU@
+MemoryHigh=@LIMIT_DISCOVER_MEM_HIGH@
+MemoryMax=@LIMIT_DISCOVER_MEM@
+TasksMax=48
+TimeoutStartSec=45min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=@IDE_HOME@ @AGH_DIR@/userfilters
+ProtectHome=yes
+PrivateTmp=yes

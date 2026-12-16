@@ -2,7 +2,7 @@
 set -euo pipefail
 umask 077
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ide-env.sh"; cd "$IDE_HOME"
-exec 8>update.lock; flock -n 8 || exit 75
+if [[ -z ${IDE_LOCK_HELD:-} ]]; then exec 8>>update.lock; flock -n 8 || exit 75; fi
 [[ $# == 0 || ( $# == 1 && $1 == --dry-run ) ]] || exit 64
 if [[ -L filters/pending ]]; then echo 'Pending native refresh; skip'; exit 0; fi
 [[ -f config/p2/live && -L filters/serving ]]

@@ -1,0 +1,11 @@
+[Unit]
+Description=DNS health check and native-refresh confirmation (never blocked by the update lock)
+After=AdGuardHome.service
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=@IDE_HOME@/scripts/health-tick.sh
+TimeoutStartSec=4min
+Nice=10
+MemoryMax=96M

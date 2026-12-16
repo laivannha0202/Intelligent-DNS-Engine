@@ -1,0 +1,91 @@
+#!/bin/bash
+# ide - management CLI for Intelligent-DNS-Engine. Thin wrapper over the engine scripts; read-only unless noted.
+set -uo pipefail
+umask 077
+here=$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")
+. "$here/ide-env.sh"
+S=$IDE_HOME/scripts
+need_root(){ [[ $EUID == 0 ]] || { echo "ide $1: root required (use sudo)" >&2; exit 77; }; }
+usage(){ cat <<'U'
+Usage: ide <command> [args]
+  status                 services, timers, Master, resources            (read-only)
+  doctor                 full diagnosis incl. drift and DNS tests         (read-only)
+  health                 run the DNS healthcheck now                      (read-only)
+  report                 daily-style health report (JSON)                 (read-only)
+  update                 build, gate and publish the Master now           (root; shared lock)
+  discover | quality     run source discovery / quality review now        (root; shared lock)
+  qlog                   query-log intelligence candidates                (read-only)
+  source list|quarantine ID --reason T|review ID|restore ID|remove ID   source lifecycle (root for changes)
+  benchmark [args]       run performance/dns_bench.py if installed
+  backup [--secrets]     consistent backup (root)       restore DIR [--root R] [--only X] [--apply]
+  verify-backup DIR      verify a backup without touching production
+  rollback               re-publish the previous Master through the normal native-refresh path (root)
+  drift [--accept]       configuration drift report / approve current state
+  retention [--apply]    show/apply staging, revision and log retention
+  config show|get K      redacted configuration view
+  logs [unit]            journal for ide-* services
+  bootstrap              first Master build (fresh install only)
+  version
+U
+}
+cmd=${1:-}; shift || true
+case $cmd in
+  status)
+    echo "Intelligent-DNS-Engine $(cat "$IDE_HOME/VERSION" 2>/dev/null || echo '?')  AdGuard Home: $("$AGH_DIR/AdGuardHome" --version 2>/dev/null | sed 's/.*version //')"
+    systemctl is-active AdGuardHome | sed 's/^/AdGuardHome: /'
+    systemctl list-timers --all --no-pager 'ide-*' 'adguard-*' 2>/dev/null | awk 'NR==1||/timer/'
+    if [[ -L $IDE_HOME/filters/serving ]]; then echo "Master: $(wc -l <"$IDE_HOME/filters/serving/master.txt") rules, rev $(basename "$(readlink -f "$IDE_HOME/filters/serving")"), sha256 $(sha256sum "$IDE_HOME/filters/serving/master.txt" | cut -c1-16)…"; [[ -L $IDE_HOME/filters/pending ]] && echo 'Pending native refresh: yes'; fi
+    python3 "$S/governor.py" --json | python3 -c 'import json,sys;d=json.load(sys.stdin);print("Resources:",d["metrics"],"-> "+("go" if d["go"] else "DEFER "+"; ".join(d["reasons"])))';;
+  doctor)
+    rc=0
+    bash "$S/healthcheck.sh" >/dev/null 2>&1 && echo "OK   DNS healthcheck" || { echo "FAIL DNS healthcheck"; rc=1; }
+    systemctl is-active --quiet AdGuardHome && echo "OK   AdGuardHome active" || { echo "FAIL AdGuardHome inactive"; rc=1; }
+    for u in $(systemctl list-unit-files --no-legend 'ide-*.timer' 'adguard-*.timer' | awk '{print $1}'); do
+      systemctl is-enabled --quiet "$u" && systemctl is-active --quiet "$u" && echo "OK   $u enabled+active" || { echo "WARN $u not enabled/active"; }
+      s=${u%.timer}.service; r=$(systemctl show "$s" -p Result --value); [[ $r == success || $r == "" ]] || { echo "FAIL $s last result: $r"; rc=1; }
+    done
+    python3 "$S/drift.py" | sed 's/^/DRIFT /' || true
+    python3 "$S/governor.py" --quiet && echo "OK   resources" || echo "WARN resources low (background tasks will defer)"
+    [[ -f $AGH_DIR/AdGuardHome.yaml ]] && python3 - "$AGH_DIR/AdGuardHome.yaml" <<'PY'
+import sys,yaml
+c=yaml.safe_load(open(sys.argv[1]));d=c['dns']
+exposed=any(h not in('127.0.0.1','::1') for h in d['bind_hosts'])
+print('WARN open-resolver risk: listening on %s with allowed_clients empty (restrict at firewall or set allowed_clients)'%d['bind_hosts'] if exposed and not d['allowed_clients'] else 'OK   access policy: bind=%s allowed_clients=%d'%(d['bind_hosts'],len(d['allowed_clients'])))
+PY
+    exit $rc;;
+  health) exec bash "$S/healthcheck.sh";;
+  report) exec python3 "$S/report.py";;
+  update) need_root update; exec "$S/ide-run.sh" --heavy --lock-wait 600 -- "$S/update-blocklists.sh" "$@";;
+  discover) need_root discover; exec "$S/ide-run.sh" --heavy --lock-wait 600 -- python3 "$S/discover-sources.py" "$@";;
+  quality) need_root quality; exec "$S/ide-run.sh" --heavy --lock-wait 600 -- python3 "$S/source-quality.py" "$@";;
+  source) [[ ${1:-list} == list ]] || need_root source; exec python3 "$S/source_lifecycle.py" "${@:-list}";;
+  qlog) exec "$S/ide-run.sh" --light -- python3 "$S/qlog-intel.py" "$@";;
+  benchmark) b=$IDE_HOME/performance/dns_bench.py; [[ -f $b ]] || b=$here/../performance/dns_bench.py; [[ -f $b ]] || { echo 'benchmark tool not installed' >&2; exit 1; }; exec python3 "$b" "$@";;
+  backup) need_root backup; exec "$S/ide-run.sh" --heavy --lock-wait 600 -- "$S/ide-backup.sh" "$@";;
+  restore) exec "$S/restore.sh" "$@";;
+  verify-backup) exec "$S/verify-backup.sh" "$@";;
+  rollback)
+    need_root rollback; cd "$IDE_HOME" || exit 1
+    exec 8>>update.lock; flock -w 60 8 || { echo 'update.lock busy'; exit 75; }
+    [[ -L filters/pending ]] && { echo 'a native refresh is pending; wait for it to confirm or reject'; exit 1; }
+    [[ -L filters/previous ]] || { echo 'no previous revision'; exit 1; }
+    prev=$(readlink filters/previous); cur=$(readlink filters/serving)
+    [[ $prev != "$cur" ]] || { echo 'previous == serving: nothing to roll back to'; exit 1; }
+    ( cd "filters/$prev" && sha256sum --quiet -c SHA256SUMS ) || { echo 'previous revision failed checksum'; exit 1; }
+    ln -sfn "$prev" filters/.swap && mv -Tf filters/.swap filters/pending
+    install -m600 "filters/$prev/master.txt" "$AGH_DIR/userfilters/validated.txt.new" && mv -Tf "$AGH_DIR/userfilters/validated.txt.new" "$AGH_DIR/userfilters/validated.txt"
+    echo "published $prev; AdGuard Home reads it natively (<=1h, no restart); the health timer confirms or reverts it.";;
+  drift) exec python3 "$S/drift.py" "$@";;
+  retention) exec python3 "$S/retention.py" "$@";;
+  config)
+    case ${1:-show} in
+      show) sed -E 's/^(IDE_NEXTDNS_ID)=.+/\1=<set>/' "${IDE_CONF:-/etc/ide/ide.conf}";;
+      get) k=${2:?key}; [[ $k == IDE_NEXTDNS_ID ]] && { echo '<redacted>'; exit 0; }; v=${!k-}; [[ -n $v ]] && echo "$v" || exit 1;;
+      *) usage; exit 64;;
+    esac;;
+  logs) u=${1:-}; exec journalctl --no-pager -n 100 ${u:+-u "ide-$u"} -u 'ide-*' ;;
+  bootstrap) need_root bootstrap; exec "$S/bootstrap.sh";;
+  version) cat "$IDE_HOME/VERSION";;
+  -h|--help|help|'') usage;;
+  *) echo "unknown command: $cmd" >&2; usage; exit 64;;
+esac

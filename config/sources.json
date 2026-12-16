@@ -5,12 +5,6 @@
   "name": "HaGeZi Pro++:",
   "id": 1797006646
  },
- "647": {
-  "enabled": true,
-  "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_16.txt",
-  "name": "ABPVN Viet Nam",
-  "id": 1797006647
- },
  "651": {
   "enabled": true,
   "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_12.txt",
@@ -32,13 +26,13 @@
  "659": {
   "enabled": true,
   "url": "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/AWAvenue-Ads-Rule-Adguard-Only.Ads.txt",
-  "name": "AWAvenue – Only Ads",
+  "name": "AWAvenue \u2013 Only Ads",
   "id": 1797006659
  },
  "664": {
   "enabled": true,
   "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_7.txt",
-  "name": "Perflyst & Dandelion Sprout – Smart-TV",
+  "name": "Perflyst & Dandelion Sprout \u2013 Smart-TV",
   "id": 1797006664
  },
  "670": {
@@ -62,13 +56,13 @@
  "674": {
   "enabled": true,
   "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_11.txt",
-  "name": "URLhaus – Malware Protection",
+  "name": "URLhaus \u2013 Malware Protection",
   "id": 1797006674
  },
  "675": {
   "enabled": true,
   "url": "https://adguardteam.github.io/HostlistsRegistry/assets/filter_30.txt",
-  "name": "PhishTank + OpenPhish – Anti Phishing",
+  "name": "PhishTank + OpenPhish \u2013 Anti Phishing",
   "id": 1797006675
  },
  "ep": {

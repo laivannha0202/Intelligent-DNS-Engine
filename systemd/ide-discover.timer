@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly global source discovery
+
+[Timer]
+OnCalendar=Mon *-*-* 02:20:00 UTC
+RandomizedDelaySec=60min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

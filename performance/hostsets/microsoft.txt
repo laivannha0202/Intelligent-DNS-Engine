@@ -1,0 +1,7 @@
+# Microsoft public sites
+www.microsoft.com
+login.microsoftonline.com
+outlook.live.com
+www.office.com
+learn.microsoft.com
+www.bing.com

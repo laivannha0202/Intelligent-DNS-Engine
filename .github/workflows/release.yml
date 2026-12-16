@@ -1,0 +1,39 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: verify tag matches VERSION
+        run: |
+          t="${GITHUB_REF_NAME#v}"
+          if [ "$t" != "$(cat VERSION)" ]; then echo "tag $t does not match VERSION $(cat VERSION)"; exit 1; fi
+      - name: 'sanitized source archive + checksums (git archive of tracked files only)'
+        run: |
+          n="intelligent-dns-engine-${GITHUB_REF_NAME}"
+          git archive --format=tar.gz --prefix="$n/" -o "$n.tar.gz" HEAD
+          sha256sum "$n.tar.gz" > SHA256SUMS
+          tar -tzf "$n.tar.gz" | grep -E '(^|/)(\.env|ide\.conf|.*\.key|.*\.pem)$' && { echo "secret-like file in archive"; exit 1; } || true
+      - name: publish GitHub release (pre-release when the tag has a suffix)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          flag=""
+          case "$GITHUB_REF_NAME" in *-*) flag="--prerelease";; esac
+          gh release create "$GITHUB_REF_NAME" intelligent-dns-engine-*.tar.gz SHA256SUMS $flag --title "$GITHUB_REF_NAME" --notes "Sanitized source archive (git archive of tracked files) with SHA256SUMS. Verify with: sha256sum -c SHA256SUMS"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release
+          path: |
+            intelligent-dns-engine-*.tar.gz
+            SHA256SUMS

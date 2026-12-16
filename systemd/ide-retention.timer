@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily retention
+
+[Timer]
+OnCalendar=*-*-* 06:50:00 UTC
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

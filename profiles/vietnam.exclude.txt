@@ -1,0 +1,4 @@
+# Vietnam overlay additions (appended by the installer when --vietnam is used)
+zdn.vn
+zalo.me
+zaloapp.com

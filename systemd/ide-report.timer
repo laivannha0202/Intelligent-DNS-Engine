@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily health report
+
+[Timer]
+OnCalendar=*-*-* 07:10:00 UTC
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

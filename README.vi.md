@@ -1,0 +1,93 @@
+# Intelligent-DNS-Engine
+
+Công cụ lọc DNS tự quản lý, xây dựng trên AdGuard Home, dành cho máy chủ Linux ít RAM (đã kiểm chứng trên máy 2 vCPU / 952 MiB). Công cụ tự tạo danh sách chặn (gọi là "Master") từ một danh mục nguồn công khai, kiểm tra mọi bản dựng qua nhiều cổng kiểm soát, rồi mới cho AdGuard Home nạp. Không có gì được phục vụ khi chưa qua kiểm tra, và Master trước đó được giữ lại làm phương án dự phòng.
+
+Kết quả Master Blocklist không được phân phối lại. Mỗi máy tự tạo danh sách của mình từ `config/sources.json`.
+
+Phiên bản: `1.0.0-rc.1` (bản release candidate, chưa phải bản ổn định). `v0.5.0` là bản baseline Phase 5 đã làm sạch.
+
+## Liên kết nhanh
+
+- [Bắt đầu nhanh](docs/QUICK_START.md)
+- [Hướng dẫn cài đặt](docs/INSTALLATION_GUIDE.md): bản phát hành đã kiểm chứng, thiết bị DNS, router, Android, iOS/iPadOS, Windows, macOS
+- [Hướng dẫn chuyển đổi](docs/MIGRATION_GUIDE.md): tiếp nhận một AdGuard Home đang chạy
+- [Sao lưu và khôi phục](docs/BACKUP_RESTORE.md)
+- [Xử lý sự cố](docs/TROUBLESHOOTING.md)
+- [Đo hiệu năng](performance/README.md)
+- Bản tiếng Anh của trang này: [README.md](README.md)
+
+## Công cụ làm gì
+
+- Tải các danh sách nguồn trong `config/sources.json` (chỉ HTTPS, yêu cầu có điều kiện, giới hạn kích thước, tuổi tối thiểu của từng nguồn trong `config/policy.json`).
+- Loại bỏ quy tắc trùng lặp chính xác và quy tắc thừa đã được chứng minh (`engine/semdedup.py`); không bao giờ chạm vào ngoại lệ, bộ sửa đổi, regex hoặc mục tiêu `badfilter`.
+- Chạy Master qua các cổng kiểm tra xuất bản, ngữ nghĩa và hằng ngày trước khi xuất bản cho AdGuard Home.
+- Xác nhận Master bằng bộ hẹn giờ kiểm tra sức khỏe, rồi nâng cấp hoặc quay lui về bản Master trước đó.
+- Chạy bộ điều tiết tài nguyên để các tác vụ nặng bị hoãn khi thiếu bộ nhớ, tải cao, steal, swap hoặc đĩa.
+- Cung cấp sao lưu, xác minh, khôi phục, phát hiện trôi cấu hình, dọn dẹp lưu trữ và báo cáo sức khỏe qua CLI `ide`.
+- Tùy chọn: phân tích nhật ký truy vấn (báo cáo ứng viên chỉ đọc) và mô-đun chuyển tiếp NextDNS cho một số máy chủ YouTube/Reddit đã chọn.
+- Tìm nguồn ứng viên hằng tuần; mỗi lần chạy tối đa một nguồn được thăng cấp (`discover-sources.py --promote`), và nguồn đó vẫn phải qua mọi cổng cập nhật.
+
+## Công cụ không làm gì
+
+- Không chặn quảng cáo cosmetic, scriptlet, theo đường dẫn hoặc quảng cáo first-party trong trang.
+- Không chặn quảng cáo video chèn trong luồng (chèn phía máy chủ).
+- Không giải mã TLS, không cài CA, không làm proxy mở.
+
+## Trạng thái
+
+Trạng thái theo từng tính năng. "Đã kiểm thử" chỉ liệt kê những gì thực sự đã chạy; xem [Hạn chế](#hạn-chế).
+
+| Tính năng | Trạng thái | Nơi đã kiểm thử | Production hay staging |
+|---|---|---|---|
+| Trình cài đặt: kiểm tra trước, `--dry-run`, đường từ chối | Đã triển khai | Ubuntu 20.04 x86_64 | Chưa chạy trên máy production mới |
+| Trình cài đặt: cài đặt staged `--destdir` (chạy hai lần, idempotent) | Đã triển khai | Ubuntu 20.04 x86_64 | Chỉ staging |
+| Cài đặt mới từ đầu đến cuối (bootstrap và khởi động AdGuard Home) | Đã triển khai | Chưa kiểm thử | Chưa kiểm thử |
+| Quy trình cập nhật Master và các cổng kiểm tra | Đã triển khai | Đã chạy thử toàn bộ (dry run) với script tham số hóa trên máy production dưới giới hạn production: thoát 0 sau 372 giây, so sánh 28.424 tên miền với engine thật, 0 sai khác, 0/1.235 tên hợp lệ bị chặn, không OOM. Publish/confirm/rollback là mã Phase 5 không đổi (dry run không chạy các bước này) | Máy production (dry run) |
+| Khử trùng lặp ngữ nghĩa (`semdedup.py`) | Đã triển khai, 9 unit test | Python 3.8 và 3.15 | Chỉ logic |
+| Tải an toàn (`safefetch.py`), 6 unit test | Đã triển khai | Python 3.8 và 3.15 | Chỉ logic |
+| Phân tích nhật ký truy vấn (`qlog-intel`) | Đã triển khai, 13 unit test, chỉ đọc | Chạy trên nhật ký truy vấn thật 130.917 mục | Nhật ký production, chỉ đọc |
+| Sao lưu, xác minh, khôi phục, phát hiện giả mạo | Đã triển khai | Sandbox `/tmp`, Ubuntu 20.04 | Sandbox |
+| Dọn dẹp lưu trữ và phát hiện trôi cấu hình | Đã triển khai | Sandbox `/tmp`, Ubuntu 20.04 | Sandbox |
+| Bộ điều tiết tài nguyên và khóa `ide-run` | Đã triển khai | Sandbox `/tmp`, Ubuntu 20.04 | Sandbox |
+| Báo cáo sức khỏe (`report.py`) | Đã triển khai | Không nằm trong danh sách kiểm thử | Chưa kiểm thử |
+| Khám phá và đánh giá nguồn (`discover-sources.py`, `source-quality.py`) | Đã triển khai | Không nằm trong danh sách kiểm thử | Chưa kiểm thử |
+| `upgrade.sh` | Đã triển khai | Chưa kiểm thử trên máy thật | Chưa kiểm thử |
+| `uninstall.sh` | Đã triển khai | Chưa kiểm thử trên máy thật | Chưa kiểm thử |
+| `migrate.sh` | Đã triển khai (dry run) | Chưa kiểm thử với `--apply` trên máy thật | Chưa kiểm thử |
+| Chuyển tiếp NextDNS (tùy chọn) | Đã triển khai, tùy chọn | Chưa kiểm thử | Chưa kiểm thử |
+| Đo hiệu năng `performance/dns_bench.py` | Đã triển khai | Chạy bằng Python; đường PowerShell 7 chưa kiểm thử | Chưa kiểm thử |
+| CI (`.github/workflows/ci.yml`) | Đã viết, đã ghim phiên bản | Chưa chạy | Chưa chạy |
+| Ubuntu 22.04 / 24.04, Debian, ARM64 | Kiểm tra trước có liệt kê | Chưa kiểm thử | Chưa kiểm thử |
+
+Số unit test: 41 (`unittest` chuẩn: 13 `test_qlog_intel.py`, 6 `test_safefetch.py`, 9 `test_semdedup.py`, 13 `test_source_lifecycle.py`) cùng 23 kiểm tra hành vi trong `tests/sandbox.sh`.
+
+## Bố cục kho mã
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `engine/` | Script chạy (sao chép vào `$IDE_HOME/scripts`) và CLI `ide` |
+| `installer/` | `install.sh`, `preflight.sh`, `upgrade.sh`, `uninstall.sh`, `migrate.sh`, `render_config.py`, `render_units.py`, `versions.env` |
+| `systemd/` | Mẫu unit (`*.in`) và bộ hẹn giờ |
+| `profiles/` | Hồ sơ `lite`, `balanced`, `performance` và lớp phủ `vietnam` |
+| `config/` | Danh mục nguồn, chính sách, quy tắc tùy chỉnh, danh sách loại trừ, mẫu cấu hình |
+| `performance/` | Công cụ đo hiệu năng và tập máy chủ |
+| `tests/`, `tools/` | Unit test; kiểm tra cấu hình và quét quyền riêng tư |
+| `research/` | Ghi chú nghiên cứu |
+| `.github/workflows/` | `ci.yml`, `integration.yml` (thủ công), `release.yml` |
+
+Các giá trị riêng của máy chỉ nằm trong `/etc/ide/ide.conf`.
+
+## Hạn chế
+
+Xem [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) cho các sự cố vận hành. Các giới hạn đã biết:
+
+- DNS không thể chặn quảng cáo cosmetic, scriptlet, theo đường dẫn, first-party hoặc quảng cáo video trong luồng.
+- DoQ, DoH và DoT cần chứng chỉ của riêng bạn; không kèm chứng chỉ nào.
+- Ubuntu 20.04 đã hết hỗ trợ chuẩn. Hệ điều hành này được cho phép vì lý do tương thích và không khuyến nghị cho triển khai mới hướng Internet.
+- `config/p2/blind.tsv` và `config/p2/marginal.tsv` là mẫu tên miền có nhãn, lấy từ danh sách của bên thứ ba; việc rà soát giấy phép đang chờ trước khi công bố.
+- Chưa chọn giấy phép cho dự án; `LICENSE.md` ghi mọi quyền được bảo lưu chờ chủ sở hữu quyết định.
+- Hệ quả điều khoản dịch vụ của chuyển tiếp NextDNS chưa được xác minh.
+
+## Quy ước tài liệu
+
+Tài liệu ngắn gọn, theo tác vụ. Lệnh dùng giá trị giữ chỗ: `203.0.113.10` (địa chỉ ví dụ), `example.com`, `YOUR_HOST`, `/opt/intelligent-dns-engine`.

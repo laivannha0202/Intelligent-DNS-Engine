@@ -1,0 +1,10 @@
+[Unit]
+Description=Weekly configuration backup
+
+[Timer]
+OnCalendar=Sun *-*-* 01:30:00 UTC
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

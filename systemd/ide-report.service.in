@@ -1,0 +1,18 @@
+[Unit]
+Description=Daily health report (read-only)
+After=AdGuardHome.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=@IDE_HOME@
+UMask=0077
+SuccessExitStatus=75
+ExecStart=@IDE_HOME@/scripts/ide-run.sh --light -- @IDE_HOME@/scripts/report.py
+Nice=15
+CPUQuota=@LIMIT_QLOG_CPU@
+MemoryMax=@LIMIT_QLOG_MEM@
+TimeoutStartSec=10min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=@IDE_HOME@
+PrivateTmp=yes

@@ -1,0 +1,7 @@
+# Chat and conferencing public sites
+discord.com
+web.telegram.org
+zoom.us
+slack.com
+signal.org
+line.me

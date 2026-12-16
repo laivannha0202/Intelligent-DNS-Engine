@@ -1,0 +1,16 @@
+[Unit]
+Description=AdGuard Home: network-level blocker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=@AGH_DIR@/AdGuardHome -s run
+WorkingDirectory=@AGH_DIR@
+Restart=always
+RestartSec=10
+StartLimitIntervalSec=60
+StartLimitBurst=10
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

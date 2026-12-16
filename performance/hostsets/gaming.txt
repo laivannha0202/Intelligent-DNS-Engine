@@ -1,0 +1,9 @@
+# Game store and publisher public sites
+store.steampowered.com
+www.epicgames.com
+www.ea.com
+www.ubisoft.com
+www.riotgames.com
+www.playstation.com
+www.xbox.com
+www.nintendo.com

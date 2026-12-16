@@ -10,7 +10,7 @@ Status ladder: discovered -> rejected | watch | qualified -> promotable (qualifi
 applies every gate and automatic rollback."""
 import argparse,collections,concurrent.futures as cf,datetime as dt,hashlib,json,math,os,re,subprocess,sys,time,urllib.error,urllib.parse,urllib.request
 from pathlib import Path
-import idecfg
+import idecfg,safefetch
 os.chdir(idecfg.HOME);os.umask(0o077)
 REG=Path('config/sources-registry.json');STAGE=Path('staging/discovery');STAGE.mkdir(parents=True,exist_ok=True)
 UA={'User-Agent':idecfg.UA}
@@ -24,11 +24,8 @@ CB_Q=['blocklist','adblock','hosts','dns filter']
 OPEN_LIC={'mit','apache-2.0','gpl-3.0','gpl-2.0','lgpl-3.0','agpl-3.0','bsd-3-clause','bsd-2-clause','cc0-1.0','unlicense','cc-by-sa-4.0','cc-by-4.0','mpl-2.0','isc','wtfpl','gpl-3.0-only','gpl-3.0-or-later','cc-by-sa-3.0'}
 def log(*a):print(*a,flush=True)
 def get(url,headers=None,timeout=25,maxb=4*1024*1024,raw=False):
-    req=urllib.request.Request(url,headers={**UA,**(headers or {})})
-    with urllib.request.urlopen(req,timeout=timeout) as r:
-        data=r.read(maxb+1)
-        if len(data)>maxb:raise ValueError('too large')
-        return (data,dict(r.headers)) if raw else json.loads(data.decode('utf-8','replace'))
+    data,hdr=safefetch.fetch(url,maxbytes=maxb,timeout=timeout,headers={**UA,**(headers or {})},ua=UA['User-Agent'])
+    return (data,hdr) if raw else json.loads(data.decode('utf-8','replace'))
 def safe_get(url,**kw):
     try:return get(url,**kw)
     except urllib.error.HTTPError as e:

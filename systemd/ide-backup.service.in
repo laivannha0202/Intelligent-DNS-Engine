@@ -1,0 +1,13 @@
+[Unit]
+Description=Consistent configuration backup (no secrets) with retention
+
+[Service]
+Type=oneshot
+UMask=0077
+SuccessExitStatus=75
+ExecStart=@IDE_HOME@/scripts/ide-run.sh --heavy --lock-wait 600 -- @IDE_HOME@/scripts/ide-backup.sh
+Nice=15
+CPUQuota=@LIMIT_QLOG_CPU@
+MemoryMax=@LIMIT_QLOG_MEM@
+TimeoutStartSec=15min
+NoNewPrivileges=yes

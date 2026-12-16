@@ -1,0 +1,8 @@
+# Meta consumer properties (public hostnames)
+www.facebook.com
+www.instagram.com
+www.whatsapp.com
+www.messenger.com
+about.meta.com
+developers.facebook.com
+threads.net

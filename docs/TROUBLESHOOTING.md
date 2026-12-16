@@ -1,0 +1,345 @@
+# Troubleshooting
+
+Start with these commands on the server (as root or with `sudo`):
+
+```bash
+ide status
+ide doctor
+ide health
+ide logs
+ide drift
+```
+
+`ide status` prints the governor metrics. `ide doctor` checks the installation. `ide drift` reports changes from the recorded state; it never reverts them.
+
+## Exit code 75 (deferred)
+
+A task that needs the governor or the update lock exits 75 when it is deferred. The systemd units set `SuccessExitStatus=75`, so a deferred run is not a failure.
+
+Deferral happens when the governor sees pressure. Thresholds in `engine/governor.py`:
+
+| Metric | Defers when |
+|---|---|
+| `MemAvailable` | below 330000 kB |
+| Memory PSI avg10 | above 10 |
+| Load per CPU | above 1.5 |
+| CPU steal | above 20% |
+| Swap-in rate | above 200 pages/s |
+| Free disk | below 1024 MiB |
+
+Check the reason in the deferred log:
+
+```bash
+tail -n 20 /opt/intelligent-dns-engine/logs/deferred.log
+ide status
+```
+
+Wait for the next timer run, or trigger it when the host is idle: `sudo ide update`. Do not lower the thresholds to force a run on a host already under pressure.
+
+Note: the lock wait for update is 600 s (`--lock-wait 600`), and for discover, quality and retention it is 3000 s.
+
+## Lock problems
+
+Heavy tasks share `$IDE_HOME/update.lock` (flock). The kernel releases the lock when the holding process dies, so a stale lock file is not a stuck lock. If a task waits too long:
+
+```bash
+systemctl list-units 'ide-*' 'adguard-*' --state=running
+ps -eo pid,etime,cmd | grep -E 'update|discover|quality|retention|backup'
+```
+
+Stop the running unit if it is hung, not the lock file:
+
+```bash
+sudo systemctl stop ide-master-update.service
+```
+
+The health check uses `health.lock` and is never blocked by builds.
+
+## Health failures
+
+`health-tick.sh` runs every 5 minutes. It writes `logs/health.fail` on failure. After 3 consecutive failures it restarts AdGuard Home.
+
+```bash
+cat /opt/intelligent-dns-engine/logs/health.fail
+ide health
+journalctl -u ide-health -n 50 --no-pager
+```
+
+If AdGuard Home keeps restarting, check memory first (`ide status`), then the AdGuard log:
+
+```bash
+journalctl -u AdGuardHome -n 100 --no-pager
+```
+
+## Master not updating or rejected
+
+The Master is validated before it is served. A candidate can be rejected by a gate (`publish-gate.py`, `semantic-gate.py`, `gate.py`) or by confirmation (`confirm-master.sh`). On rejection the previous Master stays, and the candidate moves to `filters/rejected`.
+
+Check:
+
+```bash
+ide report
+ls -l /opt/intelligent-dns-engine/filters/
+journalctl -u ide-master-update -n 200 --no-pager
+```
+
+- `filters/pending` present: a candidate is awaiting confirmation. Wait for the health timer, or see below.
+- A rule rejected with `review production drift`: AdGuard Home has `user_rules` or `whitelist_filters`. Remove the rules added in the UI. Do not add rules there (see [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md#12-custom-rules-and-allowlist)).
+- Rejection by the volume or shared-suffix guard: the new list differs too much from the last good build. Check the source changes before forcing anything.
+
+To return to the previous Master:
+
+```bash
+sudo ide rollback
+```
+
+`ide rollback` refuses while `filters/pending` exists.
+
+## A site is blocked that should not be
+
+1. Find the rule that blocks it. Query AdGuard Home's query log in the admin UI (reached through the SSH tunnel) or `dig` the name.
+2. Decide the fix:
+   - The source list is wrong: change `config/sources.json` (or remove the source), then `sudo ide update`.
+   - A hosts-style conversion blocks a service you use: add the registrable domain or host to `config/p3-exclude.txt`, then `sudo ide update`.
+   - A block rule you added yourself is wrong: remove it from `config/custom-block.txt`, then `sudo ide update`.
+3. Record the evidence in the commit message or as a comment.
+
+`filters/custom-allow.txt` and `config/qlog-fp.txt` do not allow names in the Master. See the allowlist table in [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md#12-custom-rules-and-allowlist).
+
+## DNS not answering
+
+```bash
+ss -lntup | grep -E ':53|:853|:443'
+systemctl status AdGuardHome --no-pager
+dig @203.0.113.10 example.com +short
+dig @203.0.113.10 example.com +tcp +short
+```
+
+Check in order:
+
+1. The listen address matches `IDE_DNS_ADDR` in `/etc/ide/ide.conf`.
+2. The client is inside an `--allow-client` CIDR. Connections from outside it are refused by design.
+3. The firewall allows the port from that client (see [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md#5-firewall)).
+4. Port 53 is not held by `systemd-resolved` or another resolver on the listen address. Preflight refuses the install if it is in use, but services can start later.
+
+## Encrypted DNS (DoH, DoT, DoQ) fails
+
+- TLS is enabled only when `--tls-host`, `--tls-cert` and `--tls-key` were all given at install time. Check `ide config show | grep IDE_TLS_HOST`.
+- The certificate must match the hostname and be readable by AdGuard Home.
+- Ports: 443/TCP for DoH, 853/TCP for DoT, 853/UDP for DoQ must be open to the client.
+- Test from a machine inside the allowed network:
+
+```bash
+curl -v --http2 "https://dns.example.com/dns-query?dns=AAABAAABAAAAAAAAB2V4YW1wbGUDY29tAAABAAE"
+```
+
+Client configuration steps for DoH/DoT on Android, iOS, Windows and macOS have not been tested by the project; check the current device settings.
+
+## Clients still see ads
+
+- The client uses hard-coded DNS, its own encrypted DNS, or IPv6 DNS that bypasses the server. Check the device's DNS settings and the router's IPv6 settings.
+- The ad is served in-page (cosmetic, first-party), in a video stream, or from a path rather than a domain. DNS cannot block those. See the limits in [README.md](../README.md).
+- Clear the device or browser DNS cache, or wait for the TTL.
+
+For YouTube or Reddit specifically: the optional NextDNS relay (`IDE_NEXTDNS_ID`) does not stop in-stream (SSAI) ads, and its terms of service are unverified.
+
+## Benchmark or performance problems
+
+- `ide benchmark` needs `performance/` and its own flags; see [performance/README.md](../performance/README.md).
+- The PowerShell 7 path (`performance/cdn-bench.ps1`) is not tested.
+- High memory: AdGuard Home with a 577,697-rule Master measured about 175–183 MiB RSS on the `lite` profile. The `performance` profile uses a larger cache (128 MiB) and needs more RAM.
+
+## Backup or restore problems
+
+- `ide verify-backup DIR` fails: the archive or `SHA256SUMS` changed since the backup. Restore from another copy.
+- `ide restore DIR` without `--apply` only prints; add `--apply` only after you have checked it with `--root`.
+- See [BACKUP_RESTORE.md](BACKUP_RESTORE.md).
+
+## Install or upgrade problems
+
+- Preflight blocks: RAM below 700 MiB, free disk below 3072 MiB, Python below 3.8, no systemd, or port 53 in use. Fix the reason and rerun.
+- `install.sh` refuses to overwrite an existing AdGuard Home: use `--migrate` or [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md).
+- Re-applying files to an existing install: `--repair`.
+- Installer log: `/var/log/ide-install.log`.
+- `upgrade.sh` and `uninstall.sh` have not been tested on a real host. Take a backup first.
+
+## Known limits (not bugs)
+
+- DNS cannot block cosmetic, scriptlet, path-based or first-party in-page ads, or in-stream video ads.
+- No TLS interception, no CA installation, no open proxy by design.
+- DoQ, DoH and DoT need your own certificate.
+- Master output is not redistributed; each host builds its own from `config/sources.json`.
+
+---
+
+## Tiếng Việt
+
+Bắt đầu bằng các lệnh sau trên máy chủ (bằng root hoặc `sudo`):
+
+```bash
+ide status
+ide doctor
+ide health
+ide logs
+ide drift
+```
+
+`ide status` in các chỉ số của bộ điều tiết. `ide doctor` kiểm tra cài đặt. `ide drift` báo các thay đổi so với trạng thái đã ghi; nó không bao giờ hoàn lại.
+
+## Mã thoát 75 (bị hoãn)
+
+Tác vụ cần bộ điều tiết hoặc khóa cập nhật sẽ thoát với mã 75 khi bị hoãn. Các unit systemd đặt `SuccessExitStatus=75`, nên lần chạy bị hoãn không phải là lỗi.
+
+Việc hoãn xảy ra khi bộ điều tiết thấy áp lực tài nguyên. Ngưỡng trong `engine/governor.py`:
+
+| Chỉ số | Hoãn khi |
+|---|---|
+| `MemAvailable` | dưới 330000 kB |
+| PSI bộ nhớ avg10 | trên 10 |
+| Tải trên mỗi CPU | trên 1.5 |
+| CPU steal | trên 20% |
+| Tốc độ swap-in | trên 200 trang/giây |
+| Đĩa trống | dưới 1024 MiB |
+
+Xem lý do trong nhật ký bị hoãn:
+
+```bash
+tail -n 20 /opt/intelligent-dns-engine/logs/deferred.log
+ide status
+```
+
+Chờ lần chạy kế tiếp của bộ hẹn giờ, hoặc kích hoạt khi máy rảnh: `sudo ide update`. Đừng hạ ngưỡng để ép chạy trên máy đang chịu áp lực.
+
+Lưu ý: thời gian chờ khóa cho cập nhật là 600 giây (`--lock-wait 600`), còn cho khám phá, chất lượng và lưu giữ là 3000 giây.
+
+## Sự cố khóa
+
+Các tác vụ nặng dùng chung `$IDE_HOME/update.lock` (flock). Kernel giải phóng khóa khi tiến trình giữ nó chết, nên tệp khóa cũ không có nghĩa là khóa bị kẹt. Nếu một tác vụ chờ quá lâu:
+
+```bash
+systemctl list-units 'ide-*' 'adguard-*' --state=running
+ps -eo pid,etime,cmd | grep -E 'update|discover|quality|retention|backup'
+```
+
+Dừng unit đang chạy nếu nó bị treo, không phải tệp khóa:
+
+```bash
+sudo systemctl stop ide-master-update.service
+```
+
+Kiểm tra sức khỏe dùng `health.lock` và không bao giờ bị các lần dựng chặn.
+
+## Lỗi kiểm tra sức khỏe
+
+`health-tick.sh` chạy mỗi 5 phút. Khi lỗi, nó ghi `logs/health.fail`. Sau 3 lỗi liên tiếp, nó khởi động lại AdGuard Home.
+
+```bash
+cat /opt/intelligent-dns-engine/logs/health.fail
+ide health
+journalctl -u ide-health -n 50 --no-pager
+```
+
+Nếu AdGuard Home liên tục khởi động lại, kiểm tra bộ nhớ trước (`ide status`), rồi nhật ký AdGuard:
+
+```bash
+journalctl -u AdGuardHome -n 100 --no-pager
+```
+
+## Master không cập nhật hoặc bị từ chối
+
+Master được kiểm tra trước khi phục vụ. Một ứng viên có thể bị từ chối bởi một cổng (`publish-gate.py`, `semantic-gate.py`, `gate.py`) hoặc bởi bước xác nhận (`confirm-master.sh`). Khi bị từ chối, Master trước đó được giữ lại và ứng viên chuyển vào `filters/rejected`.
+
+Kiểm tra:
+
+```bash
+ide report
+ls -l /opt/intelligent-dns-engine/filters/
+journalctl -u ide-master-update -n 200 --no-pager
+```
+
+- Có `filters/pending`: một ứng viên đang chờ xác nhận. Chờ bộ hẹn giờ kiểm tra sức khỏe, hoặc xem bên dưới.
+- Quy tắc bị từ chối với `review production drift`: AdGuard Home có `user_rules` hoặc `whitelist_filters`. Xóa các quy tắc đã thêm trong giao diện. Không thêm quy tắc ở đó (xem [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md#12-quy-tắc-tùy-chỉnh-và-danh-sách-cho-phép)).
+- Bị từ chối bởi cổng khối lượng hoặc hậu tố dùng chung: danh sách mới khác quá nhiều so với bản dựng tốt gần nhất. Kiểm tra thay đổi nguồn trước khi ép.
+
+Để quay về Master trước đó:
+
+```bash
+sudo ide rollback
+```
+
+`ide rollback` từ chối chạy khi `filters/pending` tồn tại.
+
+## Một trang bị chặn nhầm
+
+1. Tìm quy tắc đang chặn. Xem nhật ký truy vấn của AdGuard Home trong giao diện quản trị (qua đường hầm SSH) hoặc `dig` tên miền.
+2. Quyết định cách sửa:
+   - Danh sách nguồn sai: đổi `config/sources.json` (hoặc xóa nguồn), rồi `sudo ide update`.
+   - Chuyển đổi kiểu hosts chặn một dịch vụ bạn dùng: thêm tên miền gốc hoặc host vào `config/p3-exclude.txt`, rồi `sudo ide update`.
+   - Một quy tắc chặn do bạn thêm bị sai: xóa khỏi `config/custom-block.txt`, rồi `sudo ide update`.
+3. Ghi bằng chứng vào thông điệp commit hoặc dưới dạng chú thích.
+
+`filters/custom-allow.txt` và `config/qlog-fp.txt` không cho phép tên nào trong Master. Xem bảng danh sách cho phép trong [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md#12-quy-tắc-tùy-chỉnh-và-danh-sách-cho-phép).
+
+## DNS không trả lời
+
+```bash
+ss -lntup | grep -E ':53|:853|:443'
+systemctl status AdGuardHome --no-pager
+dig @203.0.113.10 example.com +short
+dig @203.0.113.10 example.com +tcp +short
+```
+
+Kiểm tra theo thứ tự:
+
+1. Địa chỉ lắng nghe khớp với `IDE_DNS_ADDR` trong `/etc/ide/ide.conf`.
+2. Client nằm trong một CIDR `--allow-client`. Kết nối từ ngoài đó bị từ chối theo thiết kế.
+3. Tường lửa cho phép cổng từ client đó (xem [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md#5-tường-lửa)).
+4. Cổng 53 không bị `systemd-resolved` hoặc bộ phân giải khác giữ trên địa chỉ lắng nghe. Preflight từ chối cài nếu cổng đang dùng, nhưng dịch vụ có thể khởi động sau.
+
+## DNS mã hóa (DoH, DoT, DoQ) lỗi
+
+- TLS chỉ bật khi đã truyền đủ `--tls-host`, `--tls-cert` và `--tls-key` lúc cài. Kiểm tra `ide config show | grep IDE_TLS_HOST`.
+- Chứng chỉ phải khớp tên máy và AdGuard Home đọc được.
+- Cổng: 443/TCP cho DoH, 853/TCP cho DoT, 853/UDP cho DoQ phải mở tới client.
+- Kiểm tra từ máy trong mạng được phép:
+
+```bash
+curl -v --http2 "https://dns.example.com/dns-query?dns=AAABAAABAAAAAAAAB2V4YW1wbGUDY29tAAABAAE"
+```
+
+Các bước cấu hình client DoH/DoT trên Android, iOS, Windows và macOS dự án chưa kiểm thử; hãy kiểm tra cài đặt thiết bị hiện tại.
+
+## Client vẫn thấy quảng cáo
+
+- Client dùng DNS cố định, DNS mã hóa riêng, hoặc DNS IPv6 đi vòng qua máy chủ. Kiểm tra cài đặt DNS của thiết bị và cài đặt IPv6 của router.
+- Quảng cáo được phục vụ trong trang (cosmetic, first-party), trong luồng video, hoặc từ một đường dẫn chứ không phải tên miền. DNS không chặn được những loại đó. Xem giới hạn trong [README.vi.md](../README.vi.md).
+- Xóa cache DNS của thiết bị hoặc trình duyệt, hoặc chờ TTL hết hạn.
+
+Riêng YouTube hoặc Reddit: chuyển tiếp NextDNS tùy chọn (`IDE_NEXTDNS_ID`) không chặn được quảng cáo trong luồng (SSAI), và điều khoản dịch vụ của nó chưa được xác minh.
+
+## Vấn đề đo hiệu năng hoặc hiệu năng
+
+- `ide benchmark` cần thư mục `performance/` và các tham số riêng; xem [performance/README.md](../performance/README.md).
+- Đường PowerShell 7 (`performance/cdn-bench.ps1`) chưa được kiểm thử.
+- Bộ nhớ cao: AdGuard Home với Master 577.697 quy tắc đo được khoảng 175–183 MiB RSS trên hồ sơ `lite`. Hồ sơ `performance` dùng bộ nhớ đệm lớn hơn (128 MiB) và cần nhiều RAM hơn.
+
+## Vấn đề sao lưu hoặc khôi phục
+
+- `ide verify-backup DIR` lỗi: tệp nén hoặc `SHA256SUMS` đã thay đổi kể từ khi sao lưu. Khôi phục từ bản sao khác.
+- `ide restore DIR` không có `--apply` chỉ in ra; chỉ thêm `--apply` sau khi đã kiểm tra với `--root`.
+- Xem [BACKUP_RESTORE.md](BACKUP_RESTORE.md).
+
+## Vấn đề cài đặt hoặc nâng cấp
+
+- Preflight chặn: RAM dưới 700 MiB, đĩa trống dưới 3072 MiB, Python dưới 3.8, không có systemd, hoặc cổng 53 đang dùng. Sửa nguyên nhân rồi chạy lại.
+- `install.sh` từ chối ghi đè AdGuard Home đang có: dùng `--migrate` hoặc [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md).
+- Áp dụng lại tệp cho cài đặt có sẵn: `--repair`.
+- Nhật ký cài đặt: `/var/log/ide-install.log`.
+- `upgrade.sh` và `uninstall.sh` chưa được kiểm thử trên máy thật. Sao lưu trước.
+
+## Giới hạn đã biết (không phải lỗi)
+
+- DNS không chặn được quảng cáo cosmetic, scriptlet, theo đường dẫn, first-party trong trang, hay quảng cáo video trong luồng.
+- Không có giải mã TLS, không cài CA, không có proxy mở theo thiết kế.
+- DoQ, DoH và DoT cần chứng chỉ riêng của bạn.
+- Đầu ra Master không được phân phối lại; mỗi máy tự dựng từ `config/sources.json`.

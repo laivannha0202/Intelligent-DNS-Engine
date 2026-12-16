@@ -1,0 +1,10 @@
+[Unit]
+Description=Monthly source quality evaluation
+
+[Timer]
+OnCalendar=*-*-01 04:10:00 UTC
+RandomizedDelaySec=45min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

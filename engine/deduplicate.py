@@ -1,10 +1,10 @@
 #!/usr/bin/python3
 import csv,collections,hashlib,json,os,re,sys,subprocess as sp,shutil,itertools,time
 from pathlib import Path
-import idecfg
+import idecfg,safefetch
 os.umask(0o077);os.chdir(idecfg.HOME)
 sources=json.load(open(os.environ.get('SRC_CFG','config/sources.json')));aux=[i for i,x in sources.items() if x.get('convert')=='exceptions'];conv=[i for i,x in sources.items() if x.get('convert')=='plain'];ids=[i for i in sources if i not in aux];old=Path('filters/current');dest=Path(sys.argv[1]);src=dest/'sources';src.mkdir(parents=True);(src/'raw').mkdir()
-profiles={'A':['673','674','675'],'B':['646','670','647','673','674','675'],'C':ids}
+profiles={'A':[i for i in ['673','674','675'] if i in ids],'B':[i for i in ['646','670','647','673','674','675'] if i in ids],'C':ids}   # A/B are diagnostic subsets; sources absent from a profile are skipped
 security={'651','670','674','675'}
 def group(i):return 'vietnam' if i=='647' else 'security' if i in security else 'ads'
 def prior_size(p):return p.stat().st_size
@@ -29,6 +29,7 @@ if sys.argv[2]=='download':
   hdr=src/(i+'.hdr');cmd=['curl','--proto','=https','--max-time','35','--connect-timeout','6','--retry','2','--max-filesize',limit,'-fsS','-D',str(hdr),'-o',str(path),'-w','%{http_code}']
   if serving.exists() and st.get('etag'):cmd+=['-H','If-None-Match: '+st['etag']]
   elif serving.exists() and st.get('lm'):cmd+=['-H','If-Modified-Since: '+st['lm']]
+  safefetch.validate_url(sources[i]['url'])
   code=sp.check_output(cmd+[sources[i]['url']],text=True).strip()
   head={k.strip().lower():v.strip() for k,v in (l.split(':',1) for l in hdr.read_text(errors='replace').splitlines() if ':' in l)};hdr.unlink()
   if code=='304':

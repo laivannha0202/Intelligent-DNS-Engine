@@ -1,0 +1,9 @@
+# Vietnamese public news, e-commerce and telecom sites
+vnexpress.net
+tuoitre.vn
+zingnews.vn
+dantri.com.vn
+vietnamnet.vn
+tiki.vn
+shopee.vn
+vnpt.vn

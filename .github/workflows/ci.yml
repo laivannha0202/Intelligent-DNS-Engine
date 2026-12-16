@@ -1,0 +1,94 @@
+name: ci
+on:
+  push:
+    branches: [main, develop, 'feature/**']
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  python:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ['3.8', '3.10', '3.12']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install --no-cache-dir 'PyYAML==6.0.2'
+      - run: python -m compileall -q engine installer tools tests performance
+      - run: python -m unittest discover -s tests -v
+      - run: python tools/validate_config.py
+  shell:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: bash -n on every script
+        run: for f in engine/*.sh engine/ide installer/*.sh; do bash -n "$f"; done
+      - name: shellcheck (errors everywhere; warnings on scripts written for v1.0)
+        run: |
+          shellcheck --severity=error engine/*.sh engine/ide installer/*.sh
+          shellcheck --severity=warning engine/ide-run.sh engine/ide-backup.sh engine/restore.sh engine/verify-backup.sh engine/bootstrap.sh engine/ide installer/*.sh
+  sandbox:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get install -y --no-install-recommends python3-yaml
+      - name: scheduler, backup/restore, retention and drift behaviour tests
+        run: bash tests/sandbox.sh
+  secrets:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks 8.30.1 (pinned, checksum verified)
+        run: |
+          set -euo pipefail
+          v=8.30.1
+          curl -fsSL -o gl.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${v}/gitleaks_${v}_linux_x64.tar.gz"
+          curl -fsSL -o gl.sums "https://github.com/gitleaks/gitleaks/releases/download/v${v}/gitleaks_${v}_checksums.txt"
+          grep " gitleaks_${v}_linux_x64.tar.gz\$" gl.sums | sha256sum -c -
+          tar -xzf gl.tgz gitleaks
+          ./gitleaks detect --redact --no-banner -v
+      - run: python3 tools/privacy_scan.py
+  installer:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: preflight
+        run: bash installer/preflight.sh --listen-ip 127.0.0.1 || true
+      - name: installer dry-run
+        run: sudo bash installer/install.sh --dry-run -y --profile lite --vietnam
+      - name: refuses open resolver without allow-client
+        run: |
+          if bash installer/install.sh --dry-run -y --listen-ip 203.0.113.9; then echo "should have refused"; exit 1; fi
+      - name: staged install (destdir, no services)
+        run: |
+          set -euo pipefail
+          d=$(mktemp -d)
+          sudo bash installer/install.sh -y --destdir "$d" --no-agh-install --skip-bootstrap --profile balanced --prefix /opt/ide --agh-dir /opt/AGH
+          test -x "$d/opt/ide/scripts/ide-run.sh"; test -f "$d/etc/ide/ide.conf"; test -f "$d/etc/systemd/system/ide-master-update.timer"
+          sudo grep -q 'IDE_PROFILE=balanced' "$d/etc/ide/ide.conf"
+          sudo bash installer/install.sh -y --destdir "$d" --no-agh-install --skip-bootstrap --profile balanced --prefix /opt/ide --agh-dir /opt/AGH   # idempotent re-run

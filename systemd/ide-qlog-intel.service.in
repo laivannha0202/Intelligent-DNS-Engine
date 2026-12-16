@@ -1,0 +1,24 @@
+[Unit]
+Description=Query-log intelligence (read-only candidate generation)
+After=network-online.target AdGuardHome.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@IDE_HOME@
+UMask=0077
+# 75 = deferred by the resource governor or lock busy: not a failure
+SuccessExitStatus=75
+ExecStart=@IDE_HOME@/scripts/ide-run.sh --light -- @IDE_HOME@/scripts/qlog-intel.py
+Nice=15
+CPUWeight=20
+CPUQuota=@LIMIT_QLOG_CPU@
+MemoryHigh=@LIMIT_QLOG_MEM_HIGH@
+MemoryMax=@LIMIT_QLOG_MEM@
+TasksMax=48
+TimeoutStartSec=15min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=@IDE_HOME@ @AGH_DIR@/userfilters
+ProtectHome=yes
+PrivateTmp=yes

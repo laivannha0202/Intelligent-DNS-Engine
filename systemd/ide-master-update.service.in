@@ -1,0 +1,24 @@
+[Unit]
+Description=Verify, build, gate and publish the local Master blocklist
+After=network-online.target AdGuardHome.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=@IDE_HOME@
+UMask=0077
+# 75 = deferred by the resource governor or lock busy: not a failure
+SuccessExitStatus=75
+ExecStart=@IDE_HOME@/scripts/ide-run.sh --heavy --lock-wait 600 -- @IDE_HOME@/scripts/update-blocklists.sh
+Nice=15
+CPUWeight=20
+CPUQuota=@LIMIT_UPDATE_CPU@
+MemoryHigh=@LIMIT_UPDATE_MEM_HIGH@
+MemoryMax=@LIMIT_UPDATE_MEM@
+TasksMax=48
+TimeoutStartSec=20min
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=@IDE_HOME@ @AGH_DIR@/userfilters
+ProtectHome=yes
+PrivateTmp=yes

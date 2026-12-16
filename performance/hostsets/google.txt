@@ -1,0 +1,9 @@
+# Google consumer and API endpoints (public hostnames)
+www.google.com
+accounts.google.com
+www.gstatic.com
+fonts.googleapis.com
+www.googleapis.com
+play.google.com
+translate.google.com
+drive.google.com

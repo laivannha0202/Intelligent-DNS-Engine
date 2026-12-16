@@ -1,0 +1,7 @@
+# Apple public sites
+www.apple.com
+support.apple.com
+appleid.apple.com
+www.icloud.com
+developer.apple.com
+itunes.apple.com

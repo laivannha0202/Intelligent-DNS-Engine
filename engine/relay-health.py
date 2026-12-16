@@ -22,11 +22,21 @@ def tls(ip,host):
         c=ssl.create_default_context();w=c.wrap_socket(s,server_hostname=host);w.close()
         return {'tcp_ms':round(tc,1),'tls_ms':round((time.perf_counter()-t0)*1000,1),'ok':True}
     except Exception as e:return {'ok':False,'err':str(e)[:60]}
+KFILE='config/relay-known.json'
+if not KNOWN:   # trust-on-first-use: learn the relay address set once, alert on later changes
+    if os.path.exists(KFILE):KNOWN=set(json.load(open(KFILE)))
+    else:
+        learned=set()
+        for n in RELAYED[:3]:
+            try:learned|=set(nextdns(n))
+            except Exception:pass
+        if learned:
+            json.dump(sorted(learned),open(KFILE,'w'));KNOWN=learned;print('learned relay address set',len(learned))
 st={'ts':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'relay':{},'drift':[],'alerts':[]}
 for n in RELAYED:
     ips=dig(n)
     if not ips:st['alerts'].append('no answer '+n);continue
-    if not set(ips)<=KNOWN:st['alerts'].append('relay IP set changed for %s: %s'%(n,ips))
+    if KNOWN and not set(ips)<=KNOWN:st['alerts'].append('relay IP set changed for %s: %s'%(n,ips))
     h=tls(ips[0],n);st['relay'][n]={'ip':ips[0],**h}
     if not h['ok']:st['alerts'].append('relay unreachable %s %s'%(n,ips[0]))
 for n in DIRECT:

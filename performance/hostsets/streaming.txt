@@ -1,0 +1,8 @@
+# Video and audio streaming public sites
+www.netflix.com
+www.youtube.com
+www.twitch.tv
+open.spotify.com
+www.disneyplus.com
+www.primevideo.com
+www.hulu.com
