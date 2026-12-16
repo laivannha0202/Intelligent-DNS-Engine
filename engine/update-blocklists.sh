@@ -24,7 +24,11 @@ if [[ $rc != 0 && $rc != 3 ]] && python3 scripts/quarantine-discovered.py; then
  echo 'Retrying after quarantining auto-promoted sources'; find "$stage" -mindepth 1 -delete
  rc=0; python3 scripts/deduplicate.py "$stage" download || rc=$?
 fi
-if [[ $rc == 3 ]]; then echo 'No source changed; nothing reloaded'; exit 0; fi
+if [[ $rc == 3 ]]; then   # nothing to build or reload, but the check results (ETag, last checked, failure/backoff state) must still be saved, atomically
+ echo 'No source changed; nothing reloaded'
+ install -m600 "$stage/fetch-state.json" config/fetch-state.json.new && mv -f config/fetch-state.json.new config/fetch-state.json
+ exit 0
+fi
 [[ $rc == 0 ]] || exit $rc
 cat "$stage"/C/master-{ads,security,vietnam}.txt >"$stage/master.txt"
 python3 scripts/publish-gate.py "$stage"
@@ -37,7 +41,7 @@ unshare -n sh -ec 'ip link set lo up; exec python3 scripts/gate.py "$1" "$1" dai
 scripts/healthcheck.sh
 awk '/MemAvailable:/ {exit ($2<320000)}' /proc/meminfo
 [[ $# == 0 ]] || exit 0
-if cmp -s "$stage/master.txt" "$target"; then echo 'Rules unchanged after normalization'; cp "$stage/fetch-state.json" config/fetch-state.json; exit 0; fi
+if cmp -s "$stage/master.txt" "$target"; then echo 'Rules unchanged after normalization'; install -m600 "$stage/fetch-state.json" config/fetch-state.json.new && mv -f config/fetch-state.json.new config/fetch-state.json; exit 0; fi
 cmp "$target" filters/serving/master.txt
 install -m600 "$stage/master.txt" "$target.new"
 ln -s "$(basename "$stage")" filters/pending

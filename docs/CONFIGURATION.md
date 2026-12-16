@@ -73,6 +73,19 @@ Used when a key is missing. Variables already set in the environment are not ove
 
 The `IDE_MAX_STEAL` and `IDE_MAX_SWAPIN` values are governor defaults in `governor.py`. The profile files do not set them.
 
+### Health, locks and scheduling
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `IDE_UPSTREAMS` | `tls://dns.google https://dns.google/dns-query` | Space-separated upstreams. Overrides the defaults, like repeated `install.sh --upstream`. Use IP literals such as `tls://8.8.8.8` where plain DNS or resolver hostnames are blocked |
+| `IDE_LOCK_WAIT` | 600 | Seconds `migrate.sh`, `upgrade.sh` and `restore.sh` wait for `update.lock` |
+| `IDE_HEALTH_FAILS` | 3 | Consecutive failures before a restart is considered |
+| `IDE_HEALTH_MAX_RESTARTS` | 3 | Restarts allowed per hour (circuit breaker) |
+| `IDE_HEALTH_COOLDOWN` | 600 | Seconds between two restarts |
+| `IDE_AGH_MAX_RSS_KB` | 450000 | AdGuard Home RSS above which a `memory` failure leads to a restart |
+| `IDE_HEALTH_MIN_MEM_KB` | 102400 | Memory threshold (kB) used by `engine/healthclass.sh` |
+| `IDE_DEFER_WARN` | 6 | Consecutive deferrals before `ide doctor` warns |
+
 ### Retention and backup
 
 | Key | lite | balanced | performance | Meaning |
@@ -322,6 +335,19 @@ File `.conf` của profile được nối sau các khóa này. `vietnam.conf` đ
 | `STAGE_GOMEMLIMIT` | 155MiB | 256MiB | 512MiB | Giới hạn bộ nhớ Go cho bước staging |
 
 `IDE_MAX_STEAL` (mặc định 20) và `IDE_MAX_SWAPIN` (mặc định 200) là giá trị mặc định trong `governor.py`; các file profile không đặt chúng.
+
+### Sức khỏe, khóa và lập lịch
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `IDE_UPSTREAMS` | `tls://dns.google https://dns.google/dns-query` | Danh sách upstream cách nhau bằng khoảng trắng. Ghi đè mặc định, tương tự `install.sh --upstream` lặp lại. Dùng IP trực tiếp như `tls://8.8.8.8` khi DNS thường hoặc hostname resolver bị chặn |
+| `IDE_LOCK_WAIT` | 600 | Số giây `migrate.sh`, `upgrade.sh` và `restore.sh` chờ `update.lock` |
+| `IDE_HEALTH_FAILS` | 3 | Số lần lỗi liên tiếp trước khi xét đến restart |
+| `IDE_HEALTH_MAX_RESTARTS` | 3 | Số lần restart tối đa mỗi giờ (cầu dao) |
+| `IDE_HEALTH_COOLDOWN` | 600 | Số giây giữa hai lần restart |
+| `IDE_AGH_MAX_RSS_KB` | 450000 | RSS của AdGuard Home vượt mức này thì lỗi `memory` dẫn đến restart |
+| `IDE_HEALTH_MIN_MEM_KB` | 102400 | Ngưỡng bộ nhớ (kB) do `engine/healthclass.sh` dùng |
+| `IDE_DEFER_WARN` | 6 | Số lần hoãn liên tiếp trước khi `ide doctor` cảnh báo |
 
 ### Lưu giữ và sao lưu
 

@@ -3,7 +3,7 @@ import csv,collections,hashlib,json,os,re,sys,subprocess as sp,shutil,itertools,
 from pathlib import Path
 import idecfg,safefetch
 os.umask(0o077);os.chdir(idecfg.HOME)
-sources=json.load(open(os.environ.get('SRC_CFG','config/sources.json')));aux=[i for i,x in sources.items() if x.get('convert')=='exceptions'];conv=[i for i,x in sources.items() if x.get('convert')=='plain'];ids=[i for i in sources if i not in aux];old=Path('filters/current');dest=Path(sys.argv[1]);src=dest/'sources';src.mkdir(parents=True);(src/'raw').mkdir()
+sources=idecfg.enabled_sources(json.load(open(os.environ.get('SRC_CFG','config/sources.json'))));aux=[i for i,x in sources.items() if x.get('convert')=='exceptions'];conv=[i for i,x in sources.items() if x.get('convert')=='plain'];ids=[i for i in sources if i not in aux];old=Path('filters/current');dest=Path(sys.argv[1]);src=dest/'sources';src.mkdir(parents=True);(src/'raw').mkdir()
 profiles={'A':[i for i in ['673','674','675'] if i in ids],'B':[i for i in ['646','670','647','673','674','675'] if i in ids],'C':ids}   # A/B are diagnostic subsets; sources absent from a profile are skipped
 security={'651','670','674','675'}
 def group(i):return 'vietnam' if i=='647' else 'security' if i in security else 'ads'
@@ -19,32 +19,51 @@ def rules(path,i):
   if len(s)>8192 or any(x in s for x in ('##','#@#','#$#','<html','<!DOCTYPE','\x00')) or ('/' in s and not s.lstrip('@').startswith(('/', '://')) and '/' in s.split('$')[0]) or not re.fullmatch(r'(?:@@)?(?:[|.*:/~-]|[A-Za-z0-9_])[^<>]*',s) or s.lower().startswith(('error ', 'not found','bad gateway','http://','https://')):
    q.writerow([i,n,digest(s),'unsupported']);continue
   yield s
-SEMVER=1
-policy=json.load(open(os.environ.get('POL_CFG','config/policy.json')));sf=Path('config/fetch-state.json');state=json.load(sf.open()) if sf.exists() else {};new_state={};changed=[];reused=0
+SEMVER=2   # 2: disabled sources (incl. exceptions-only lists) are no longer downloaded or applied; forces one gated rebuild after upgrade
+policy=json.load(open(os.environ.get('POL_CFG','config/policy.json')));sf=Path('config/fetch-state.json');state=json.load(sf.open()) if sf.exists() else {};new_state={};changed=[];reused=0;stale=[];failed=[]
 if sys.argv[2]=='download':
  for i in ids+aux:
   raw=i in conv or i in aux;path=(src/'raw'/(i+'.txt')) if raw else src/(i+'.txt');st=state.get(i,{});serving=Path('filters/serving/sources/'+('raw/' if raw else '')+i+'.txt');hours=policy[i]['hours'];limit='33554432' if raw else '16777216'
   if serving.exists() and time.time()-st.get('checked',0)<hours*3600*.9:
    shutil.copyfile(serving,path);new_state[i]=st;reused+=1;continue
-  hdr=src/(i+'.hdr');cmd=['curl','--proto','=https','--max-time','35','--connect-timeout','6','--retry','2','--max-filesize',limit,'-fsS','-D',str(hdr),'-o',str(path),'-w','%{http_code}']
-  if serving.exists() and st.get('etag'):cmd+=['-H','If-None-Match: '+st['etag']]
-  elif serving.exists() and st.get('lm'):cmd+=['-H','If-Modified-Since: '+st['lm']]
-  safefetch.validate_url(sources[i]['url'])
-  code=sp.check_output(cmd+[sources[i]['url']],text=True).strip()
-  head={k.strip().lower():v.strip() for k,v in (l.split(':',1) for l in hdr.read_text(errors='replace').splitlines() if ':' in l)};hdr.unlink()
-  if code=='304':
+  now=time.time()
+  if serving.exists() and st.get('backoff_until',0)>now:   # failing source: do not hammer it, keep serving the last good copy
+   shutil.copyfile(serving,path);new_state[i]=st;reused+=1;stale.append(i);continue
+  hdrs={}
+  if serving.exists() and st.get('etag'):hdrs['If-None-Match']=st['etag']
+  elif serving.exists() and st.get('lm'):hdrs['If-Modified-Since']=st['lm']
+  code=0;err='';head={}
+  for attempt in range(3):   # bounded retries for transient errors only; every attempt re-validates and pins the address (safefetch)
+   ra=0
+   try:
+    with open(path,'wb') as fh:code,head,_=safefetch.request(sources[i]['url'],maxbytes=int(limit),timeout=15,deadline=90,headers=hdrs,dest=fh)
+    head={k.lower():v for k,v in head.items()}
+    if code in (200,304):break
+    err='HTTP %d'%code
+    if code not in (429,500,502,503,504):break
+    ra=int(head['retry-after']) if str(head.get('retry-after','')).isdigit() else 0
+   except (safefetch.UnsafeURL,ValueError) as e:err=type(e).__name__+': '+str(e)[:80];code=0;break   # unsafe or oversized: not retryable
+   except Exception as e:err=type(e).__name__+': '+str(e)[:80];code=0
+   if attempt<2:time.sleep(min(30,ra) if ra else (2,6)[attempt])
+  if code==304:
    shutil.copyfile(serving,path);reused+=1
-  elif code=='200':changed.append(i)
-  else:raise ValueError('HTTP '+code+' '+i)
-  new_state[i]={'etag':head.get('etag',st.get('etag','')) if code=='200' else st.get('etag',''),'lm':head.get('last-modified',st.get('lm','')) if code=='200' else st.get('lm',''),'checked':time.time(),'sha':hashlib.sha256(path.read_bytes()).hexdigest()}
-  if code=='200' and serving.exists() and new_state[i]['sha']==st.get('sha') :changed.remove(i)
+   new_state[i]={**st,'checked':now,'last_ok':now,'fail_count':0,'backoff_until':0,'status':'not-modified'}
+  elif code==200:
+   sha=hashlib.sha256(path.read_bytes()).hexdigest()
+   new_state[i]={'etag':head.get('etag',''),'lm':head.get('last-modified',''),'checked':now,'sha':sha,'last_ok':now,'fail_count':0,'backoff_until':0,'status':'ok'}
+   if not (serving.exists() and sha==st.get('sha')):changed.append(i)
+  else:
+   if not serving.exists():raise ValueError('source %s failed (%s) and there is no previous copy to keep serving'%(i,err))
+   fc=st.get('fail_count',0)+1
+   shutil.copyfile(serving,path);failed.append(i)
+   new_state[i]={**st,'last_fail':now,'last_error':err,'fail_count':fc,'backoff_until':now+min(86400,3600*2**min(fc,5)),'status':'stale-serving-last-good'}
  cbp=Path('config/custom-block.txt');cbsha=hashlib.sha256(cbp.read_bytes()).hexdigest() if cbp.exists() else ''
  if cbsha!=state.get('cb',{}).get('sha',''):changed.append('cb')
  new_state['cb']={'sha':cbsha}
  if state.get('sem',{}).get('ver')!=SEMVER:changed.append('sem')
  new_state['sem']={'ver':SEMVER}
  (dest/'fetch-state.json').write_text(json.dumps(new_state,indent=1))
- print('sources changed',changed,'reused',reused,flush=True)
+ print('sources changed',changed,'reused',reused,'failed-kept-last-good',failed,'in-backoff',stale,flush=True)
  with open('config/source-history.jsonl','a') as hf:
   for i in changed:
    if i in new_state and 'sha' in new_state[i]:hf.write(json.dumps({'ts':time.time(),'id':i,'sha':new_state[i]['sha']})+'\n')

@@ -6,6 +6,7 @@
 #   --listen-ip IP (127.0.0.1)   --allow-client CIDR (repeatable; REQUIRED for a non-loopback listen IP)
 #   --tls-host NAME --tls-cert FILE --tls-key FILE      (optional DoH/DoT/DoQ; certificate is yours, never shipped)
 #   --doh                                                (serve DoH on the listen address; NOTE the admin web UI shares that HTTPS listener: restrict port 443 with your firewall)
+#   --upstream URL (repeatable; default tls://dns.google + https://dns.google/dns-query; env IDE_UPSTREAMS = space-separated list)  e.g. IP-literal tls://8.8.8.8 on networks that hijack or block names/port 53
 #   --nextdns-id ID                                      (optional YouTube/Reddit relay module)
 #   --admin-bind HOST:PORT (127.0.0.1:3000)  --skip-bootstrap  --no-agh-install  --migrate  --repair
 #   --dry-run  -y|--non-interactive  --destdir DIR (stage into DIR; no systemctl, for packaging/tests)
@@ -13,19 +14,21 @@
 set -euo pipefail
 umask 022
 SRC=$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)
-profile=; vietnam=0; prefix=/opt/intelligent-dns-engine; agh=/opt/AdGuardHome; listen=127.0.0.1; allow=(); tlshost=; tlscert=; tlskey=
+ups=(); profile=; vietnam=0; prefix=/opt/intelligent-dns-engine; agh=/opt/AdGuardHome; listen=127.0.0.1; allow=(); tlshost=; tlscert=; tlskey=
 nextdns=; adminbind=127.0.0.1:3000; skipboot=0; noagh=0; migrate=0; repair=0; dry=0; yes=0; destdir=; interactive=0; doh=0; argc=$#
 while [[ $# -gt 0 ]]; do
   case $1 in
     --profile) profile=${2:?}; shift;; --vietnam) vietnam=1;; --prefix) prefix=${2:?}; shift;; --agh-dir) agh=${2:?}; shift;;
     --listen-ip) listen=${2:?}; shift;; --allow-client) allow+=("${2:?}"); shift;; --tls-host) tlshost=${2:?}; shift;;
-    --tls-cert) tlscert=${2:?}; shift;; --tls-key) tlskey=${2:?}; shift;; --nextdns-id) nextdns=${2:?}; shift;;
+    --tls-cert) tlscert=${2:?}; shift;; --tls-key) tlskey=${2:?}; shift;; --nextdns-id) nextdns=${2:?}; shift;; --upstream) ups+=("${2:?}"); shift;;
     --admin-bind) adminbind=${2:?}; shift;; --skip-bootstrap) skipboot=1;; --no-agh-install) noagh=1;; --migrate) migrate=1;;
     --repair) repair=1;; --doh) doh=1;; -i|--interactive) interactive=1;; --dry-run) dry=1;; -y|--non-interactive) yes=1;; --destdir) destdir=${2:?}; shift;;
-    -h|--help) sed -n '2,14p' "${BASH_SOURCE[0]}"; exit 0;; *) echo "unknown option $1" >&2; exit 64;;
+    -h|--help) sed -n '2,15p' "${BASH_SOURCE[0]}"; exit 0;; *) echo "unknown option $1" >&2; exit 64;;
   esac; shift
 done
 [[ $argc == 0 && -t 0 && -t 1 ]] && interactive=1
+(( ${#ups[@]} )) || read -r -a ups <<<"${IDE_UPSTREAMS:-}"
+for u in "${ups[@]}"; do [[ $u =~ ^((tls|https|quic|tcp|udp)://)?[][A-Za-z0-9._:/#-]+$ ]] || { echo "bad --upstream $u" >&2; exit 64; }; done
 ask(){ local a; printf '%s%s: ' "$1" "${2:+ [$2]}" >&2; read -r a || a=; REPLY_=${a:-${2:-}}; }
 yn(){ ask "$1 (y/n)" "${2:-n}"; [[ $REPLY_ == [yY]* ]]; }
 wizard(){
@@ -201,7 +204,7 @@ if [[ ! -f $A/AdGuardHome.yaml || $migrate == 1 ]]; then
     cred=${D}/root/.ide-admin-credentials; mkdir -p "$(dirname "$cred")"; ( umask 077; printf 'user=admin\npassword=%s\nadmin_ui=%s\n' "$pw" "$adminbind" >"$cred" ); unset pw
     args=(--out "$A/AdGuardHome.yaml" --agh-dir "$agh" --listen-ip "$listen" --password-hash "$hash" --admin-bind "$adminbind" --cache-size "${AGH_CACHE_SIZE:-33554432}")
     for c in "${allow[@]}"; do args+=(--allow-client "$c"); done
-    [[ -n $tlshost ]] && args+=(--tls-host "$tlshost" --tls-cert "$tlscert" --tls-key "$tlskey"); (( doh )) && args+=(--doh); [[ -n $nextdns ]] && args+=(--nextdns-id "$nextdns")
+    [[ -n $tlshost ]] && args+=(--tls-host "$tlshost" --tls-cert "$tlscert" --tls-key "$tlskey"); (( doh )) && args+=(--doh); for u in "${ups[@]}"; do args+=(--upstream "$u"); done; [[ -n $nextdns ]] && args+=(--nextdns-id "$nextdns")
     [[ -d $A ]] || undo "rmdir '$A/userfilters' '$A/data/filters' '$A/data' '$A' 2>/dev/null"
     mkdir -p "$A/userfilters" "$A/data/filters"; chmod 700 "$A/userfilters" "$A/data"
     python3 "$SRC/installer/render_config.py" "${args[@]}"; unset hash

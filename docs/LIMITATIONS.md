@@ -14,6 +14,10 @@ IDE works at DNS level. It answers or refuses names. It cannot:
 - inspect or modify HTTPS content (no TLS interception, no CA is installed);
 - act as an open proxy (by design).
 
+- **ECS.** The client's /24 is forwarded to the upstream by design (`edns_client_subnet` is enabled by default). The upstream therefore sees the client subnet.
+- **Cache and CDN.** Cached answers can be stale up to their TTL limits. CDN choice depends on the upstream resolver's location, not on this box.
+- **Apple, Microsoft, gaming and streaming mapping.** From a Tokyo resolver, these names map to distant CDN nodes and were measured 57–69 ms away. DNS cannot fix that from this location; it is a measured limit, not a tuning target.
+
 ## Security scope
 
 - DoQ, DoH and DoT need the operator's own certificate. None is shipped.
@@ -81,11 +85,12 @@ These items have no test result in the project records:
 ## Operational limits
 
 - One heavy task at a time (all profiles). A long update delays discovery, quality, retention and backup.
-- The health check restarts AGH after 3 consecutive failures. A bad Master that passes the gates but fails the health check is rolled back, not blocked in advance.
+- The health check restarts AGH only for `process`, `dns-core` and `memory` failures, after `IDE_HEALTH_FAILS` consecutive failures and within `IDE_HEALTH_MAX_RESTARTS` per hour. Other classes are not fixed by a restart. A bad Master that passes the gates but fails the health check is rolled back, not blocked in advance.
 - The query-log intelligence is read-only and produces candidates only. It does not edit the Master.
 - Without `config/psl.dat`, query-log analysis uses a heuristic for registrable domains.
 - Discovery quality depends on the status of upstream repositories and their licences.
 - WSL2 test results share the host kernel and network namespace. Do not read them as proof of behaviour on a separate machine.
+- A hard kill (SIGKILL or power loss) during migration, upgrade or restore leaves a `current` marker. Only the matching `--rollback` clears it; nothing rolls back automatically after a hard kill.
 
 ---
 
@@ -106,6 +111,10 @@ IDE hoạt động ở tầng DNS. Nó trả lời hoặc từ chối tên miề
 - chặn quảng cáo chèn trong luồng video (SSAI) cùng tên miền với video;
 - kiểm tra hoặc sửa nội dung HTTPS (không có TLS interception, không cài CA);
 - hoạt động như proxy mở (theo thiết kế).
+
+- **ECS.** Thông tin /24 của client được chuyển tiếp tới upstream theo thiết kế (`edns_client_subnet` bật mặc định). Upstream vì vậy thấy subnet của client.
+- **Cache và CDN.** Câu trả lời cache có thể cũ tới giới hạn TTL. Lựa chọn CDN phụ thuộc vị trí của upstream resolver, không phụ thuộc máy này.
+- **Ánh xạ Apple, Microsoft, game và streaming.** Từ resolver ở Tokyo, các tên này ánh xạ tới node CDN xa và đo được 57–69 ms. DNS không sửa được điều này từ vị trí đó; đây là giới hạn đã đo, không phải mục tiêu tinh chỉnh.
 
 ## Phạm vi bảo mật
 
@@ -167,8 +176,9 @@ IDE hoạt động ở tầng DNS. Nó trả lời hoặc từ chối tên miề
 ## Giới hạn vận hành
 
 - Một tác vụ nặng tại một thời điểm. Cập nhật dài làm trễ khám phá, chất lượng, lưu giữ và sao lưu.
-- Health restart AGH sau 3 lần lỗi liên tiếp. Master xấu vượt qua cổng nhưng hỏng ở health sẽ được quay lui, không bị chặn trước.
+- Health chỉ restart AGH với lỗi `process`, `dns-core` và `memory`, sau `IDE_HEALTH_FAILS` lần lỗi liên tiếp và trong giới hạn `IDE_HEALTH_MAX_RESTARTS` mỗi giờ. Các lớp khác không được sửa bằng restart. Master xấu vượt qua cổng nhưng hỏng ở health sẽ được quay lui, không bị chặn trước.
 - qlog-intel chỉ đọc và chỉ đưa ra ứng viên; không sửa Master.
 - Không có `config/psl.dat` thì phân tích query log dùng heuristic.
+- Hard kill (SIGKILL hoặc mất điện) khi chuyển đổi, nâng cấp hoặc khôi phục để lại marker `current`. Chỉ lệnh `--rollback` tương ứng mới xóa được; không có gì tự động quay lui sau hard kill.
 - Chất lượng khám phá phụ thuộc vào trạng thái và giấy phép của các repository upstream.
 - Kết quả integration trên WSL2 dùng chung kernel và không gian mạng với máy chủ. Không coi đó là bằng chứng hành vi trên máy khác.

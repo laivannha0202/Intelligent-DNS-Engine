@@ -13,7 +13,10 @@ This document states the lifecycle as the code implements it. Where a state name
 ```
 
 - `convert`: `plain` keeps only plain `||host^` rules; `exceptions` is for allow-list-style sources (`ubou`, `ubq`, both disabled).
-- `enabled`: `false` keeps the entry in the catalogue but skips it in the update.
+- `enabled`: `false` means the source is neither downloaded nor applied, including the exceptions-only lists `ubou` and `ubq`. A missing flag means enabled.
+- Per-source download state is kept in `config/fetch-state.json`: `etag`, `lm`, `checked`, `sha`, `last_ok`, `last_fail`, `last_error`, `fail_count`, `backoff_until`, `status` (`ok`, `not-modified` or `stale-serving-last-good`). A failing source with a last good copy keeps serving that copy.
+- After a failure, `backoff_until` is 1 hour × 2^n, capped at 24 hours. A source in backoff with a serving copy is not fetched before that time. A new source that fails aborts the run. The state is saved even when nothing changed.
+- The source-state version is 2, so the first update after upgrading rebuilds the Master once through the normal gates.
 - Numeric ids (for example `646`, `673`) are HostlistsRegistry or HaGeZi entries. String ids (`ep`, `ag2`) are direct upstream lists.
 - `config/policy.json` holds the `hours` (minimum age before a source is re-fetched) and `group` (for example `ads-tracking`, `threat`, `native-device`, `bypass`, `vietnam`, `exceptions`) for each id.
 
@@ -178,7 +181,11 @@ Tài liệu này mô tả vòng đời theo đúng những gì mã thực hiện
 ## Bản ghi nguồn
 
 - `convert`: `plain` chỉ giữ quy tắc `||host^` đơn giản; `exceptions` dành cho nguồn kiểu danh sách cho phép (`ubou`, `ubq`, cả hai đang tắt).
-- `enabled`: `false` giữ mục trong danh mục nhưng bỏ qua khi cập nhật.
+- `enabled`: `false` nghĩa là nguồn không được tải và không được áp dụng, kể cả các danh sách chỉ có ngoại lệ `ubou` và `ubq`. Thiếu cờ nghĩa là bật.
+- Trạng thái tải của từng nguồn nằm trong `config/fetch-state.json`: `etag`, `lm`, `checked`, `sha`, `last_ok`, `last_fail`, `last_error`, `fail_count`, `backoff_until`, `status` (`ok`, `not-modified` hoặc `stale-serving-last-good`). Nguồn lỗi nhưng còn bản tốt gần nhất sẽ tiếp tục phục vụ bản đó.
+- Sau lỗi, `backoff_until` là 1 giờ × 2^n, tối đa 24 giờ. Nguồn đang backoff và còn bản phục vụ sẽ không được tải trước thời điểm đó. Nguồn mới mà lỗi sẽ làm dừng lần chạy. Trạng thái luôn được lưu, kể cả khi không có gì thay đổi.
+- Phiên bản trạng thái nguồn là 2, nên lần cập nhật đầu tiên sau khi nâng cấp sẽ dựng lại Master một lần qua các cổng thông thường.
+
 - id số (ví dụ `646`, `673`) là mục từ HostlistsRegistry hoặc HaGeZi; id chuỗi (`ep`, `ag2`) là danh sách upstream trực tiếp.
 - `config/policy.json` có `hours` (tuổi tối thiểu trước khi tải lại) và `group` cho mỗi id.
 

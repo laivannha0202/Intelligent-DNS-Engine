@@ -9,6 +9,8 @@ Removes (never touching anything a live symlink points to):
   logs/*.log|jsonl   truncated to their last IDE_MAX_LOG_LINES (default 5000) lines
   backups            managed by backup.sh (its own retention); this script only prunes legacy dirs older than IDE_KEEP_BACKUP_DAYS (default 30)
 Prints a JSON summary."""
+import collections
+import fcntl
 import json
 import os
 import shutil
@@ -34,6 +36,13 @@ def du(p):
 
 def main(apply):
     root = Path(idecfg.HOME)
+    if apply and not os.environ.get('IDE_LOCK_HELD'):   # a manual --apply must not race a running update/backup/restore (they hold the same lock)
+        lock = open(root / 'update.lock', 'a')
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            print('update.lock busy: another task is running; nothing was removed', file=sys.stderr)
+            sys.exit(75)
     now = time.time()
     protected = set()
     for name in ('serving', 'previous', 'current', 'pending', 'rejected'):
@@ -101,12 +110,19 @@ def main(apply):
     if lg.is_dir():
         for p in list(lg.glob('*.log')) + list(lg.glob('*.jsonl')):
             if p.stat().st_size > maxl * 40:
-                lines = p.read_text(errors='replace').splitlines()
-                if len(lines) > maxl:
+                # streaming: one pass, only the last maxl lines are ever held in memory (a runaway log cannot exhaust RAM)
+                tail = collections.deque(maxlen=maxl)
+                n = 0
+                with p.open('rb') as f:
+                    for line in f:
+                        tail.append(line)
+                        n += 1
+                if n > maxl:
                     truncated.append(p.name)
                     if apply:
                         tmp = p.with_suffix(p.suffix + '.tmp')
-                        tmp.write_text('\n'.join(lines[-maxl:]) + '\n')
+                        with tmp.open('wb') as o:
+                            o.writelines(tail)
                         os.replace(tmp, p)
     print(json.dumps({'applied': apply, 'freed_mb': round(freed / 1048576, 1), 'removed': actions, 'logs_truncated': truncated}, indent=1))
 

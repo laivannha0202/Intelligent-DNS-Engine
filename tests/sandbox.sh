@@ -27,7 +27,7 @@ export IDE_MIN_MEM_KB=1 IDE_MAX_PSI=100 IDE_MAX_LOAD_PER_CPU=1000 IDE_MIN_DISK_M
 sleep 3
 "$S/ide-run.sh" --light -- echo light >"$T/o"; grep -q light "$T/o" && ok "light tasks do not take the heavy lock" || bad "light task"
 
-b=$("$S/ide-backup.sh" --keep 2) && [[ -f $b/SHA256SUMS && -f $b/MANIFEST.json && -f $b/master-lkg.tar.gz ]] && ok "backup created" || bad "backup"
+b=$("$S/ide-backup.sh" --keep 2) && [[ -f $b/SHA256SUMS && -f $b/MANIFEST.json && -f $b/revisions.tar.gz ]] && ok "backup created" || bad "backup"
 [[ $(stat -c %a "$b") == 700 ]] && ok "backup dir mode 0700" || bad "backup mode"
 check "verify-backup accepts a good backup" "$S/verify-backup.sh" "$b"
 "$S/restore.sh" "$b" >"$T/o" 2>&1; grep -q 'DRY RUN' "$T/o" && ok "restore is a dry run by default" || bad "restore default"
@@ -45,6 +45,29 @@ python3 "$S/retention.py" --apply >/dev/null
 [[ ! -d $H/staging/old1 && -d $H/staging/new && ! -d $H/filters/tmpOrphan ]] && ok "retention removes old staging and orphan workdirs, keeps fresh" || bad "retention apply"
 [[ -f $H/filters/rev.AAAAAAAA/master.txt && -L $H/filters/serving ]] && ok "retention never removes serving/previous targets" || bad "retention protected"
 [[ $(ls -d "$H"/filters/rev.* | wc -l) -le 6 ]] && ok "retention caps filter revisions" || bad "revision cap"
+
+# ---- health classification and bounded recovery (stubbed systemctl; the classifier output is injected)
+stub=$T/stub; mkdir -p "$stub"; printf '#!/bin/bash\necho "$@" >> "%s/systemctl.log"\n[[ $1 == restart && -f "%s/after-restart" ]] && cp "%s/after-restart" "%s/class"\nexit 0\n' "$T" "$T" "$T" "$T" >"$stub/systemctl"; chmod +x "$stub/systemctl"
+printf '#!/bin/bash\ncat "%s/class"\n[[ $(cat "%s/class") == class=ok ]]\n' "$T" "$T" >"$T/cls.sh"; chmod +x "$T/cls.sh"
+export IDE_HEALTHCLASS=$T/cls.sh IDE_HEALTH_COOLDOWN=0
+tick(){ PATH=$stub:$PATH "$S/health-tick.sh" >/dev/null 2>&1; }
+restarts(){ grep -c '^restart AdGuardHome' "$T/systemctl.log" 2>/dev/null || true; }
+rm -f "$H/logs/health"*; : >"$T/systemctl.log"
+for c in upstream external-network tls transport filter; do echo "class=$c detail=x" >"$T/class"; for i in 1 2 3 4 5 6; do tick; done; done
+[[ $(restarts) == 0 ]] && ok "upstream/network/tls/transport/filter failures never restart AdGuard Home (30 failing ticks)" || bad "restart on a non-restartable class"
+grep -q '"action":"no-restart"' "$H/logs/health-events.jsonl" && ok "non-restartable failures are logged as structured events" || bad "health events"
+echo 'class=dns-core' >"$T/class"; echo 'class=ok' >"$T/after-restart"; tick; tick; [[ $(restarts) == 0 ]] && ok "dns-core: no restart before 3 consecutive failures" || bad "early restart"
+tick; [[ $(restarts) == 1 ]] && grep -q '"action":"recovered"' "$H/logs/health-events.jsonl" && ok "dns-core: restart on the 3rd consecutive failure, recovery verified and logged" || bad "restart/recovery (restarts=$(restarts))"
+rm -f "$T/after-restart"; echo 'class=dns-core' >"$T/class"; for i in $(seq 1 14); do tick; done
+[[ $(restarts) == 3 ]] && grep -q 'circuit-open' "$H/logs/health-events.jsonl" && ok "circuit breaker: at most 3 restarts per hour, then it opens (no restart loop)" || bad "circuit breaker (restarts=$(restarts))"
+echo 'class=process' >"$T/class"; rm -f "$H/logs/health.restarts" "$H/logs/health.fail"; for i in 1 2 3; do tick; done; [[ $(restarts) == 4 ]] && ok "service not active is restart-eligible" || bad "process class"
+unset IDE_HEALTHCLASS IDE_HEALTH_COOLDOWN
+# ---- scheduler records deferrals as deferred (never as success) and rechecks the governor after the lock wait
+IDE_MIN_MEM_KB=999999999 "$S/ide-run.sh" --heavy -- echo x >/dev/null 2>&1; read -r _ rc st <"$H/logs/task.echo.status"; [[ $rc == 75 && $st == deferred && $(cat "$H/logs/task.echo.defer") == 1 ]] && ok "deferral is recorded as deferred with a streak counter" || bad "deferral record"
+"$S/ide-run.sh" --heavy -- true >/dev/null 2>&1; read -r _ rc st <"$H/logs/task.true.status"; [[ $st == ok ]] && ok "success is recorded as ok" || bad "ok record"
+( "$S/ide-run.sh" --heavy -- sleep 4 & ) ; sleep 1
+out=$(IDE_MIN_MEM_KB=1 "$S/ide-run.sh" --heavy --lock-wait 1 -- echo waited 2>&1); [[ $? == 75 ]] && ok "lock wait that times out defers (exit 75)" || bad "lock wait timeout"
+sleep 4
 
 python3 "$S/drift.py" >/dev/null 2>&1; [[ $? == 3 ]] && ok "drift: no manifest is reported" || bad "drift none"
 python3 "$S/drift.py" --accept >/dev/null; python3 "$S/drift.py" >/dev/null && ok "drift: accepted state is clean" || bad "drift clean"

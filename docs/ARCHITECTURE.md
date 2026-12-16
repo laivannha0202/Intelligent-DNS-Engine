@@ -109,6 +109,11 @@ AGH resident memory is read and reported but is not a limit.
 
 `update-blocklists.sh` also has its own hard-coded pre-checks: `MemAvailable` below 335872 kB and free disk at or below 1024 MB stop the run. A second `MemAvailable` check with a 320000 kB threshold appears later in the same script. Both are fixed values, not read from `ide.conf`.
 
+## Transactions, task state and health classes
+
+- **Transactions.** `installer/migrate.sh`, `installer/upgrade.sh` and `engine/restore.sh` use `engine/lib-tx.sh`. Each change is journalled, and a failure or signal rolls back every journalled path. A hard kill leaves `current` in the journal directory (`$IDE_HOME/.migrate/`, `.upgrade/`, `.restore/`); the matching `--rollback` clears it.
+- **Task state.** `engine/ide-run.sh` writes `logs/task.<name>.status` (`<epoch> <rc> ok|deferred|failed`) and counts consecutive deferrals in `logs/task.<name>.defer`.
+- **Health classes.** `engine/healthclass.sh` prints one of `ok`, `process`, `dns-core`, `upstream`, `external-network`, `transport`, `tls`, `filter`, `memory`. `engine/health-tick.sh` restarts AdGuard Home only for `process`, `dns-core` or `memory` (RSS above `IDE_AGH_MAX_RSS_KB`), and never more than `IDE_HEALTH_MAX_RESTARTS` per hour. Events go to `logs/health-events.jsonl`.
 ## Systemd units
 
 Templates are in `systemd/*.in` (`@IDE_HOME@`, `@LIMIT_*@` placeholders) and are rendered by `installer/render_units.py`. All IDE units use `ProtectSystem=strict`, `PrivateTmp=yes` and `SuccessExitStatus=75`.
@@ -169,7 +174,7 @@ Install paths are given by `--prefix` and `--agh-dir` (see [CONFIGURATION.md](CO
 
 ## CLI
 
-`engine/ide` subcommands: `status`, `doctor`, `health`, `report`, `update`, `discover`, `quality`, `qlog`, `benchmark`, `backup [--secrets]`, `restore`, `verify-backup`, `rollback`, `drift [--accept]`, `retention [--apply]`, `config show|get`, `logs`, `bootstrap`, `version`.
+`engine/ide` subcommands: `status`, `doctor`, `health`, `report`, `update`, `discover`, `quality`, `qlog`, `benchmark`, `backup [--secrets]`, `restore` (passthrough to `restore.sh`, including `restore DIR --apply --yes` and `restore --rollback`), `verify-backup`, `rollback` (Master rollback), `drift [--accept]`, `retention [--apply]`, `config show|get`, `logs`, `bootstrap`, `version`.
 
 Commands that change state (`update`, `discover`, `quality`, `backup`) run through `ide-run.sh --heavy --lock-wait 600` and require root.
 
@@ -243,6 +248,12 @@ Sơ đồ Mermaid ở phần tiếng Anh mô tả đầy đủ luồng. Tóm t�
 - `$AGH_DIR/userfilters/validated.txt`: file mà AGH tải (id filter 1900000001).
 
 `ide rollback` xuất bản lại `filters/previous` qua cùng đường làm mới gốc (chỉ root).
+
+## Giao dịch, trạng thái tác vụ và lớp sức khỏe
+
+- **Giao dịch.** `installer/migrate.sh`, `installer/upgrade.sh` và `engine/restore.sh` dùng `engine/lib-tx.sh`. Mỗi thay đổi được ghi vào nhật ký, và lỗi hoặc tín hiệu sẽ hoàn lại mọi đường dẫn đã ghi. Hard kill để lại `current` trong thư mục nhật ký (`$IDE_HOME/.migrate/`, `.upgrade/`, `.restore/`); lệnh `--rollback` tương ứng sẽ xóa nó.
+- **Trạng thái tác vụ.** `engine/ide-run.sh` ghi `logs/task.<name>.status` (`<epoch> <rc> ok|deferred|failed`) và đếm số lần hoãn liên tiếp trong `logs/task.<name>.defer`.
+- **Lớp sức khỏe.** `engine/healthclass.sh` in ra một trong các lớp `ok`, `process`, `dns-core`, `upstream`, `external-network`, `transport`, `tls`, `filter`, `memory`. `engine/health-tick.sh` chỉ restart AdGuard Home với `process`, `dns-core` hoặc `memory` (RSS vượt `IDE_AGH_MAX_RSS_KB`), và không quá `IDE_HEALTH_MAX_RESTARTS` lần mỗi giờ. Sự kiện được ghi vào `logs/health-events.jsonl`.
 
 ## Đường dẫn cài đặt
 

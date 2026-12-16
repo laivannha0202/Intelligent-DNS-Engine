@@ -93,20 +93,54 @@ class _SafeRedirect(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def fetch(url, maxbytes=4 * 1024 * 1024, timeout=25, headers=None, ua='intelligent-dns-engine/1.0'):
-    """GET url and return (body_bytes, response_headers_dict).  Raises UnsafeURL / urllib errors / ValueError('too large')."""
+def _opener():
+    # ProxyHandler({}) disables HTTP(S)_PROXY from the environment: a proxy would resolve and connect on its own and bypass the pinned, validated address
+    return urllib.request.build_opener(urllib.request.ProxyHandler({}), _PinnedHandler(), _SafeRedirect())
+
+
+def request(url, method='GET', maxbytes=4 * 1024 * 1024, timeout=25, deadline=60, headers=None, dest=None, ua='intelligent-dns-engine/1.0'):
+    """One validated request.  Returns (status, response_headers_dict, body_bytes_or_None).
+    2xx and 304 are returned; every other HTTP status is returned too (never raised) so callers can classify it.
+    dest: stream the body to this file object instead of memory (maxbytes still enforced).  deadline: wall-clock seconds for the whole transfer.
+    Raises UnsafeURL, ValueError('too large'), TimeoutError, OSError / urllib.error.URLError for transport errors."""
+    import time
     validate_url(url)
-    opener = urllib.request.build_opener(_PinnedHandler(), _SafeRedirect())
-    hdr = {'User-Agent': ua}
+    hdr = {'User-Agent': ua, 'Accept-Encoding': 'identity'}
     hdr.update(headers or {})
-    req = urllib.request.Request(url, headers=hdr)
-    with opener.open(req, timeout=timeout) as r:
+    req = urllib.request.Request(url, headers=hdr, method=method)
+    end = time.monotonic() + deadline
+    try:
+        r = _opener().open(req, timeout=timeout)
+    except urllib.error.HTTPError as e:
+        return e.code, dict(e.headers), None
+    with r:
         if r.headers.get('Content-Encoding', 'identity').lower() not in ('identity', ''):
             raise ValueError('unexpected content-encoding')
         declared = r.headers.get('Content-Length')
         if declared and declared.isdigit() and int(declared) > maxbytes:
             raise ValueError('too large')
-        data = r.read(maxbytes + 1)
-        if len(data) > maxbytes:
-            raise ValueError('too large')
-        return data, dict(r.headers)
+        if method == 'HEAD':
+            return r.status, dict(r.headers), b''
+        total, chunks = 0, []
+        while True:
+            if time.monotonic() > end:
+                raise TimeoutError('download deadline exceeded')
+            c = r.read(65536)
+            if not c:
+                break
+            total += len(c)
+            if total > maxbytes:
+                raise ValueError('too large')
+            if dest is not None:
+                dest.write(c)
+            else:
+                chunks.append(c)
+        return r.status, dict(r.headers), (None if dest is not None else b''.join(chunks))
+
+
+def fetch(url, maxbytes=4 * 1024 * 1024, timeout=25, headers=None, ua='intelligent-dns-engine/1.0'):
+    """GET url and return (body_bytes, response_headers_dict).  Raises UnsafeURL / urllib errors / ValueError('too large')."""
+    st, h, body = request(url, maxbytes=maxbytes, timeout=timeout, headers=headers, ua=ua)
+    if st != 200:
+        raise urllib.error.HTTPError(url, st, 'HTTP %d' % st, h, None)
+    return body, h

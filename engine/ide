@@ -45,6 +45,13 @@ case $cmd in
       systemctl is-enabled --quiet "$u" && systemctl is-active --quiet "$u" && echo "OK   $u enabled+active" || { echo "WARN $u not enabled/active"; }
       s=${u%.timer}.service; r=$(systemctl show "$s" -p Result --value); [[ $r == success || $r == "" ]] || { echo "FAIL $s last result: $r"; rc=1; }
     done
+    hcl=$(bash "$S/healthclass.sh" 2>&1 | tail -1); [[ $hcl == class=ok ]] && echo "OK   health class: ok" || echo "WARN health class: ${hcl#class=} (restart-eligible: process, dns-core; see logs/health-events.jsonl)"
+    for f in "$IDE_HOME"/logs/task.*.status; do [[ -f $f ]] || continue
+      t=${f##*/task.}; t=${t%.status}; read -r when trc tst <"$f"; dn=$(cat "${f%.status}.defer" 2>/dev/null || echo 0)
+      if [[ $tst == failed ]]; then echo "WARN task $t: last run FAILED (exit $trc) $(( ( $(date +%s) - when ) / 3600 )) h ago"
+      elif (( dn >= ${IDE_DEFER_WARN:-6} )); then echo "WARN task $t: deferred $dn times in a row (resources or lock busy): it is NOT updating"
+      else echo "OK   task $t: last $tst $(( ( $(date +%s) - when ) / 3600 )) h ago"; fi
+    done
     python3 "$S/drift.py" | sed 's/^/DRIFT /' || true
     python3 "$S/governor.py" --quiet && echo "OK   resources" || echo "WARN resources low (background tasks will defer)"
     [[ -f $AGH_DIR/AdGuardHome.yaml ]] && python3 - "$AGH_DIR/AdGuardHome.yaml" <<'PY'
@@ -60,7 +67,7 @@ PY
   discover) need_root discover; exec "$S/ide-run.sh" --heavy --lock-wait 600 -- python3 "$S/discover-sources.py" "$@";;
   quality) need_root quality; exec "$S/ide-run.sh" --heavy --lock-wait 600 -- python3 "$S/source-quality.py" "$@";;
   source) [[ ${1:-list} == list ]] || need_root source; exec python3 "$S/source_lifecycle.py" "${@:-list}";;
-  qlog) exec "$S/ide-run.sh" --light -- python3 "$S/qlog-intel.py" "$@";;
+  qlog) exec "$S/ide-run.sh" --heavy --lock-wait 120 -- python3 "$S/qlog-intel.py" "$@";;
   benchmark) b=$IDE_HOME/performance/dns_bench.py; [[ -f $b ]] || b=$here/../performance/dns_bench.py; [[ -f $b ]] || { echo 'benchmark tool not installed' >&2; exit 1; }; exec python3 "$b" "$@";;
   backup) need_root backup; exec "$S/ide-run.sh" --heavy --lock-wait 600 -- "$S/ide-backup.sh" "$@";;
   restore) exec "$S/restore.sh" "$@";;

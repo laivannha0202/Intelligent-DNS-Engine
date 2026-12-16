@@ -1,223 +1,225 @@
-# Backup, restore and rollback
+# Backup and restore
 
-This guide covers the `ide backup`, `ide verify-backup`, `ide restore` and `ide rollback` commands. Run them as root on the server.
+IDE keeps backups in `IDE_BACKUP_DIR` (default `/var/backups/ide`). Snapshots are taken by `ide backup` and by the weekly backup timer. Each snapshot is a directory with a `MANIFEST.json`, a `SHA256SUMS` file and one archive per part.
+
+Backups are private. The AdGuard Home configuration contains the admin password hash, and `--secrets` backups also contain the TLS private key and query-log data. Never publish a backup or attach it to an issue.
 
 ## What a backup contains
 
-`engine/ide-backup.sh [--secrets] [--keep N] [--dir DIR]` writes to `$IDE_BACKUP_DIR` (default `/var/backups/ide`) a directory named `ide-<UTC timestamp>/`, mode 0700, containing:
+`ide-backup.sh` records its kind in `MANIFEST.json` (`kind`):
 
-| File | Contents |
-|---|---|
-| `engine.tar.gz` | Engine scripts and config |
-| `adguard.tar.gz` | AdGuard Home configuration and data |
-| `master-lkg.tar.gz` | Last Known Good Master (`filters/serving`) |
-| `systemd.tar.gz` | IDE and AdGuard unit files |
-| `secrets-state.tar.gz` | Only with `--secrets`: AdGuard `data/` and `/etc/letsencrypt` |
-| `MANIFEST.json` | Metadata and Master hash |
-| `SHA256SUMS` | Checksums of all archives |
+| Kind | Created by | Archives |
+|---|---|---|
+| `recovery` (default) | `ide backup` | `engine.tar.gz` (engine config, scripts, `VERSION`, `/etc/ide`, filter revision links), `revisions.tar.gz` (SERVING and PREVIOUS revision directories, with each source's cache), `adguard.tar.gz` (`AdGuardHome.yaml` and user filters), `systemd.tar.gz` (units, drop-ins, timer enable and active state, CLI link) |
+| `full-private` | `ide backup --secrets` | the `recovery` archives, plus `secrets-state.tar.gz` (AdGuard Home data and query log, `/etc/letsencrypt`, and the TLS certificate and key named in `AdGuardHome.yaml`) |
 
-Without `--secrets`, the backup omits `secrets-state.tar.gz`. Keep backups off the server when they include secrets.
+New backups do not contain a `master-lkg.tar.gz`. `verify-backup.sh` still accepts that archive in backups made by rc.1 and rc.2.
+
+Backups are taken while holding `update.lock`. Any archive error aborts the backup and leaves no partial snapshot. The default number of snapshots kept is `IDE_BACKUP_KEEP` (profile `lite` 6, `balanced` 8, `performance` 14; the script default is 8).
 
 ## Create a backup
 
 ```bash
-sudo ide backup
-sudo ide backup --secrets
-sudo ide backup --keep 8 --dir /srv/backups/ide
+sudo ide backup                  # recovery kind
+sudo ide backup --secrets        # full-private kind
 ```
 
-| Flag | Meaning |
-|---|---|
-| `--secrets` | Include `secrets-state.tar.gz` |
-| `--keep N` | Keep the newest N backups. Default comes from the profile |
-| `--dir DIR` | Write to DIR instead of `$IDE_BACKUP_DIR` |
-
-Retention: `IDE_BACKUP_KEEP` per profile is lite 6, balanced 8, performance 14. Without a profile value the default is 8. The weekly `ide-backup` timer creates a backup on Sundays at 01:30 UTC (+ up to 30 minutes).
+Options of `engine/ide-backup.sh`: `--secrets`, `--keep N`, `--dir D`.
 
 ## Verify a backup
 
 ```bash
-sudo ide verify-backup /var/backups/ide/ide-20250101T013000Z
+ide verify-backup /var/backups/ide/<snapshot>
 ```
 
-`verify-backup.sh` checks:
+Verification does not touch production. It checks:
 
-- Checksums against `SHA256SUMS`.
-- Archive listings, and refuses path traversal in archive members.
-- YAML parse of the AdGuard configuration.
-- Master hash against `MANIFEST.json`.
+- `SHA256SUMS` covers exactly the archives present;
+- the manifest has the expected schema;
+- every archive member is safe: no absolute or `..` names, no symlinks that escape the archive root or reach members through a symlink, no devices or FIFOs, no setuid or world-writable entries, and size caps;
+- `AdGuardHome.yaml` parses;
+- the Master hash equals the one in the manifest;
+- the serving revision is present in `revisions.tar.gz`.
 
-Run it before relying on a backup, and after copying it to another machine.
+Exit code 65 means the backup is unsafe or corrupt. Exit code 66 means the path is not a backup directory.
 
 ## Restore
 
-`ide restore` is a dry run by default and writes nothing.
+`restore.sh` is a dry run by default and prints what it would extract.
 
 ```bash
-sudo ide restore /var/backups/ide/ide-20250101T013000Z
-sudo ide restore /var/backups/ide/ide-20250101T013000Z --root /tmp/ide-restore
-sudo ide restore /var/backups/ide/ide-20250101T013000Z --only adguard --apply
+ide restore DIR                                  # dry run
+ide restore DIR --only engine|adguard|systemd|revisions|secrets
+ide restore DIR --root /tmp/ide-restore --apply  # validated extraction only, into an isolated root
+sudo ide restore DIR --apply --yes               # restore into /
 ```
 
-| Flag | Meaning |
-|---|---|
-| (none) | Dry run: prints what would be restored |
-| `--root DIR` | Restore into an isolated tree at DIR instead of the live paths |
-| `--only X` | Restore only one archive group |
-| `--apply` | Write the files to the live paths |
+`--root R` extracts only when combined with `--apply`. It does not stop services, take locks or touch `/`.
 
-Restore never restarts AdGuard Home. After `--apply`, check the state and reload or restart on purpose:
+Restore into `/` is a transaction:
+
+1. It verifies the backup in full.
+2. It takes `update.lock` and `health.lock` (wait limit `IDE_LOCK_WAIT`, default 600 s).
+3. It extracts into a staging directory and validates it: YAML parses, scripts compile, the Master hash matches, and the serving link points to a revision that exists.
+4. It takes a pre-restore backup into `$IDE_BACKUP_DIR/pre-restore/` (4 kept).
+5. It writes a journal to `$IDE_HOME/.restore/` and applies the files.
+6. It re-enables the timers recorded in the manifest.
+7. It checks health. On failure it rolls back every journalled path. The health rollback applies only if DNS was healthy before the restore started.
+
+Restore needs `--yes`, or you must type `restore` at an interactive terminal. Without either it exits with code 64. It refuses while a `.migrate`, `.upgrade` or `.restore` marker exists (see [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md)).
+
+AdGuard Home is not restarted by restore. Restart it in a maintenance window:
 
 ```bash
-ide status
-ide doctor
-sudo systemctl restart AdGuardHome   # only after you have checked the restored config
+sudo systemctl restart AdGuardHome
 ```
 
-Use `--root` first to inspect a backup without touching the live system.
-
-Restore into an isolated root is tested. Restore onto the live system (`--apply`) is not tested on a real host.
-
-## Roll back the Master
-
-`ide rollback` re-publishes `filters/previous` as the current Master and reloads AdGuard Home natively.
+If a restore was interrupted, roll it back:
 
 ```bash
-sudo ide rollback
+sudo ide restore --rollback
 ```
 
-- It refuses to run while `filters/pending` exists (a candidate is awaiting confirmation).
-- It waits for `update.lock`. If the lock is busy it exits 75 (deferred); retry later.
-- It does not restore configuration or data. For that, use `ide restore`.
+Exit codes: 64 usage, 65 verification failed, 66 not a backup directory, 75 lock busy, 77 root required.
 
-Promotion model for context: a new candidate is written to `filters/pending`, then the health timer confirms it and promotes it (`serving`, `previous`, `current`), or restores the previous Master and moves the candidate to `filters/rejected`.
+## Disaster recovery on a new host
 
-## Retention and disk use
+The recipe is tested by `tools/restore-test.sh` on a disposable host:
 
-`ide retention` (dry run) and `ide retention --apply` remove:
+```bash
+sudo ./installer/uninstall.sh --purge --remove-agh
+sudo ./installer/install.sh -y --skip-bootstrap
+sudo ide restore /path/to/snapshot --apply --yes
+sudo systemctl restart AdGuardHome
+sudo ide doctor
+```
 
-- Staging files older than `IDE_KEEP_STAGING_DAYS` and beyond `IDE_MAX_STAGING_MB`.
-- Orphan `filters/tmp*` directories.
-- `filters/rev.*` beyond `IDE_KEEP_REVS`. It never touches `serving`, `previous`, `current`, `pending` or `rejected`.
-- Reports older than 60 days.
-- Logs truncated to `IDE_MAX_LOG_LINES`.
+## Portable migration
 
-The daily `ide-retention` timer runs `--apply` at 06:50 UTC (+ up to 30 minutes).
+To move an installation, copy the snapshot and restore its `engine.tar.gz` and `revisions.tar.gz` archives on the new host with `--only engine` and `--only revisions`. Add `adguard.tar.gz` and `systemd.tar.gz` if the new host runs the same AdGuard Home setup.
 
-## Tested status
+## Tests
 
-- Tested on Ubuntu 20.04 in a `/tmp` sandbox: backup, verify, isolated restore, tamper detection, retention.
-- Not tested: restore with `--apply` onto a live host; the scheduled backup timer on a real host.
+- `tools/restore-test.sh` (42 checks) runs backup, verify and restore on a disposable host. It needs `/etc/ide-disposable`.
+- `tests/test_backup_safety.py` covers the member checks in `engine/backup_safety.py`.
+
+The restore into `/` has been run only on disposable hosts. It has not been run on a production host.
+
+## Weekly backup timer
+
+`ide-backup.timer` runs on Sundays at 01:30. Backups in the timer are of the `recovery` kind.
 
 ---
 
 ## Tiếng Việt
 
-Hướng dẫn này bao gồm các lệnh `ide backup`, `ide verify-backup`, `ide restore` và `ide rollback`. Chạy bằng root trên máy chủ.
+# Sao lưu và khôi phục
+
+IDE lưu bản sao lưu trong `IDE_BACKUP_DIR` (mặc định `/var/backups/ide`). Bản chụp được tạo bởi `ide backup` và bởi bộ hẹn giờ sao lưu hằng tuần. Mỗi bản chụp là một thư mục có `MANIFEST.json`, tệp `SHA256SUMS` và một archive cho mỗi phần.
+
+Bản sao lưu là riêng tư. Cấu hình AdGuard Home chứa hash mật khẩu quản trị, và bản `--secrets` còn chứa khóa riêng TLS và dữ liệu nhật ký truy vấn. Không bao giờ công khai bản sao lưu hoặc đính kèm vào issue.
 
 ## Bản sao lưu chứa gì
 
-`engine/ide-backup.sh [--secrets] [--keep N] [--dir DIR]` ghi vào `$IDE_BACKUP_DIR` (mặc định `/var/backups/ide`) một thư mục tên `ide-<thời điểm UTC>/`, quyền 0700, gồm:
+`ide-backup.sh` ghi loại bản sao lưu vào `MANIFEST.json` (`kind`):
 
-| Tệp | Nội dung |
-|---|---|
-| `engine.tar.gz` | Script và cấu hình engine |
-| `adguard.tar.gz` | Cấu hình và dữ liệu AdGuard Home |
-| `master-lkg.tar.gz` | Master đáng tin cậy gần nhất (`filters/serving`) |
-| `systemd.tar.gz` | Tệp unit của IDE và AdGuard |
-| `secrets-state.tar.gz` | Chỉ với `--secrets`: `data/` của AdGuard và `/etc/letsencrypt` |
-| `MANIFEST.json` | Siêu dữ liệu và hash của Master |
-| `SHA256SUMS` | Checksum của mọi tệp nén |
+| Loại | Tạo bởi | Archive |
+|---|---|---|
+| `recovery` (mặc định) | `ide backup` | `engine.tar.gz` (cấu hình engine, script, `VERSION`, `/etc/ide`, liên kết revision của bộ lọc), `revisions.tar.gz` (thư mục revision SERVING và PREVIOUS, kèm cache của từng nguồn), `adguard.tar.gz` (`AdGuardHome.yaml` và bộ lọc người dùng), `systemd.tar.gz` (unit, drop-in, trạng thái enable và active của timer, liên kết CLI) |
+| `full-private` | `ide backup --secrets` | các archive của `recovery`, cộng `secrets-state.tar.gz` (dữ liệu và nhật ký truy vấn của AdGuard Home, `/etc/letsencrypt`, chứng chỉ và khóa TLS được nêu trong `AdGuardHome.yaml`) |
 
-Không có `--secrets`, bản sao lưu không chứa `secrets-state.tar.gz`. Khi bản sao lưu có bí mật, hãy giữ nó ngoài máy chủ.
+Bản sao lưu mới không có `master-lkg.tar.gz`. `verify-backup.sh` vẫn chấp nhận archive này trong bản sao lưu tạo bởi rc.1 và rc.2.
+
+Bản sao lưu được tạo khi đang giữ `update.lock`. Mọi lỗi archive sẽ hủy bản sao lưu và không để lại bản chụp dở dang. Số bản chụp giữ lại là `IDE_BACKUP_KEEP` (profile `lite` 6, `balanced` 8, `performance` 14; mặc định của script là 8).
 
 ## Tạo bản sao lưu
 
 ```bash
-sudo ide backup
-sudo ide backup --secrets
-sudo ide backup --keep 8 --dir /srv/backups/ide
+sudo ide backup                  # loại recovery
+sudo ide backup --secrets        # loại full-private
 ```
 
-| Tham số | Ý nghĩa |
-|---|---|
-| `--secrets` | Gồm `secrets-state.tar.gz` |
-| `--keep N` | Giữ N bản sao mới nhất. Mặc định lấy từ hồ sơ |
-| `--dir DIR` | Ghi vào DIR thay vì `$IDE_BACKUP_DIR` |
-
-Lưu giữ: `IDE_BACKUP_KEEP` theo hồ sơ là lite 6, balanced 8, performance 14. Không có giá trị hồ sơ thì mặc định là 8. Bộ hẹn giờ `ide-backup` hằng tuần tạo bản sao vào Chủ nhật lúc 01:30 UTC (+ tối đa 30 phút).
+Tùy chọn của `engine/ide-backup.sh`: `--secrets`, `--keep N`, `--dir D`.
 
 ## Xác minh bản sao lưu
 
 ```bash
-sudo ide verify-backup /var/backups/ide/ide-20250101T013000Z
+ide verify-backup /var/backups/ide/<snapshot>
 ```
 
-`verify-backup.sh` kiểm tra:
+Xác minh không chạm vào production. Nó kiểm tra:
 
-- Checksum so với `SHA256SUMS`.
-- Danh sách nội dung tệp nén, và từ chối đường dẫn thoát ra ngoài (path traversal) trong thành viên của tệp nén.
-- Phân tích YAML của cấu hình AdGuard.
-- Hash Master so với `MANIFEST.json`.
+- `SHA256SUMS` phủ đúng các archive hiện có;
+- manifest đúng schema;
+- mọi thành viên archive an toàn: không có tên tuyệt đối hoặc `..`, không có symlink thoát khỏi gốc archive hoặc truy cập thành viên qua symlink, không có thiết bị hoặc FIFO, không có mục setuid hoặc ghi được cho mọi người, và có giới hạn kích thước;
+- `AdGuardHome.yaml` phân tích được;
+- hash Master bằng hash trong manifest;
+- revision đang phục vụ có trong `revisions.tar.gz`.
 
-Chạy trước khi dựa vào một bản sao lưu, và sau khi sao chép sang máy khác.
+Mã thoát 65 nghĩa là bản sao lưu không an toàn hoặc hỏng. Mã thoát 66 nghĩa là đường dẫn không phải thư mục sao lưu.
 
 ## Khôi phục
 
-`ide restore` mặc định là dry run và không ghi gì.
+`restore.sh` mặc định chỉ chạy thử (dry run) và in ra những gì sẽ giải nén.
 
 ```bash
-sudo ide restore /var/backups/ide/ide-20250101T013000Z
-sudo ide restore /var/backups/ide/ide-20250101T013000Z --root /tmp/ide-restore
-sudo ide restore /var/backups/ide/ide-20250101T013000Z --only adguard --apply
+ide restore DIR                                  # chạy thử
+ide restore DIR --only engine|adguard|systemd|revisions|secrets
+ide restore DIR --root /tmp/ide-restore --apply  # chỉ giải nén có kiểm tra, vào root tách biệt
+sudo ide restore DIR --apply --yes               # khôi phục vào /
 ```
 
-| Tham số | Ý nghĩa |
-|---|---|
-| (không có) | Dry run: in những gì sẽ được khôi phục |
-| `--root DIR` | Khôi phục vào cây cách ly tại DIR thay vì đường dẫn thật |
-| `--only X` | Chỉ khôi phục một nhóm tệp nén |
-| `--apply` | Ghi tệp vào đường dẫn thật |
+`--root R` chỉ giải nén khi có kèm `--apply`. Nó không dừng dịch vụ, không giữ khóa và không chạm vào `/`.
 
-Khôi phục không bao giờ khởi động lại AdGuard Home. Sau `--apply`, kiểm tra trạng thái và tải lại hoặc khởi động lại có chủ đích:
+Khôi phục vào `/` là một giao dịch:
+
+1. Xác minh đầy đủ bản sao lưu.
+2. Giữ `update.lock` và `health.lock` (thời gian chờ `IDE_LOCK_WAIT`, mặc định 600 giây).
+3. Giải nén vào thư mục staging và kiểm tra: YAML phân tích được, script biên dịch được, hash Master khớp, liên kết serving trỏ tới revision có tồn tại.
+4. Tạo bản sao lưu trước khôi phục trong `$IDE_BACKUP_DIR/pre-restore/` (giữ 4 bản).
+5. Ghi nhật ký vào `$IDE_HOME/.restore/` và áp dụng các tệp.
+6. Bật lại các timer được ghi trong manifest.
+7. Kiểm tra sức khỏe. Nếu lỗi, nó hoàn lại mọi đường dẫn đã ghi nhật ký. Hoàn lại theo sức khỏe chỉ áp dụng khi DNS khỏe trước khi khôi phục bắt đầu.
+
+Khôi phục cần `--yes`, hoặc bạn phải gõ `restore` tại terminal tương tác. Nếu không có một trong hai, lệnh thoát với mã 64. Lệnh từ chối chạy khi còn marker `.migrate`, `.upgrade` hoặc `.restore` (xem [MIGRATION_GUIDE.md](MIGRATION_GUIDE.md)).
+
+Khôi phục không khởi động lại AdGuard Home. Hãy khởi động lại trong khung bảo trì:
 
 ```bash
-ide status
-ide doctor
-sudo systemctl restart AdGuardHome   # chỉ sau khi đã kiểm tra cấu hình được khôi phục
+sudo systemctl restart AdGuardHome
 ```
 
-Dùng `--root` trước để xem bản sao lưu mà không chạm vào hệ thống đang chạy.
-
-Khôi phục vào cây cách ly đã được kiểm thử. Khôi phục lên hệ thống thật (`--apply`) chưa được kiểm thử trên máy thật.
-
-## Quay lui Master
-
-`ide rollback` đưa `filters/previous` trở lại làm Master hiện tại và nạp lại AdGuard Home theo cách tự nhiên.
+Nếu khôi phục bị gián đoạn, hoàn lại bằng:
 
 ```bash
-sudo ide rollback
+sudo ide restore --rollback
 ```
 
-- Từ chối chạy khi `filters/pending` tồn tại (có một ứng viên đang chờ xác nhận).
-- Chờ `update.lock`. Nếu khóa đang bận, thoát với mã 75 (bị hoãn); thử lại sau.
-- Không khôi phục cấu hình hay dữ liệu. Để làm việc đó, dùng `ide restore`.
+Mã thoát: 64 sai cú pháp, 65 xác minh thất bại, 66 không phải thư mục sao lưu, 75 khóa đang bận, 77 cần root.
 
-Mô hình thăng cấp để tham khảo: ứng viên mới được ghi vào `filters/pending`, sau đó bộ hẹn giờ kiểm tra sức khỏe xác nhận và thăng cấp (`serving`, `previous`, `current`), hoặc khôi phục Master trước đó và chuyển ứng viên vào `filters/rejected`.
+## Khôi phục thảm họa trên máy mới
 
-## Lưu giữ và dung lượng đĩa
+Quy trình này được `tools/restore-test.sh` kiểm thử trên máy dùng một lần:
 
-`ide retention` (dry run) và `ide retention --apply` xóa:
+```bash
+sudo ./installer/uninstall.sh --purge --remove-agh
+sudo ./installer/install.sh -y --skip-bootstrap
+sudo ide restore /path/to/snapshot --apply --yes
+sudo systemctl restart AdGuardHome
+sudo ide doctor
+```
 
-- Tệp staging cũ hơn `IDE_KEEP_STAGING_DAYS` và vượt `IDE_MAX_STAGING_MB`.
-- Thư mục `filters/tmp*` mồ côi.
-- `filters/rev.*` vượt quá `IDE_KEEP_REVS`. Không bao giờ chạm vào `serving`, `previous`, `current`, `pending` hay `rejected`.
-- Báo cáo cũ hơn 60 ngày.
-- Nhật ký được cắt còn `IDE_MAX_LOG_LINES`.
+## Chuyển máy
 
-Bộ hẹn giờ `ide-retention` hằng ngày chạy `--apply` lúc 06:50 UTC (+ tối đa 30 phút).
+Để chuyển một cài đặt, sao chép bản chụp và khôi phục các archive `engine.tar.gz` và `revisions.tar.gz` trên máy mới bằng `--only engine` và `--only revisions`. Thêm `adguard.tar.gz` và `systemd.tar.gz` nếu máy mới dùng cùng cấu hình AdGuard Home.
 
-## Trạng thái kiểm thử
+## Kiểm thử
 
-- Đã kiểm thử trên Ubuntu 20.04 trong sandbox `/tmp`: sao lưu, xác minh, khôi phục cách ly, phát hiện giả mạo, lưu giữ.
-- Chưa kiểm thử: khôi phục với `--apply` lên máy thật; bộ hẹn giờ sao lưu định kỳ trên máy thật.
+- `tools/restore-test.sh` (42 kiểm tra) chạy sao lưu, xác minh và khôi phục trên máy dùng một lần. Cần `/etc/ide-disposable`.
+- `tests/test_backup_safety.py` kiểm tra các điều kiện thành viên trong `engine/backup_safety.py`.
+
+Khôi phục vào `/` mới chỉ chạy trên máy dùng một lần. Chưa chạy trên máy production.
+
+## Timer sao lưu hằng tuần
+
+`ide-backup.timer` chạy vào Chủ nhật lúc 01:30. Các bản sao lưu do timer tạo thuộc loại `recovery`.

@@ -38,7 +38,10 @@ ide status
 
 Wait for the next timer run, or trigger it when the host is idle: `sudo ide update`. Do not lower the thresholds to force a run on a host already under pressure.
 
-Note: the lock wait for update is 600 s (`--lock-wait 600`), and for discover, quality and retention it is 3000 s.
+Note: `ide update`, `ide discover`, `ide quality` and `ide backup` wait up to 600 s for the update lock (`--lock-wait 600`).
+
+A task's last result is in `logs/task.<name>.status` (`<epoch> <rc> ok|deferred|failed`). Consecutive deferrals are counted in `logs/task.<name>.defer`. `ide doctor` warns when the count reaches `IDE_DEFER_WARN` (default 6). A task that keeps deferring needs the host pressure to drop; do not lower the thresholds.
+
 
 ## Lock problems
 
@@ -59,7 +62,20 @@ The health check uses `health.lock` and is never blocked by builds.
 
 ## Health failures
 
-`health-tick.sh` runs every 5 minutes. It writes `logs/health.fail` on failure. After 3 consecutive failures it restarts AdGuard Home.
+`health-tick.sh` runs every 5 minutes. `engine/healthclass.sh` puts each failure into one class, printed as `class=<name>` by `ide doctor`:
+
+| Class | Restart AdGuard Home? |
+|---|---|
+| `ok` | not applicable |
+| `process` | yes, after `IDE_HEALTH_FAILS` consecutive failures |
+| `dns-core` | yes, after `IDE_HEALTH_FAILS` consecutive failures |
+| `memory` | yes, only when AdGuard Home RSS is above `IDE_AGH_MAX_RSS_KB` (450000 kB) |
+| `upstream`, `external-network`, `transport`, `tls`, `filter` | no. A restart of AdGuard Home does not fix these |
+
+A restart is also refused by the circuit breaker: at most `IDE_HEALTH_MAX_RESTARTS` (3) restarts per hour, and `IDE_HEALTH_COOLDOWN` (600 s) apart. After a restart, the tick verifies recovery.
+
+Every decision is written to `logs/health-events.jsonl`. The counters are `logs/health.fail` (consecutive failures) and `logs/health.restarts`. If a restart did not happen, the event log states why: the class does not allow it, the failure count is below `IDE_HEALTH_FAILS`, RSS is under the limit, or the circuit breaker is open.
+
 
 ```bash
 cat /opt/intelligent-dns-engine/logs/health.fail
@@ -73,6 +89,19 @@ If AdGuard Home keeps restarting, check memory first (`ide status`), then the Ad
 journalctl -u AdGuardHome -n 100 --no-pager
 ```
 
+## Interrupted migration, upgrade or restore
+
+If a migration, upgrade or restore was stopped by SIGKILL or power loss, its marker stays behind: `$IDE_HOME/.migrate/current`, `$IDE_HOME/.upgrade/current` or `$IDE_HOME/.restore/current`. Roll it back with the matching command, then run `ide doctor`:
+
+```bash
+sudo ./installer/migrate.sh --rollback   # migration
+sudo ./installer/upgrade.sh --rollback   # upgrade
+sudo ide restore --rollback              # restore
+```
+
+While a marker exists, new migrations and restores refuse to run. A restore also refuses while any of the three markers exists, and an upgrade refuses while an interrupted migration exists. The journal directories are kept for inspection.
+
+## Master not updating or rejected
 ## Master not updating or rejected
 
 The Master is validated before it is served. A candidate can be rejected by a gate (`publish-gate.py`, `semantic-gate.py`, `gate.py`) or by confirmation (`confirm-master.sh`). On rejection the previous Master stays, and the candidate moves to `filters/rejected`.
@@ -97,6 +126,23 @@ sudo ide rollback
 
 `ide rollback` refuses while `filters/pending` exists.
 
+## A source keeps failing or is in backoff
+
+Per-source fetch state is in `config/fetch-state.json`:
+
+```bash
+jq . /opt/intelligent-dns-engine/config/fetch-state.json
+```
+
+Fields: `etag`, `lm`, `checked`, `sha`, `last_ok`, `last_fail`, `last_error`, `fail_count`, `backoff_until`, `status`. `status` is `ok`, `not-modified` or `stale-serving-last-good`.
+
+- After a failure, `backoff_until` is set to 1 hour times 2^n, up to 24 hours. A source in backoff that has a serving copy is not fetched again before that time.
+- A source that fails but has a last good copy keeps serving it (`stale-serving-last-good`).
+- A new source that fails aborts the run.
+
+Fix the cause in `last_error` (for example a changed URL or a licence block), then run `sudo ide update`.
+
+## A site is blocked that should not be
 ## A site is blocked that should not be
 
 1. Find the rule that blocks it. Query AdGuard Home's query log in the admin UI (reached through the SSH tunnel) or `dig` the name.
@@ -154,7 +200,7 @@ For YouTube or Reddit specifically: the optional NextDNS relay (`IDE_NEXTDNS_ID`
 ## Backup or restore problems
 
 - `ide verify-backup DIR` fails: the archive or `SHA256SUMS` changed since the backup. Restore from another copy.
-- `ide restore DIR` without `--apply` only prints; add `--apply` only after you have checked it with `--root`.
+- `ide restore DIR` without `--apply` is a dry run and only prints. `--root R` extracts only with `--apply`. Restore into `/` needs `--yes` or typing `restore`, and refuses while an interrupted migration, upgrade or restore exists. AdGuard Home is not restarted, so a restored `AdGuardHome.yaml` takes effect only after `sudo systemctl restart AdGuardHome`.
 - See [BACKUP_RESTORE.md](BACKUP_RESTORE.md).
 
 ## Install or upgrade problems
@@ -215,7 +261,10 @@ ide status
 
 Chờ lần chạy kế tiếp của bộ hẹn giờ, hoặc kích hoạt khi máy rảnh: `sudo ide update`. Đừng hạ ngưỡng để ép chạy trên máy đang chịu áp lực.
 
-Lưu ý: thời gian chờ khóa cho cập nhật là 600 giây (`--lock-wait 600`), còn cho khám phá, chất lượng và lưu giữ là 3000 giây.
+Lưu ý: `ide update`, `ide discover`, `ide quality` và `ide backup` chờ tối đa 600 giây để lấy khóa cập nhật (`--lock-wait 600`).
+
+Kết quả gần nhất của tác vụ nằm trong `logs/task.<tên>.status` (`<epoch> <rc> ok|deferred|failed`). Số lần hoãn liên tiếp được đếm trong `logs/task.<tên>.defer`. `ide doctor` cảnh báo khi số đếm đạt `IDE_DEFER_WARN` (mặc định 6). Tác vụ bị hoãn liên tục cần chờ áp lực máy giảm; đừng hạ ngưỡng.
+
 
 ## Sự cố khóa
 
@@ -236,7 +285,20 @@ Kiểm tra sức khỏe dùng `health.lock` và không bao giờ bị các lần
 
 ## Lỗi kiểm tra sức khỏe
 
-`health-tick.sh` chạy mỗi 5 phút. Khi lỗi, nó ghi `logs/health.fail`. Sau 3 lỗi liên tiếp, nó khởi động lại AdGuard Home.
+`health-tick.sh` chạy mỗi 5 phút. `engine/healthclass.sh` xếp mỗi lỗi vào một lớp, `ide doctor` in ra dạng `class=<tên>`:
+
+| Lớp | Khởi động lại AdGuard Home? |
+|---|---|
+| `ok` | không áp dụng |
+| `process` | có, sau `IDE_HEALTH_FAILS` lỗi liên tiếp |
+| `dns-core` | có, sau `IDE_HEALTH_FAILS` lỗi liên tiếp |
+| `memory` | có, chỉ khi RSS của AdGuard Home vượt `IDE_AGH_MAX_RSS_KB` (450000 kB) |
+| `upstream`, `external-network`, `transport`, `tls`, `filter` | không. Khởi động lại AdGuard Home không sửa được các lỗi này |
+
+Bộ ngắt mạch cũng từ chối khởi động lại: tối đa `IDE_HEALTH_MAX_RESTARTS` (3) lần mỗi giờ, cách nhau tối thiểu `IDE_HEALTH_COOLDOWN` (600 giây). Sau khi khởi động lại, tác vụ kiểm tra xác nhận phục hồi.
+
+Mọi quyết định được ghi vào `logs/health-events.jsonl`. Bộ đếm là `logs/health.fail` (số lỗi liên tiếp) và `logs/health.restarts`. Nếu không khởi động lại, nhật ký sự kiện ghi lý do: lớp lỗi không cho phép, số lỗi chưa đủ `IDE_HEALTH_FAILS`, RSS dưới ngưỡng, hoặc bộ ngắt mạch đang mở.
+
 
 ```bash
 cat /opt/intelligent-dns-engine/logs/health.fail
@@ -250,6 +312,19 @@ Nếu AdGuard Home liên tục khởi động lại, kiểm tra bộ nhớ trư�
 journalctl -u AdGuardHome -n 100 --no-pager
 ```
 
+## Chuyển đổi, nâng cấp hoặc khôi phục bị gián đoạn
+
+Nếu chuyển đổi, nâng cấp hoặc khôi phục bị dừng bởi SIGKILL hoặc mất điện, marker của nó vẫn còn: `$IDE_HOME/.migrate/current`, `$IDE_HOME/.upgrade/current` hoặc `$IDE_HOME/.restore/current`. Hoàn lại bằng lệnh tương ứng, rồi chạy `ide doctor`:
+
+```bash
+sudo ./installer/migrate.sh --rollback   # chuyển đổi
+sudo ./installer/upgrade.sh --rollback   # nâng cấp
+sudo ide restore --rollback              # khôi phục
+```
+
+Khi còn marker, chuyển đổi và khôi phục mới từ chối chạy. Khôi phục cũng từ chối khi còn bất kỳ marker nào trong ba marker, còn nâng cấp từ chối khi còn chuyển đổi bị gián đoạn. Thư mục journal được giữ lại để kiểm tra.
+
+## Master không cập nhật hoặc bị từ chối
 ## Master không cập nhật hoặc bị từ chối
 
 Master được kiểm tra trước khi phục vụ. Một ứng viên có thể bị từ chối bởi một cổng (`publish-gate.py`, `semantic-gate.py`, `gate.py`) hoặc bởi bước xác nhận (`confirm-master.sh`). Khi bị từ chối, Master trước đó được giữ lại và ứng viên chuyển vào `filters/rejected`.
@@ -274,6 +349,23 @@ sudo ide rollback
 
 `ide rollback` từ chối chạy khi `filters/pending` tồn tại.
 
+## Nguồn liên tục lỗi hoặc đang trong backoff
+
+Trạng thái lấy dữ liệu của từng nguồn nằm trong `config/fetch-state.json`:
+
+```bash
+jq . /opt/intelligent-dns-engine/config/fetch-state.json
+```
+
+Các trường: `etag`, `lm`, `checked`, `sha`, `last_ok`, `last_fail`, `last_error`, `fail_count`, `backoff_until`, `status`. `status` là `ok`, `not-modified` hoặc `stale-serving-last-good`.
+
+- Sau lỗi, `backoff_until` được đặt bằng 1 giờ nhân 2^n, tối đa 24 giờ. Nguồn đang backoff và có bản đang phục vụ sẽ không được tải lại trước thời điểm đó.
+- Nguồn lỗi nhưng có bản tốt gần nhất thì tiếp tục phục vụ bản đó (`stale-serving-last-good`).
+- Nguồn mới lỗi sẽ làm dừng lần chạy.
+
+Sửa nguyên nhân trong `last_error` (ví dụ URL đổi hoặc bị chặn giấy phép), rồi chạy `sudo ide update`.
+
+## Một trang bị chặn nhầm
 ## Một trang bị chặn nhầm
 
 1. Tìm quy tắc đang chặn. Xem nhật ký truy vấn của AdGuard Home trong giao diện quản trị (qua đường hầm SSH) hoặc `dig` tên miền.
@@ -331,7 +423,7 @@ Riêng YouTube hoặc Reddit: chuyển tiếp NextDNS tùy chọn (`IDE_NEXTDNS_
 ## Vấn đề sao lưu hoặc khôi phục
 
 - `ide verify-backup DIR` lỗi: tệp nén hoặc `SHA256SUMS` đã thay đổi kể từ khi sao lưu. Khôi phục từ bản sao khác.
-- `ide restore DIR` không có `--apply` chỉ in ra; chỉ thêm `--apply` sau khi đã kiểm tra với `--root`.
+- `ide restore DIR` không có `--apply` là chạy thử và chỉ in ra. `--root R` chỉ giải nén khi có `--apply`. Khôi phục vào `/` cần `--yes` hoặc gõ `restore`, và từ chối khi còn chuyển đổi, nâng cấp hoặc khôi phục bị gián đoạn. AdGuard Home không được khởi động lại, nên `AdGuardHome.yaml` được khôi phục chỉ có hiệu lực sau `sudo systemctl restart AdGuardHome`.
 - Xem [BACKUP_RESTORE.md](BACKUP_RESTORE.md).
 
 ## Vấn đề cài đặt hoặc nâng cấp

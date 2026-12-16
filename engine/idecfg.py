@@ -31,3 +31,9 @@ RELAY_KNOWN_IPS = set(x for x in os.environ.get('IDE_RELAY_KNOWN_IPS', '').repla
 SELF_IPS = {'127.0.0.1', '::1', DNS_ADDR} | set(
     x for x in os.environ.get('IDE_SELF_IPS', '').replace(',', ' ').split() if x)
 UA = 'intelligent-dns-engine/1.0 (self-hosted DNS filter research)'
+
+
+def enabled_sources(sources):
+    """Sources the pipeline may download and use.  `enabled: false` means NOT downloaded and NOT used - including exceptions-only sources
+    (convert == 'exceptions'), whose @@ rules would otherwise silently remove blocks.  A missing flag means enabled."""
+    return {k: v for k, v in sources.items() if v.get('enabled', True) is not False}

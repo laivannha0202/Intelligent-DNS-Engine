@@ -56,7 +56,7 @@ def psi_mem_some_avg10():
                             return float(tok[6:])
     except OSError:
         pass
-    return 0.0
+    return None   # kernel without PSI: unknown, NOT "zero pressure"
 
 
 def agh_rss_kb():
@@ -75,7 +75,10 @@ def agh_rss_kb():
 
 
 def check(sample_s=1.0):
-    mi = meminfo()
+    try:
+        mi = meminfo()
+    except (OSError, ValueError):
+        mi = {}
     t0, s0 = cpu_times()
     sw0 = vmstat_swapin()
     time.sleep(sample_s)
@@ -90,7 +93,7 @@ def check(sample_s=1.0):
     m = {
         'mem_available_kb': mi.get('MemAvailable', 0),
         'swap_used_kb': mi.get('SwapTotal', 0) - mi.get('SwapFree', 0),
-        'psi_mem_some_avg10': psi_mem_some_avg10(),
+        'psi_mem_some_avg10': psi_mem_some_avg10(),   # None when the kernel has no PSI
         'load1_per_cpu': round(load1, 2),
         'cpu_steal_pct': round(steal, 1),
         'swapin_pages_s': round(swapin_s, 1),
@@ -106,9 +109,13 @@ def check(sample_s=1.0):
         'disk_free_mb': env_int('IDE_MIN_DISK_MB', 1024),
     }
     reasons = []
+    if 'MemAvailable' not in mi:
+        reasons.append('MemAvailable unreadable: refusing to start (an unreadable metric is not a safe one)')
+    if m['psi_mem_some_avg10'] is None:   # no pressure signal: require 25% more free memory instead of assuming all is well
+        lim['mem_available_kb'] = int(lim['mem_available_kb'] * 1.25)
     if m['mem_available_kb'] < lim['mem_available_kb']:
         reasons.append('MemAvailable %d kB < %d' % (m['mem_available_kb'], lim['mem_available_kb']))
-    if m['psi_mem_some_avg10'] > lim['psi_mem_some_avg10']:
+    if m['psi_mem_some_avg10'] is not None and m['psi_mem_some_avg10'] > lim['psi_mem_some_avg10']:
         reasons.append('memory PSI %.1f > %d' % (m['psi_mem_some_avg10'], lim['psi_mem_some_avg10']))
     if m['load1_per_cpu'] > lim['load1_per_cpu']:
         reasons.append('load/cpu %.2f > %.2f' % (m['load1_per_cpu'], lim['load1_per_cpu']))

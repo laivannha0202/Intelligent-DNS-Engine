@@ -3,7 +3,7 @@ set -euo pipefail
 umask 077
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ide-env.sh"; cd "$IDE_HOME"
 if [[ -z ${IDE_LOCK_HELD:-} ]]; then exec 8>>update.lock; flock -w 120 8; fi
-[[ -L filters/pending ]]; rev=$(readlink filters/pending)
+[[ -L filters/pending ]]; rev=$(readlink filters/pending); mkdir -p config/p3 benchmarks/p2 reports
 (cd filters/pending && sha256sum --quiet -c SHA256SUMS)
 f=$AGH_DIR/data/filters/1900000001.txt; pub=$AGH_DIR/userfilters/validated.txt
 cmp "$pub" filters/pending/master.txt

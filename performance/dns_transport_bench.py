@@ -319,7 +319,9 @@ def main(argv=None):
     for rnd in range(1, a.rounds + 1):
         print('round %d/%d ...' % (rnd, a.rounds), flush=True)
         res = {}
-        for r in resolvers:
+        order = list(resolvers)
+        random.shuffle(order)   # interleave: resolver order is shuffled every round so time-of-day and warm-up effects do not favour one resolver
+        for r in order:
             res['%s[%s]' % (r.name, r.scheme)] = bench_resolver(r, hosts, a.samples, a.timeout, ctx, a.types, a.zone)
         allrounds.append(res)
         if rnd < a.rounds:

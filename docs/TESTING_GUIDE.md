@@ -65,7 +65,7 @@ It runs 58 checks, covering:
 - `doctor`, `status`, `report`, `config`, `retention`, `drift`;
 - idempotent reinstall, and refusal over an existing AdGuard Home;
 - low-memory deferral (exit 75);
-- backup, verify, isolated restore, and tamper rejection;
+- backup, verify, restore, and tamper rejection;
 - `ide update`, and rollback refusal;
 - an injected rejected candidate (pending to rejected, Last Known Good restored, DNS healthy);
 - upgrade dry-run, a failed upgrade that is rolled back (scripts, units, version), and a healthy upgrade;
@@ -141,7 +141,10 @@ sudo bash installer/install.sh -y --destdir /tmp/ide-stage --no-agh-install --sk
 | `validate_config.py` | Part of local CI `config-validation` | Local CI |
 | Installer preflight, dry-run, refusal paths | Run on Ubuntu 20.04 x86_64 (host) and in the integration test | Maintainer run |
 | `--destdir` staged install, twice (idempotent) | Run on Ubuntu 20.04 x86_64 | Maintainer run |
-| Backup, verify, isolated restore, tamper detection | Run in a `/tmp` sandbox on Ubuntu 20.04, and in the integration test | Maintainer run |
+| Backup, verify, tamper detection | Run in a `/tmp` sandbox on Ubuntu 20.04, and in the integration test | Maintainer run |
+| Restore transaction (`tools/restore-test.sh`, 42 checks) | Disposable host only (`/etc/ide-disposable` required) | Maintainer run |
+| Migration and upgrade transactions (`tools/migration-test.sh`, 23 checks; `tools/upgrade-test.sh`, 20 checks) | Disposable host only (`/etc/ide-disposable` required) | Maintainer run |
+| `tests/sandbox.sh` (extended), `tests/test_backup_safety.py`, `tests/test_idecfg_sources.py`, `tests/test_safefetch.py` (extended), `tools/resource-test.sh` | Sandbox or host tests (see each script) | Maintainer run |
 | Retention, drift, governor, `ide-run` lock exclusivity | Run in a `/tmp` sandbox on Ubuntu 20.04 | Maintainer run |
 | `upgrade.sh` (failed upgrade rolled back, healthy upgrade) | Integration test under WSL2 only | Integration test |
 | `uninstall.sh` (keep data, purge, reinstall with `--repair`) | Integration test under WSL2 only | Integration test |
@@ -253,7 +256,8 @@ Chạy 58 kiểm tra, bao gồm:
 - `doctor`, `status`, `report`, `config`, `retention`, `drift`;
 - cài lại idempotent, và từ chối khi đã có AdGuard Home;
 - trì hoãn do thiếu bộ nhớ (thoát 75);
-- sao lưu, xác minh, khôi phục cách ly, và từ chối file bị giả mạo;
+- sao lưu, xác minh, khôi phục, và từ chối file bị giả mạo;
+
 - `ide update`, và từ chối rollback;
 - một candidate bị từ chối được chèn vào (pending sang rejected, khôi phục Last Known Good, DNS khỏe);
 - upgrade dry-run, upgrade lỗi được rollback (script, unit, phiên bản), và upgrade thành công;
@@ -329,7 +333,10 @@ sudo bash installer/install.sh -y --destdir /tmp/ide-stage --no-agh-install --sk
 | `validate_config.py` | Thuộc bước `config-validation` của local CI | Local CI |
 | Trình cài đặt: kiểm tra trước, dry-run, đường từ chối | Đã chạy trên Ubuntu 20.04 x86_64 (máy chủ) và trong integration test | Người bảo trì chạy |
 | Cài vào destdir hai lần (idempotent) | Đã chạy trên Ubuntu 20.04 x86_64 | Người bảo trì chạy |
-| Sao lưu, xác minh, khôi phục cách ly, phát hiện giả mạo | Đã chạy trong sandbox `/tmp` trên Ubuntu 20.04, và trong integration test | Người bảo trì chạy |
+| Sao lưu, xác minh, phát hiện giả mạo | Đã chạy trong sandbox `/tmp` trên Ubuntu 20.04, và trong integration test | Người bảo trì chạy |
+| Giao dịch khôi phục (`tools/restore-test.sh`, 42 kiểm tra) | Chỉ trên host dùng thử (cần `/etc/ide-disposable`) | Người bảo trì chạy |
+| Giao dịch chuyển đổi và nâng cấp (`tools/migration-test.sh`, 23 kiểm tra; `tools/upgrade-test.sh`, 20 kiểm tra) | Chỉ trên host dùng thử (cần `/etc/ide-disposable`) | Người bảo trì chạy |
+| `tests/sandbox.sh` (mở rộng), `tests/test_backup_safety.py`, `tests/test_idecfg_sources.py`, `tests/test_safefetch.py` (mở rộng), `tools/resource-test.sh` | Sandbox hoặc host test (xem từng script) | Người bảo trì chạy |
 | Lưu giữ, drift, governor, độc quyền khóa `ide-run` | Đã chạy trong sandbox `/tmp` trên Ubuntu 20.04 | Người bảo trì chạy |
 | `upgrade.sh` (upgrade lỗi được rollback, upgrade thành công) | Chỉ integration test dưới WSL2 | Integration test |
 | `uninstall.sh` (giữ dữ liệu, purge, cài lại với `--repair`) | Chỉ integration test dưới WSL2 | Integration test |

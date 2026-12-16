@@ -42,5 +42,80 @@ class Validate(unittest.TestCase):
             h.redirect_request(req, None, 302, 'Found', {}, 'http://8.8.4.4/')
 
 
+
+class Pinning(unittest.TestCase):
+    """The connection must go to an address validated at connect time (DNS rebinding) and never through an environment proxy."""
+    def test_rebinding_to_private_address_refused_at_connect(self):
+        import socket as so
+        from unittest import mock
+        answers = iter([[(2, 1, 6, '', ('93.184.216.34', 443))], [(2, 1, 6, '', ('198.51.100.9', 443))]])
+        with mock.patch.object(so, 'getaddrinfo', side_effect=lambda *a, **k: next(answers)):
+            sf.validate_url('https://rebind.example/list.txt')                # first lookup is public: validation passes
+            conn = sf._PinnedConnection('rebind.example', 443)
+            with mock.patch.object(so, 'create_connection') as cc:
+                with self.assertRaises(sf.UnsafeURL):                       # second lookup is private: the connect itself refuses
+                    conn.connect()
+                cc.assert_not_called()
+
+    def test_connects_to_the_validated_address_only(self):
+        import socket as so
+        from unittest import mock
+        with mock.patch.object(so, 'getaddrinfo', return_value=[(2, 1, 6, '', ('93.184.216.34', 443))]):
+            conn = sf._PinnedConnection('ok.example', 443)
+            with mock.patch.object(so, 'create_connection', side_effect=OSError('stop')) as cc:
+                with self.assertRaises(OSError):
+                    conn.connect()
+                self.assertEqual(cc.call_args[0][0][0], '93.184.216.34')
+
+    def test_environment_proxy_is_ignored(self):
+        import os
+        from unittest import mock
+        with mock.patch.dict(os.environ, {'HTTPS_PROXY': 'http://127.0.0.1:3128', 'https_proxy': 'http://127.0.0.1:3128'}):
+            op = sf._opener()
+            self.assertEqual([type(h).__name__ for h in op.handle_open['https']], ['_PinnedHandler'])   # a default ProxyHandler would add its own https_open
+            self.assertNotIn('proxy', op.handle_open)
+
+    def test_status_codes_are_returned_not_raised_and_size_is_capped(self):
+        import io
+        from unittest import mock
+
+        class R:
+            def __init__(self, status, body, hdr):
+                self.status, self._b, self.headers = status, io.BytesIO(body), hdr
+            def read(self, n=-1): return self._b.read(n)
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+
+        def run(resp, **kw):
+            op = mock.Mock(); op.open.return_value = resp
+            with mock.patch.object(sf, 'validate_url'), mock.patch.object(sf, '_opener', return_value=op):
+                return sf.request('https://x.example/l.txt', **kw)
+
+        st, h, body = run(R(200, b'||a.example^\n', {}))
+        self.assertEqual((st, body), (200, b'||a.example^\n'))
+        with self.assertRaises(ValueError):
+            run(R(200, b'x' * 5000, {}), maxbytes=1000)
+        with self.assertRaises(ValueError):
+            run(R(200, b'x', {'Content-Length': '999999'}), maxbytes=1000)
+        with self.assertRaises(ValueError):
+            run(R(200, b'x', {'Content-Encoding': 'gzip'}))
+        buf = io.BytesIO(); st, h, body = run(R(200, b'abc', {}), dest=buf)
+        self.assertEqual((buf.getvalue(), body), (b'abc', None))
+
+    def test_deadline(self):
+        import io
+        from unittest import mock
+
+        class Slow:
+            status, headers = 200, {}
+            def read(self, n=-1): return b'x'
+            def __enter__(self): return self
+            def __exit__(self, *a): return False
+        op = mock.Mock(); op.open.return_value = Slow()
+        with mock.patch.object(sf, 'validate_url'), mock.patch.object(sf, '_opener', return_value=op):
+            with self.assertRaises(TimeoutError):
+                sf.request('https://x.example/', deadline=0.2, maxbytes=10**12, dest=io.BytesIO())
+
+
 if __name__ == '__main__':
     unittest.main()

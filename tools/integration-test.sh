@@ -98,6 +98,44 @@ for case in "http404|https://example.com/this-list-does-not-exist.txt" "htmlpage
   [[ $(readlink filters/serving) == "$serving0" && ! -L filters/pending && $(sha256sum filters/serving/master.txt | cut -d' ' -f1) == "$sha0" && $(find filters -maxdepth 1 -name 'rev.*' ! -name "$serving0" | wc -l) == 0 ]] && ok "bad source ($n): Master, serving link and revisions untouched, nothing pending" || bad "bad source ($n): state changed"
 done
 [[ $(dnsq pagead2.googlesyndication.com) == 0.0.0.0 ]] && ok "DNS healthy and blocking after all injected source faults" || bad "DNS after faults"
+# -- fetch-state: results of a check are saved even when nothing changed (ETag path), and a failing EXISTING source keeps serving its last good copy with backoff
+python3 - <<'PY'
+import json
+f='config/fetch-state.json';d=json.load(open(f))
+for k,v in d.items():
+    if isinstance(v,dict) and 'checked' in v and k not in('cb','sem'):v['checked']=0
+json.dump(d,open(f,'w'))
+PY
+cp config/fetch-state.json /tmp/fs.before
+ide update >"$L/fs.out" 2>&1; rc=$?
+python3 - <<'PY' && ok "fetch-state saved after a no-change check (ETag/304 path): checked times refreshed, no failures recorded" || bad "fetch-state after no-change run"
+import json,time
+d=json.load(open('config/fetch-state.json'));now=time.time()
+src=[v for k,v in d.items() if isinstance(v,dict) and 'status' in v]
+assert src and all(now-v['checked']<900 for v in src), 'checked not refreshed'
+assert all(v.get('fail_count',0)==0 for v in src)
+PY
+[[ $rc == 0 && $(readlink filters/serving) == "$serving0" ]] && ok "no-change update exits 0 and leaves the serving revision alone" || bad "no-change update (rc=$rc)"
+python3 - <<'PY'
+import json,hashlib
+s=json.load(open('config/sources.json'));k='el' if 'el' in s else next(iter(s))
+open('/tmp/stalekey','w').write(k);s[k]['url']='https://example.com/this-list-does-not-exist.txt'
+json.dump(s,open('config/sources.json','w'),indent=1)
+open('config/p2/source-manifest.sha','w').write('%s  config/sources.json\n'%hashlib.sha256(open('config/sources.json','rb').read()).hexdigest())
+d=json.load(open('config/fetch-state.json'));d[k]['checked']=0;json.dump(d,open('config/fetch-state.json','w'))
+PY
+ide update >"$L/stale.out" 2>&1; rc=$?; sk=$(cat /tmp/stalekey)
+python3 - "$sk" <<'PY' && ok "existing source returning HTTP 404: last good copy kept, failure counted, exponential backoff set" || bad "stale-serving state"
+import json,sys,time
+v=json.load(open('config/fetch-state.json'))[sys.argv[1]]
+assert v['status']=='stale-serving-last-good' and v['fail_count']==1 and v['backoff_until']>time.time()+3000 and 'HTTP 404' in v['last_error'],v
+PY
+[[ $rc == 0 && $(readlink filters/serving) == "$serving0" && $(sha256sum filters/serving/master.txt | cut -d' ' -f1) == "$sha0" ]] && ok "failing existing source does not abort the update or change the Master" || bad "stale source run (rc=$rc)"
+ide update >"$L/stale2.out" 2>&1; python3 - "$sk" <<'PY' && ok "a source in backoff is not fetched again (no hammering)" || bad "backoff not honoured"
+import json,sys
+assert json.load(open('config/fetch-state.json'))[sys.argv[1]]['fail_count']==1
+PY
+restore_cfg; cp /tmp/fs.before config/fetch-state.json
 cd "$REPO" || exit 1
 ng "ide rollback refuses when previous == serving" ide rollback
 # rejected candidate: a pending revision whose master does not match what AdGuard reads must be rejected and the Last Known Good restored
@@ -111,29 +149,29 @@ cmp -s "$A/userfilters/validated.txt" filters/serving/master.txt && ok "rejected
 sleep 3; [[ $(dnsq pagead2.googlesyndication.com) == 0.0.0.0 ]] && ok "DNS still healthy and blocking after rollback" || bad "DNS after rollback"
 rm -rf "filters/$rev" filters/rejected; cd "$REPO" || exit 1
 
-# -- upgrade (same code, bumped version) incl. verification failure restore
-rm -rf /tmp/ide-up; mkdir /tmp/ide-up; git archive HEAD | tar -x -C /tmp/ide-up 2>/dev/null || cp -a "$REPO/." /tmp/ide-up/
-echo 1.0.0-rc.9 > /tmp/ide-up/VERSION; echo '# upgraded' >> /tmp/ide-up/engine/ide-run.sh
-t "upgrade dry-run" bash /tmp/ide-up/installer/upgrade.sh --dry-run
-systemctl stop AdGuardHome; ng "upgrade whose verification fails is rolled back" bash /tmp/ide-up/installer/upgrade.sh -y
-[[ $(cat $P/VERSION) == 1.0.0 || $(cat $P/VERSION) == "$(cat VERSION)" ]] && ok "failed upgrade left the old version" || bad "failed upgrade changed version"
-! grep -q '# upgraded' "$P/scripts/ide-run.sh" && ok "failed upgrade restored the old scripts" || bad "scripts not restored"
-systemctl start AdGuardHome; ready
-t "upgrade succeeds on a healthy system" bash /tmp/ide-up/installer/upgrade.sh -y
-[[ $(cat $P/VERSION) == 1.0.0-rc.9 ]] && ok "version is now 1.0.0-rc.9" || bad "upgrade version"
-rm -rf /tmp/ide-up; pid1=$(systemctl show AdGuardHome -p MainPID --value)
-[[ -n $pid1 && $pid1 != 0 ]] && ok "AdGuard Home still running after upgrade" || bad "AGH after upgrade"
-echo "$(cat "$REPO/VERSION")" > "$P/VERSION"
+# -- transactional upgrade (failure injection at every stage, lock contention, SIGKILL + --rollback, verification failure, success, downgrade guard)
+echo "== transactional upgrade"
+bash tools/upgrade-test.sh 2>&1 | tee "$L/upgrade.out" | sed 's/^/   /'
+up=$(grep -c '^ok' "$L/upgrade.out"); uf=$(grep -c '^FAIL' "$L/upgrade.out")
+(( uf == 0 && up >= 16 )) && ok "upgrade test: $up checks passed" || bad "upgrade test: $up passed, $uf failed"
+cd "$REPO" || exit 1
+ready
 
-# -- migration of an existing (Phase-5-style, adguard-* named) installation, applied in the throw-away environment
-for u in discover quality master-update; do cp "/etc/systemd/system/ide-$u.service" "/etc/systemd/system/adguard-$u.service"; cp "/etc/systemd/system/ide-$u.timer" "/etc/systemd/system/adguard-$u.timer"; done; systemctl daemon-reload
-t "migrate dry-run" bash installer/migrate.sh --ide-home "$P" --agh-dir "$A"
-t "migrate --apply" bash installer/migrate.sh --apply --ide-home "$P" --agh-dir "$A"
-[[ -f /etc/systemd/system/adguard-discover.service.d/10-ide.conf ]] && grep -q 'ide-run.sh --heavy' /etc/systemd/system/adguard-discover.service.d/10-ide.conf && ok "drop-in routes the legacy unit through the governor and lock" || bad "drop-in"
-t "systemd accepts the drop-in" bash -c 'systemctl cat adguard-discover.service | grep -q "SuccessExitStatus=75"'
-t "scripts of the previous layout kept" bash -c 'ls -d '"$P"'/scripts.pre-ide-* >/dev/null'
-t "AdGuard Home untouched by migration" systemctl is-active --quiet AdGuardHome
-rm -rf /etc/systemd/system/adguard-*; systemctl daemon-reload
+# -- backup completeness, tamper detection, transactional restore, complete disaster recovery
+echo "== backup / restore / disaster recovery"
+bash tools/restore-test.sh 2>&1 | tee "$L/restore.out" | sed 's/^/   /'
+rp=$(grep -c '^ok' "$L/restore.out"); rf=$(grep -c '^FAIL' "$L/restore.out")
+(( rf == 0 && rp >= 30 )) && ok "restore test: $rp checks passed" || bad "restore test: $rp passed, $rf failed"
+cd "$REPO" || exit 1
+ready
+
+# -- transactional migration of a Phase-5-style installation (failure injection at every stage, SIGKILL + --rollback, TLS/DoH detection, success, idempotency)
+echo "== transactional migration"
+bash tools/migration-test.sh 2>&1 | tee "$L/migration.out" | sed 's/^/   /'
+mp=$(grep -c '^ok' "$L/migration.out"); mf=$(grep -c '^FAIL' "$L/migration.out")
+(( mf == 0 && mp >= 20 )) && ok "migration test: $mp checks passed" || bad "migration test: $mp passed, $mf failed"
+cd "$REPO" || exit 1
+ready
 
 # -- uninstall: default keeps data and AdGuard Home; then existing-AGH refusal; then purge
 t "uninstall (keep data)" bash installer/uninstall.sh -y
