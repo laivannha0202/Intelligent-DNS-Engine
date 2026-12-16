@@ -16,11 +16,11 @@ ide.conf
 *.partial
 .ide-admin-credentials
 # runtime state and generated data
-backups/
-staging/
-filters/
-logs/
-reports/
+/backups/
+/staging/
+/filters/
+/logs/
+/reports/
 config/fetch-state.json
 config/sources-registry.json
 config/source-history.jsonl
