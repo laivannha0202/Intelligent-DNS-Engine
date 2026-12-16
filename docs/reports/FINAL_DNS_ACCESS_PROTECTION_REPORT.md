@@ -36,3 +36,24 @@ Recommended sequence if you agree: B+A (ClientIDs for roaming users, CIDRs for f
 
 ## 5. Privacy settings observed
 Query log and statistics retention 30 days, client IP logged (`anonymize_client_ip: false`), query log file ~80 MB. No change proposed: the log is what made the measurements in these reports possible and is root-only (0600). Backups never include the query log unless `--secrets` is used.
+
+## 6. Proposed plan for your approval (nothing below has been applied)
+### Evidence for the ClientID mechanism (tested 2026-12-16 on a disposable Ubuntu 24.04 host with the rc.3 installer, self-signed certificate, `allowed_clients` = one ClientID only)
+| Query | Result |
+|---|---|
+| plain UDP/53 from an address that is not listed | **dropped** (no answer) |
+| DoH `/dns-query` (no id) / `/dns-query/wrongid` | HTTP 200 with **REFUSED** (rcode 5) |
+| DoH `/dns-query/<ClientID>` | answered (2 A records) |
+| DoT with SNI `dns.test.local` (no id) | REFUSED |
+| DoT with SNI `<ClientID>.dns.test.local` | answered |
+So AdGuard Home's native `allowed_clients` enforces both CIDRs and ClientIDs. Limits that must be understood: the ClientID is a **bearer secret** (anyone who has it can use the resolver; revoke by editing the list); in DoT it travels in the SNI **in clear text** and needs a certificate that covers `*.your-host` (wildcard), whereas in DoH it travels inside TLS and works with the current certificate. The admin login page still shares the HTTPS listener, so it stays reachable on 443 even when DNS access is restricted (it needs its own protection: strong password, optionally the firewall rule below).
+### Steps
+1. Safety: `sudo ide backup` (contains the current `AdGuardHome.yaml`); keep one SSH session open; do it in a quiet period.
+2. Build the list: your fixed addresses/CIDRs, the VPS's own addresses (loopback **and** its private address - the health check queries the resolver from the VPS itself), plus one random ClientID per roaming user/device (>= 16 hex characters). Apply with AdGuard Home's access settings (web UI "Settings > DNS settings > Access settings", or `POST /control/access/set`) so that **no restart is needed**; the YAML route needs a restart (a few seconds of DNS interruption).
+3. Roaming users switch to the DoH URL `https://<your-host>/dns-query/<ClientID>` (works with the current certificate). Plain-DNS-only devices need a fixed address on the list.
+4. Verify from an unlisted address: plain UDP no answer, `/dns-query` REFUSED, with ID answered; `ide doctor` shows no open-resolver warning; the 5-minute health tick stays `class=ok`.
+5. Firewall (needs your approval, optional): drop port 3000 for everyone except your address, and replace the global 100 pps UDP limit by a per-source `hashlimit`. Oracle security lists are outside my access.
+### Rollback
+Remove the entries (UI/API) or restore `AdGuardHome.yaml` from the backup; delete the iptables rules added. Lockout protection: step 2 keeps your own address and the VPS's own addresses in the list, and SSH is not touched.
+### Cost
+None. Residual risk after the plan: the admin UI is still reachable on 443 (login only); DoT-with-ID needs a wildcard certificate that does not exist today.
