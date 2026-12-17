@@ -10,7 +10,7 @@ def vm():return {x.split()[0]:int(x.split()[1]) for x in open('/proc/vmstat') if
 def usage():
  pid=int(sp.check_output(['systemctl','show','AdGuardHome','-p','MainPID','--value']));path=Path('/proc/%d'%pid)
  m={x.split(':')[0]:int(x.split()[1]) for x in (path/'status').read_text().splitlines() if x.startswith(('VmRSS','VmHWM'))};m.update(vm());m['cpu_s']=sum(map(int,(path/'stat').read_text().split()[13:15]))/os.sysconf('SC_CLK_TCK');m['available']=memory();return m
-report=Path('benchmarks/p2');start=usage();rows=[]
+report=Path('benchmarks/p2');report.mkdir(parents=True,exist_ok=True);start=usage();rows=[]   # absent on hosts that never ran the initial load: its absence must not reject a good candidate
 for i in range(3):
  for h in cases:
   ms,r,n=query(h,53,addr);rows.append([i,h,ms,r,n]);time.sleep(.055)
@@ -38,7 +38,10 @@ end=usage();warm=[x for x in rows if x[0]];result=dict(start=start,end=end,all=s
 print(result,flush=True);(report/(phase+'.json')).write_text(json.dumps(result,indent=2))
 if any(v[0] for v in protocols.values()) or end['oom_kill']>start['oom_kill'] or end['available']<185 or result['errors'] or not all(blocked[:2]):raise RuntimeError('endpoint guard')
 if phase=='refresh':
- reference=json.loads((report/'before.json').read_text())
+ ref_path=report/'before.json'
+ if not ref_path.exists():   # hosts installed by installer/install.sh never ran the legacy 'before' measurement: this first healthy measurement (all endpoint guards above passed) becomes the reference
+  ref_path.write_text(json.dumps(dict(result,blocked=blocked),indent=2));print('no reference found: baseline established from this measurement',flush=True)
+ reference=json.loads(ref_path.read_text())
  if any(x and not y for x,y in zip(reference['blocked'],blocked)) or result['warm'][1]>max(5,reference['warm'][1]*3) or result['warm'][2]>max(80,reference['warm'][2]*4):raise RuntimeError('refresh regression')
 if phase=='after':
  before=json.loads((report/'before.json').read_text())

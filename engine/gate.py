@@ -29,7 +29,7 @@ for k,paths in profiles.items():
  with server(paths) as (p,t):
   for i,h in enumerate(samples):
    r=api('filtering/check_host?'+urllib.parse.urlencode({'name':h}))['reason'];res[h]=r
-   if not i%128 and memory()<165:raise RuntimeError('RAM guard')
+   if not i%128 and memory()<165:raise Deferred('RAM guard in gate: MemAvailable %d MiB < 165 MiB'%memory())
   ts=[]
   for h in ads[:2]*60:
    ms,code,n=query(h);time.sleep(.01)

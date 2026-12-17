@@ -1,7 +1,10 @@
 #!/usr/bin/python3
 import csv,collections,hashlib,json,os,re,sys,subprocess as sp,shutil,itertools,time
 from pathlib import Path
-import idecfg,safefetch
+import idecfg,safefetch,pubdiff
+def mark(label):   # IDE_MEMTRACE=1: print current/peak RSS (MiB) at stage boundaries, for low-memory tuning on a constrained host
+ if os.environ.get('IDE_MEMTRACE'):
+  v={l.split(':')[0]:int(l.split()[1])//1024 for l in open('/proc/self/status') if l.startswith(('VmRSS','VmHWM'))};print('MEM',label,v,file=sys.stderr,flush=True)
 os.umask(0o077);os.chdir(idecfg.HOME)
 sources=idecfg.enabled_sources(json.load(open(os.environ.get('SRC_CFG','config/sources.json'))));aux=[i for i,x in sources.items() if x.get('convert')=='exceptions'];conv=[i for i,x in sources.items() if x.get('convert')=='plain'];ids=[i for i in sources if i not in aux];old=Path('filters/current');dest=Path(sys.argv[1]);src=dest/'sources';src.mkdir(parents=True);(src/'raw').mkdir()
 profiles={'A':[i for i in ['673','674','675'] if i in ids],'B':[i for i in ['646','670','647','673','674','675'] if i in ids],'C':ids}   # A/B are diagnostic subsets; sources absent from a profile are skipped
@@ -85,6 +88,7 @@ def conv_host(l):
  if l and l[0] not in '#!' and '.' in l and re.fullmatch(r'[a-z0-9][a-z0-9._-]{0,250}[a-z0-9]',l):return l
 def apex(d):
  p=d.split('.');return '.'.join(p[-3:]) if len(p)>2 and p[-2] in ('co','com','net','org','gov','edu','ac') and len(p[-1])==2 else '.'.join(p[-2:])
+mark('before-convert')
 if conv:
  top=set(l.split(',')[1] for l in open('config/top20k.txt').read().split() if ',' in l)
  exc=set()
@@ -118,7 +122,7 @@ if conv:
  for l in open('config/p3-exclude.txt'):
   l=l.strip().lower()
   if l and not l.startswith('#'):used.add(l)
- cstats={};excl=collections.Counter();outx=open(dest/'CONVERT_EXCLUDED.csv','w',newline='');cw=csv.writer(outx);cw.writerow(['source','host','reason'])
+ mark('convert-indexes');cstats={};excl=collections.Counter();outx=open(dest/'CONVERT_EXCLUDED.csv','w',newline='');cw=csv.writer(outx);cw.writerow(['source','host','reason'])
  for i in conv:
   keep=set();seen=0
   for l in (src/'raw'/(i+'.txt')).open(errors='replace'):
@@ -136,7 +140,8 @@ if conv:
    elif reason:excl[reason]+=1;cw.writerow([i,h,reason])
   (src/(i+'.txt')).write_text(''.join('||%s^\n'%h for h in sorted(keep)));cstats[i]=dict(plain_seen=seen,kept=len(keep))
  outx.close();print('converted',cstats,dict(excl),flush=True)
-masks={};stats={};flags=collections.Counter();conflicts={};count=0
+ del plain,suffix,exc,excs,top,used,parent_blocked,BENCH   # convert-time indexes (~60 MiB) are not needed by the stages below
+mark('after-convert');masks={};stats={};flags=collections.Counter();conflicts={};count=0
 for j,i in enumerate(ids):
  f=sources[i];path=src/(i+'.txt');local=Path(idecfg.AGH+'/data/filters/%s.txt'%f['id']);ref=old/'sources'/path.name
  if sys.argv[2]=='local':shutil.copyfile(local,path)
@@ -163,7 +168,7 @@ for j,i in enumerate(ids):
   del existing,fresh,diff
  if not raw:raise ValueError('empty '+i)
  stats[i]=(raw,unique);count+=raw
-qf.close();invalid=sum(1 for _ in open(dest/'QUARANTINE_RULES.csv'))-1
+mark('masks-built');qf.close();invalid=sum(1 for _ in open(dest/'QUARANTINE_RULES.csv'))-1
 if invalid:raise ValueError('unsupported rules: %d'%invalid)
 for s,i in conflicts.items():
  base=s.lstrip('@').split('$')[0];flags['exception_vs_block']+=s.startswith('@@') and base in masks;flags['modifier_vs_base']+='$' in s and base in masks
@@ -171,24 +176,6 @@ freq=collections.Counter(masks.values());uf,u=table('UNIQUE_COVERAGE','ID name r
 for j,i in enumerate(ids):
  a,b=stats[i];u.writerow([i,sources[i]['name'],a,b,a-b,freq[1<<j],sum(v for k,v in freq.items() if k&-k==1<<j)])
 uf.close();mf,m=table('OVERLAP_MATRIX','ID1 ID2 exact union Jaccard shared_domain')
-for profile,inc in profiles.items():
- folder=dest/profile;folder.mkdir();seen=set();files={g:open(folder/('master-'+g+'.txt'),'w') for g in ['ads','security','vietnam']}
- for i in inc:
-  for s in rules(src/(i+'.txt'),i):
-   if s not in seen:
-    files[group(i)].write(s+'\n');seen.add(s)
- for f in files.values():f.close()
- print(profile,len(seen),flush=True);seen.clear()
-if os.environ.get('SEMANTIC','1')=='1':
- sys.path.insert(0,'scripts');import semdedup
- sd=dest/'semantic';(sd/'pre').mkdir(parents=True);gs=('ads','security','vietnam')
- for g in gs:shutil.copyfile(dest/'C'/('master-%s.txt'%g),sd/'pre'/('master-%s.txt'%g))
- st=semdedup.run([str(sd/'pre'/('master-%s.txt'%g)) for g in gs],str(sd/'post'))
- for g in gs:shutil.copyfile(sd/'post'/('master-%s.txt'%g),dest/'C'/('master-%s.txt'%g))
- for f in ('SEMANTIC_REMOVED.csv','SEMANTIC_REMOVED.txt','SEMANTIC_STATS.json'):shutil.copyfile(sd/'post'/f,sd/f)
- with open(sd/'master.pre.txt','w') as o:
-  for g in gs:o.write((sd/'pre'/('master-%s.txt'%g)).read_text())
- print('semantic',st,flush=True)
 counts=dict(before=count,unique=len(masks),exact=count-len(masks),cross=sum(v for k,v in freq.items() if k&(k-1)),invalid=invalid,**flags)
 # Compare simple domains only; never delete by parent match or syntax conversion.
 dom={};hosts=0;simple=0
@@ -202,14 +189,35 @@ counts.update(hosts=hosts,simple_adblock=simple,domain_unique=len(dom),parent_ov
 df=collections.Counter(dom.values())
 for a,b in itertools.combinations(range(len(ids)),2):
  bits=1<<a|1<<b;inter=sum(v for k,v in freq.items() if k&bits==bits);union=stats[ids[a]][1]+stats[ids[b]][1]-inter;m.writerow([ids[a],ids[b],inter,union,round(inter/union,6),sum(v for k,v in df.items() if k&bits==bits)])
-mf.close();del dom
-SEMRM=set((dest/'semantic/SEMANTIC_REMOVED.txt').read_text().splitlines()) if (dest/'semantic/SEMANTIC_REMOVED.txt').exists() else set()
+mf.close();del dom;mark('after-dom')
+del masks,freq,conflicts;mark('masks-freed')   # the per-rule index (~110 MiB) is no longer needed: build/reduce the profile files with it released
+for profile,inc in profiles.items():
+ folder=dest/profile;folder.mkdir();seen=set();files={g:open(folder/('master-'+g+'.txt'),'w') for g in ['ads','security','vietnam']}
+ for i in inc:
+  for s in rules(src/(i+'.txt'),i):
+   if s not in seen:
+    files[group(i)].write(s+'\n');seen.add(s)
+ for f in files.values():f.close()
+ print(profile,len(seen),flush=True);seen.clear()
+mark('profiles-done')
+if os.environ.get('SEMANTIC','1')=='1':
+ sys.path.insert(0,'scripts');import semdedup
+ sd=dest/'semantic';(sd/'pre').mkdir(parents=True);gs=('ads','security','vietnam')
+ for g in gs:shutil.copyfile(dest/'C'/('master-%s.txt'%g),sd/'pre'/('master-%s.txt'%g))
+ st=semdedup.run([str(sd/'pre'/('master-%s.txt'%g)) for g in gs],str(sd/'post'))
+ for g in gs:shutil.copyfile(sd/'post'/('master-%s.txt'%g),dest/'C'/('master-%s.txt'%g))
+ for f in ('SEMANTIC_REMOVED.csv','SEMANTIC_REMOVED.txt','SEMANTIC_STATS.json'):shutil.copyfile(sd/'post'/f,sd/f)
+ with open(sd/'master.pre.txt','w') as o:
+  for g in gs:o.write((sd/'pre'/('master-%s.txt'%g)).read_text())
+ print('semantic',st,flush=True)
+mark('after-semantic');SEMRM=set((dest/'semantic/SEMANTIC_REMOVED.txt').read_text().splitlines()) if (dest/'semantic/SEMANTIC_REMOVED.txt').exists() else set()
 for p in dest.glob('*/*.txt'):
  if p.parent==src or p.parent.name=='semantic':continue
  prev=old/p.relative_to(dest)
  if prev.exists():
-  a=set(prev.read_text().splitlines());b=set(p.read_text().splitlines());counts[str(p.relative_to(dest))]=[len(b-a),len(a-b)]
-  if len(((a-b)-SEMRM)|(b-a))>max(100,len(a)*.25):raise ValueError('churn guard '+p.name)   # lines removed by the proven semantic reducer do not count as churn
-  del a,b
-(dest/'stats.json').write_text(json.dumps(counts,indent=2));print(counts)
+  n_prev,_n,_dup,added,removed=pubdiff.diff(prev,p,dest)   # sorted-stream difference: no two 470k-line sets in RAM (same added/removed/len(prev-set) as the set code)
+  counts[str(p.relative_to(dest))]=[len(added),len(removed)]
+  if len((removed-SEMRM)|added)>max(100,n_prev*.25):raise ValueError('churn guard '+p.name)   # lines removed by the proven semantic reducer do not count as churn
+  del added,removed
+mark('end');(dest/'stats.json').write_text(json.dumps(counts,indent=2));print(counts)
 shutil.copyfile('config/sources.json',dest/'sources.json')

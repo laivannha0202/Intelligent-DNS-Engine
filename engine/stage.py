@@ -7,14 +7,20 @@ root=Path(idecfg.HOME);os.chdir(root);os.umask(0o077)
 prod=Path(idecfg.AGH);binary=prod/'AdGuardHome'
 valid=Path('config/valid.txt').read_text().split()
 ads=['pagead2.googlesyndication.com','googleads.g.doubleclick.net','ads.mopub.com','ads.applovin.com','ads.unityads.com','app-measurement.com','ads.inmobi.com','ads.yahoo.com']
+class Deferred(RuntimeError):
+ """Not enough free memory to run a staging instance safely. This is a DEFERRAL (exit 75, retried at the next timer tick; nothing is published), not a failure."""
+def _hook(t,v,tb):
+ if issubclass(t,Deferred):print('DEFERRED (low memory):',v,file=sys.stderr,flush=True);os._exit(75)
+ sys.__excepthook__(t,v,tb)
+sys.excepthook=_hook
 def memory():return int(next(l.split()[1] for l in open('/proc/meminfo') if l.startswith('MemAvailable:')))//1024
 def api(path):
  with urllib.request.urlopen('http://127.0.0.1:18391/control/'+path,timeout=4) as r:return json.load(r)
 @contextlib.contextmanager
 def server(lists=(),mb=4,ecs=False,mode='load_balance',target=None,minimum=0,optimistic=True,upstreams=None,fallback=None):
- if memory()<300:raise RuntimeError('RAM guard')
+ if memory()<300:raise Deferred('RAM guard: MemAvailable %d MiB < 300 MiB before starting a staging instance'%memory())
  with tempfile.TemporaryDirectory(dir=root/'filters') as td:
-  w=Path(td);d=w/'data/filters';d.mkdir(parents=True);c=yaml.safe_load((prod/'AdGuardHome.yaml').read_text());c['users']=[];c['clients']['persistent']=[];c['http']['address']='127.0.0.1:18391';c['tls']={'enabled':False};c['dhcp']['enabled']=False;c['statistics']['enabled']=False;c['querylog'].update(enabled=not lists,file_enabled=False,dir_path='');c['log']['file']='';c['filtering'].update(filters_update_interval=0,safebrowsing_enabled=False,parental_enabled=False,safe_fs_patterns=[str(w/'*')]);c['filters']=[];c['whitelist_filters']=[];c['user_rules']=[]
+  w=Path(td);d=w/'data/filters';d.mkdir(parents=True);c=yaml.safe_load((prod/'AdGuardHome.yaml').read_text());c['users']=[];c['clients']['persistent']=[];c['http']['address']='127.0.0.1:18391';c['tls']={'enabled':False};c['http']['pprof']={'enabled':bool(os.environ.get('STAGE_PPROF')),'port':16060};c['dhcp']['enabled']=False;c['statistics']['enabled']=False;c['querylog'].update(enabled=not lists,file_enabled=False,dir_path='');c['log']['file']='';c['filtering'].update(filters_update_interval=0,safebrowsing_enabled=False,parental_enabled=False,safe_fs_patterns=[str(w/'*')]);c['filters']=[];c['whitelist_filters']=[];c['user_rules']=[]
   dns=c['dns'];dns.update(bind_hosts=['127.0.0.1'],port=15392,cache_size=mb*1048576,upstream_mode=mode,ratelimit=0);dns['edns_client_subnet']['enabled']=ecs
   dns.update(cache_ttl_min=minimum,cache_optimistic=optimistic)
   if upstreams is not None:dns.update(upstream_dns=upstreams,fallback_dns=fallback or [])
@@ -27,10 +33,11 @@ def server(lists=(),mb=4,ecs=False,mode='load_balance',target=None,minimum=0,opt
   cfg=w/'AdGuardHome.yaml';cfg.write_text(yaml.safe_dump(c,sort_keys=False));args=[str(binary),'-w',td,'-c',str(cfg),'--no-check-update'];
   with (w/'run.log').open('w') as log:
    sp.run(args+['--check-config'],stdout=log,stderr=log,check=True,timeout=10)
-   start=time.monotonic();p=sp.Popen(args,cwd=td,stdout=log,stderr=log,env=dict(os.environ,GOMAXPROCS='1',GOMEMLIMIT=os.environ.get("STAGE_GOMEMLIMIT","155MiB")))
+   start=time.monotonic();p=sp.Popen(args,cwd=td,stdout=log,stderr=log,env=dict(os.environ,GOMAXPROCS='1',GOMEMLIMIT=os.environ.get("STAGE_GOMEMLIMIT","155MiB"),GOGC=os.environ.get("STAGE_GOGC","25")))   # GOGC 25: ~35 MiB lower peak while loading ~600k rules (lab 174 -> 138 MiB HWM), +0.3 s
    try:
     while time.monotonic()-start<45:
-     if p.poll() is not None or memory()<170:raise RuntimeError('Process or memory guard')
+     if memory()<170:raise Deferred('RAM guard: MemAvailable %d MiB < 170 MiB while a staging instance was starting'%memory())
+     if p.poll() is not None:raise RuntimeError('staging process exited early')
      try:
       if api('status')['running']:break
      except OSError:pass
