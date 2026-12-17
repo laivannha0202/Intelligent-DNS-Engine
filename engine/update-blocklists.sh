@@ -20,11 +20,10 @@ cleanup(){
 }
 trap cleanup EXIT
 rc=0; python3 scripts/deduplicate.py "$stage" download || rc=$?
-if [[ $rc == 75 ]]; then exit 75; fi
-if [[ $rc != 0 && $rc != 3 ]] && python3 scripts/quarantine-discovered.py; then
- echo 'Retrying after quarantining auto-promoted sources'; find "$stage" -mindepth 1 -delete
- rc=0; python3 scripts/deduplicate.py "$stage" download || rc=$?
+if [[ -s $stage/failures.json && $# == 0 ]]; then
+ python3 scripts/source_guard.py failures "$stage"
 fi
+[[ $# == 0 || $rc != 3 ]] || exit 0
 if [[ $rc == 3 ]]; then   # nothing to build or reload, but the check results (ETag, last checked, failure/backoff state) must still be saved, atomically
  echo 'No source changed; nothing reloaded'
  install -m600 "$stage/fetch-state.json" config/fetch-state.json.new && mv -f config/fetch-state.json.new config/fetch-state.json
@@ -42,7 +41,11 @@ unshare -n sh -ec 'ip link set lo up; exec python3 scripts/gate.py "$1" "$1" dai
 scripts/healthcheck.sh
 awk '/MemAvailable:/ {exit ($2<320000)}' /proc/meminfo || exit 75
 [[ $# == 0 ]] || exit 0
-if cmp -s "$stage/master.txt" "$target"; then echo 'Rules unchanged after normalization'; install -m600 "$stage/fetch-state.json" config/fetch-state.json.new && mv -f config/fetch-state.json.new config/fetch-state.json; exit 0; fi
+if cmp -s "$stage/master.txt" "$target"; then
+ echo 'Rules unchanged after normalization'
+ python3 scripts/source_guard.py unchanged "$stage"
+ exit 0
+fi
 cmp "$target" filters/serving/master.txt
 # Measure the known serving revision, never the candidate under review.
 if [[ ! -s benchmarks/p2/before.json ]]; then

@@ -125,21 +125,27 @@ class QuarantineDiscovered(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             st = make_home(d)
             src = st.load('sources.json')
-            src['dabc123'] = {'enabled': True, 'url': 'https://c.example/l.txt', 'name': 'auto', 'id': 9}
+            src['dabc123'] = {'enabled':True,'url':'https://c.example/l.txt','name':'auto','id':9}
+            src['dabc456'] = {'enabled':True,'url':'https://d.example/l.txt','name':'other','id':10}
             st.save('sources.json', src)
             pol = st.load('policy.json')
             pol['dabc123'] = {'hours': 24, 'group': 'x'}
+            pol['dabc456'] = {'hours':24,'group':'x'}
             st.save('policy.json', pol)
             st.manifest()
             env = dict(os.environ, IDE_HOME=d, IDE_CONF=os.devnull)
-            r = subprocess.run([sys.executable, str(ENGINE / 'quarantine-discovered.py')], env=env, capture_output=True, text=True)
+            cmd = [sys.executable, str(ENGINE / 'quarantine-discovered.py')]
+            for args in ([], ['658']):
+                self.assertNotEqual(subprocess.run(cmd + args, env=env).returncode, 0)
+                self.assertEqual(st.load('sources.json'), src)
+            r = subprocess.run(cmd + ['dabc123'], env=env, capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             after = json.loads((Path(d) / 'config/sources.json').read_text())
-            self.assertEqual(sorted(after), ['646', '651'])
+            self.assertEqual(sorted(after), ['646', '651', 'dabc456'])
             want = (Path(d) / 'config/p2/source-manifest.sha').read_text().split()[0]
             self.assertEqual(want, hashlib.sha256((Path(d) / 'config/sources.json').read_bytes()).hexdigest())
-            r2 = subprocess.run([sys.executable, str(ENGINE / 'quarantine-discovered.py')], env=env, capture_output=True, text=True)
-            self.assertEqual(r2.returncode, 1)          # nothing left to quarantine
+            r2 = subprocess.run(cmd + ['dabc123'], env=env, capture_output=True, text=True)
+            self.assertEqual(r2.returncode, 1)
 
 
 if __name__ == '__main__':

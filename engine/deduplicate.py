@@ -1,7 +1,7 @@
 #!/usr/bin/python3
-import csv,collections,hashlib,json,os,re,sys,subprocess as sp,shutil,itertools,time
+import csv,collections,json,os,re,sys,shutil,itertools
 from pathlib import Path
-import idecfg,safefetch,pubdiff
+import idecfg,pubdiff,source_guard
 def mark(label):   # IDE_MEMTRACE=1: print current/peak RSS (MiB) at stage boundaries, for low-memory tuning on a constrained host
  if os.environ.get('IDE_MEMTRACE'):
   v={l.split(':')[0]:int(l.split()[1])//1024 for l in open('/proc/self/status') if l.startswith(('VmRSS','VmHWM'))};print('MEM',label,v,file=sys.stderr,flush=True)
@@ -10,74 +10,43 @@ sources=idecfg.enabled_sources(json.load(open(os.environ.get('SRC_CFG','config/s
 profiles={'A':[i for i in ['673','674','675'] if i in ids],'B':[i for i in ['646','670','647','673','674','675'] if i in ids],'C':ids}   # A/B are diagnostic subsets; sources absent from a profile are skipped
 security={'651','670','674','675'}
 def group(i):return 'vietnam' if i=='647' else 'security' if i in security else 'ads'
-def prior_size(p):return p.stat().st_size
 def table(name,header):
  f=open(dest/(name+'.csv'),'w',newline='');w=csv.writer(f);w.writerow(header.split());return f,w
 qf,q=table('QUARANTINE_RULES','source line SHA256 reason')
-def digest(x):return hashlib.sha256(x.encode()).hexdigest()
-def rules(path,i):
- for n,line in enumerate(path.open(encoding='utf-8-sig'),1):
-  s=line.strip()
-  if not s or s.startswith(('!','#','[Adblock')):continue
-  if len(s)>8192 or any(x in s for x in ('##','#@#','#$#','<html','<!DOCTYPE','\x00')) or ('/' in s and not s.lstrip('@').startswith(('/', '://')) and '/' in s.split('$')[0]) or not re.fullmatch(r'(?:@@)?(?:[|.*:/~-]|[A-Za-z0-9_])[^<>]*',s) or s.lower().startswith(('error ', 'not found','bad gateway','http://','https://')):
-   q.writerow([i,n,digest(s),'unsupported']);continue
-  yield s
-SEMVER=2   # 2: disabled sources (incl. exceptions-only lists) are no longer downloaded or applied; forces one gated rebuild after upgrade
-policy=json.load(open(os.environ.get('POL_CFG','config/policy.json')));sf=Path('config/fetch-state.json');state=json.load(sf.open()) if sf.exists() else {};new_state={};changed=[];reused=0;stale=[];failed=[]
-if sys.argv[2]=='download':
+EXC=re.compile(r'^@@\|\|([a-z0-9][a-z0-9._-]*)[\^/$:*]')
+SEMVER=2
+download=sys.argv[2]=='download'
+if download:
+ policy=json.load(open(os.environ.get('POL_CFG','config/policy.json')))
+ sf=Path('config/fetch-state.json');state=json.loads(sf.read_text()) if sf.exists() else {}
+ selection=source_guard.Selection(dest,state,EXC,idecfg.AGH)
  for i in ids+aux:
-  raw=i in conv or i in aux;path=(src/'raw'/(i+'.txt')) if raw else src/(i+'.txt');st=state.get(i,{});serving=Path('filters/serving/sources/'+('raw/' if raw else '')+i+'.txt');hours=policy[i]['hours'];limit='33554432' if raw else '16777216'
-  if serving.exists() and time.time()-st.get('checked',0)<hours*3600*.9:
-   shutil.copyfile(serving,path);new_state[i]=st;reused+=1;continue
-  now=time.time()
-  if serving.exists() and st.get('backoff_until',0)>now:   # failing source: do not hammer it, keep serving the last good copy
-   shutil.copyfile(serving,path);new_state[i]=st;reused+=1;stale.append(i);continue
-  hdrs={}
-  if serving.exists() and st.get('etag'):hdrs['If-None-Match']=st['etag']
-  elif serving.exists() and st.get('lm'):hdrs['If-Modified-Since']=st['lm']
-  code=0;err='';head={}
-  for attempt in range(3):   # bounded retries for transient errors only; every attempt re-validates and pins the address (safefetch)
-   ra=0
-   try:
-    with open(path,'wb') as fh:code,head,_=safefetch.request(sources[i]['url'],maxbytes=int(limit),timeout=15,deadline=90,headers=hdrs,dest=fh)
-    head={k.lower():v for k,v in head.items()}
-    if code in (200,304):break
-    err='HTTP %d'%code
-    if code not in (429,500,502,503,504):break
-    ra=int(head['retry-after']) if str(head.get('retry-after','')).isdigit() else 0
-   except (safefetch.UnsafeURL,ValueError) as e:err=type(e).__name__+': '+str(e)[:80];code=0;break   # unsafe or oversized: not retryable
-   except Exception as e:err=type(e).__name__+': '+str(e)[:80];code=0
-   if attempt<2:time.sleep(min(30,ra) if ra else (2,6)[attempt])
-  if code==304:
-   shutil.copyfile(serving,path);reused+=1
-   new_state[i]={**st,'checked':now,'last_ok':now,'fail_count':0,'backoff_until':0,'status':'not-modified'}
-  elif code==200:
-   sha=hashlib.sha256(path.read_bytes()).hexdigest()
-   new_state[i]={'etag':head.get('etag',''),'lm':head.get('last-modified',''),'checked':now,'sha':sha,'last_ok':now,'fail_count':0,'backoff_until':0,'status':'ok'}
-   if not (serving.exists() and sha==st.get('sha')):changed.append(i)
-  else:
-   if not serving.exists():raise ValueError('source %s failed (%s) and there is no previous copy to keep serving'%(i,err))
-   fc=st.get('fail_count',0)+1
-   shutil.copyfile(serving,path);failed.append(i)
-   new_state[i]={**st,'last_fail':now,'last_error':err,'fail_count':fc,'backoff_until':now+min(86400,3600*2**min(fc,5)),'status':'stale-serving-last-good'}
- cbp=Path('config/custom-block.txt');cbsha=hashlib.sha256(cbp.read_bytes()).hexdigest() if cbp.exists() else ''
- if cbsha!=state.get('cb',{}).get('sha',''):changed.append('cb')
- new_state['cb']={'sha':cbsha}
- if state.get('sem',{}).get('ver')!=SEMVER:changed.append('sem')
+  selection.select(i,sources[i],policy[i]['hours'])
+ new_state=selection.selected
+ cbp=Path('config/custom-block.txt')
+ new_state['cb']={'sha':source_guard.checksum(cbp) if cbp.exists() else ''}
  new_state['sem']={'ver':SEMVER}
- (dest/'fetch-state.json').write_text(json.dumps(new_state,indent=1))
- print('sources changed',changed,'reused',reused,'failed-kept-last-good',failed,'in-backoff',stale,flush=True)
- with open('config/source-history.jsonl','a') as hf:
-  for i in changed:
-   if i in new_state and 'sha' in new_state[i]:hf.write(json.dumps({'ts':time.time(),'id':i,'sha':new_state[i]['sha']})+'\n')
- if not changed and Path('filters/serving').exists():sys.exit(3)
+ def checkpoint():
+  changed=sorted(selection.changed)
+  if state.get('cb',{}).get('sha','')!=new_state['cb']['sha']:changed.append('cb')
+  if state.get('sem')!=new_state['sem']:changed.append('sem')
+  (dest/'fetch-state.json').write_text(json.dumps(new_state,indent=1))
+  print('sources changed',changed,'stale',[i for i,s in new_state.items() if s.get('fail_count')],flush=True)
+  if not changed and selection.live.exists():
+   qf.close()
+   sys.exit(3)
+ checkpoint()
+else:
+ for i in ids:
+  local=Path(idecfg.AGH)/'data/filters'/('%s.txt'%sources[i]['id'])
+  shutil.copyfile(local,src/(i+'.txt'))
 cbp=Path('config/custom-block.txt')
 if cbp.exists():
  (src/'cb.txt').write_text(''.join(l if l.endswith('\n') else l+'\n' for l in cbp.read_text().splitlines() if l.strip() and not l.startswith(('!','#'))))
  if (src/'cb.txt').stat().st_size:   # a template with comments only contributes no source (and no empty file the gates would trip on)
   sources['cb']={'id':1900000099,'name':'Operator-verified custom block','url':'local','enabled':True};ids.append('cb')
  else:(src/'cb.txt').unlink()
-HOST=re.compile(r'^\|\|([a-z0-9][a-z0-9._-]{0,250}[a-z0-9])\^$');EXC=re.compile(r'^@@\|\|([a-z0-9][a-z0-9._-]*)[\^/$:*]')
+HOST=re.compile(r'^\|\|([a-z0-9][a-z0-9._-]{0,250}[a-z0-9])\^$')
 VALID=re.compile(r'^(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.)+[a-z][a-z0-9-]{1,62}$')
 SHARED=('amazonaws.com','cloudfront.net','azurewebsites.net','googleusercontent.com','appspot.com','herokuapp.com','github.io','pages.dev','workers.dev','netlify.app','vercel.app','web.app','firebaseapp.com','blogspot.com','wordpress.com','akamaihd.net','akamaized.net','fastly.net','edgekey.net','edgesuite.net','azureedge.net','trafficmanager.net','windows.net','cloudapp.net','herokudns.com')
 def conv_host(l):
@@ -89,7 +58,7 @@ def conv_host(l):
 def apex(d):
  p=d.split('.');return '.'.join(p[-3:]) if len(p)>2 and p[-2] in ('co','com','net','org','gov','edu','ac') and len(p[-1])==2 else '.'.join(p[-2:])
 mark('before-convert')
-if conv:
+def convert():
  top=set(l.split(',')[1] for l in open('config/top20k.txt').read().split() if ',' in l)
  exc=set()
  for i in conv+aux:
@@ -140,43 +109,45 @@ if conv:
    elif reason:excl[reason]+=1;cw.writerow([i,h,reason])
   (src/(i+'.txt')).write_text(''.join('||%s^\n'%h for h in sorted(keep)));cstats[i]=dict(plain_seen=seen,kept=len(keep))
  outx.close();print('converted',cstats,dict(excl),flush=True)
- del plain,suffix,exc,excs,top,used,parent_blocked,BENCH   # convert-time indexes (~60 MiB) are not needed by the stages below
+if conv:
+ convert()
+ # Each retry has replaced at least one changed raw input. Rebuild every
+ # derived list and exclusion report from the final inputs, not cached indexes.
+ while download and selection.check_converted(conv):
+  checkpoint()
+  convert()
+for i in ids:
+ if not download or i=='cb':
+  path=src/(i+'.txt');ref=old/'sources'/path.name
+  base=ref if ref.exists() else None
+  source_guard.validate(path,base,converted=i=='cb' or i in conv,base=base)
 mark('after-convert');masks={};stats={};flags=collections.Counter();conflicts={};count=0
 for j,i in enumerate(ids):
- f=sources[i];path=src/(i+'.txt');local=Path(idecfg.AGH+'/data/filters/%s.txt'%f['id']);ref=old/'sources'/path.name
- if sys.argv[2]=='local':shutil.copyfile(local,path)
- size=path.stat().st_size;base=ref if ref.exists() else (local if local.exists() else None)
- if i in conv:
-  rs=(src/'raw'/(i+'.txt')).stat().st_size
-  if not (20000 if i not in ('ubof','ubop','ubob') else 5000)<rs<33554432:raise ValueError('raw size guard '+i)
- elif i!='cb' and (not 256<size<33554432 or (base and not .65*prior_size(base)<size<1.55*prior_size(base))):raise ValueError('size guard '+i)
+ path=src/(i+'.txt')
  raw=unique=0;bit=1<<j
- for s in rules(path,i):
+ for s in source_guard.rules(path):
   raw+=1;before=masks.get(s,0);unique+=not before&bit;masks[s]=before|bit
   if before:continue
   if s.startswith('@@'):flags['exception']+=1
   if '*' in s:flags['wildcard']+=1
   if s.lstrip('@').startswith('/'):flags['regex']+=1
   if '$' in s or s.startswith('@@'):conflicts[s]=i
- if ref.exists():
-  existing=set(rules(ref,i));fresh=set(rules(path,i));diff=fresh-existing
-  highrisk=[x for x in diff if x.startswith(('@@','/')) or '$' in x or x in ('*','||*^') or (x.startswith('||') and '.' not in x)]
-  if highrisk:
-   for x in highrisk:q.writerow([i,0,digest(x),'new exception/regex/modifier/broad'])
-   qf.flush();raise ValueError('manual review '+i)
-  if len(fresh^existing)>max(100,len(existing)*.30):raise ValueError('source turnover '+i)
-  del existing,fresh,diff
  if not raw:raise ValueError('empty '+i)
  stats[i]=(raw,unique);count+=raw
-mark('masks-built');qf.close();invalid=sum(1 for _ in open(dest/'QUARANTINE_RULES.csv'))-1
-if invalid:raise ValueError('unsupported rules: %d'%invalid)
+mark('masks-built')
+if download:
+ for i,record in new_state.items():
+  if record.get('event')=='CONTENT_REJECTED':
+   q.writerow([i,0,record.get('rejected_sha'),record['last_error']])
+qf.close()
 for s,i in conflicts.items():
  base=s.lstrip('@').split('$')[0];flags['exception_vs_block']+=s.startswith('@@') and base in masks;flags['modifier_vs_base']+='$' in s and base in masks
 freq=collections.Counter(masks.values());uf,u=table('UNIQUE_COVERAGE','ID name raw distinct intra_duplicates exclusive incremental')
 for j,i in enumerate(ids):
  a,b=stats[i];u.writerow([i,sources[i]['name'],a,b,a-b,freq[1<<j],sum(v for k,v in freq.items() if k&-k==1<<j)])
 uf.close();mf,m=table('OVERLAP_MATRIX','ID1 ID2 exact union Jaccard shared_domain')
-counts=dict(before=count,unique=len(masks),exact=count-len(masks),cross=sum(v for k,v in freq.items() if k&(k-1)),invalid=invalid,**flags)
+# Invalid selected rules raise before indexing; quarantined sources are not counted.
+counts=dict(before=count,unique=len(masks),exact=count-len(masks),cross=sum(v for k,v in freq.items() if k&(k-1)),invalid=0,**flags)
 # Compare simple domains only; never delete by parent match or syntax conversion.
 dom={};hosts=0;simple=0
 while masks:
@@ -194,7 +165,7 @@ del masks,freq,conflicts;mark('masks-freed')   # the per-rule index (~110 MiB) i
 for profile,inc in profiles.items():
  folder=dest/profile;folder.mkdir();seen=set();files={g:open(folder/('master-'+g+'.txt'),'w') for g in ['ads','security','vietnam']}
  for i in inc:
-  for s in rules(src/(i+'.txt'),i):
+  for s in source_guard.rules(src/(i+'.txt')):
    if s not in seen:
     files[group(i)].write(s+'\n');seen.add(s)
  for f in files.values():f.close()

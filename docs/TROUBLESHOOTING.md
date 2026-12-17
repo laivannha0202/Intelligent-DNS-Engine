@@ -134,10 +134,10 @@ Per-source fetch state is in `config/fetch-state.json`:
 jq . /opt/intelligent-dns-engine/config/fetch-state.json
 ```
 
-Fields: `etag`, `lm`, `checked`, `sha`, `last_ok`, `last_fail`, `last_error`, `fail_count`, `backoff_until`, `status`. `status` is `ok`, `not-modified` or `stale-serving-last-good`.
+Check `last_ok`, `last_error`, `fail_count`, `backoff_until` and `status`: `HEALTHY`, `UPDATED`, `UNCHANGED`, `RECOVERED`, `BACKOFF`, `STALE_SERVING_LAST_GOOD` or `FAILED_NO_LAST_GOOD`. For `CONTENT_REJECTED`, compare `rejected_sha` with the upstream revision; `sha` identifies accepted bytes.
 
 - After a failure, `backoff_until` is set to 1 hour times 2^n, up to 24 hours. A source in backoff that has a serving copy is not fetched again before that time.
-- A source that fails but has a last good copy keeps serving it (`stale-serving-last-good`).
+- Only verified serving copies can be reused. An integrity failure stops the build.
 - A new source that fails aborts the run.
 
 Fix the cause in `last_error` (for example a changed URL or a licence block), then run `sudo ide update`.
@@ -357,10 +357,10 @@ Trạng thái lấy dữ liệu của từng nguồn nằm trong `config/fetch-s
 jq . /opt/intelligent-dns-engine/config/fetch-state.json
 ```
 
-Các trường: `etag`, `lm`, `checked`, `sha`, `last_ok`, `last_fail`, `last_error`, `fail_count`, `backoff_until`, `status`. `status` là `ok`, `not-modified` hoặc `stale-serving-last-good`.
+Kiểm tra `last_ok`, `last_error`, `fail_count`, `backoff_until` và `status`: `HEALTHY`, `UPDATED`, `UNCHANGED`, `RECOVERED`, `BACKOFF`, `STALE_SERVING_LAST_GOOD` hoặc `FAILED_NO_LAST_GOOD`. Nếu thấy `CONTENT_REJECTED`, đối chiếu `rejected_sha` với upstream; `sha` thuộc về bản đã chấp nhận.
 
 - Sau lỗi, `backoff_until` được đặt bằng 1 giờ nhân 2^n, tối đa 24 giờ. Nguồn đang backoff và có bản đang phục vụ sẽ không được tải lại trước thời điểm đó.
-- Nguồn lỗi nhưng có bản tốt gần nhất thì tiếp tục phục vụ bản đó (`stale-serving-last-good`).
+- Chỉ dùng lại bản đã kiểm chứng. Lỗi toàn vẹn sẽ dừng build.
 - Nguồn mới lỗi sẽ làm dừng lần chạy.
 
 Sửa nguyên nhân trong `last_error` (ví dụ URL đổi hoặc bị chặn giấy phép), rồi chạy `sudo ide update`.

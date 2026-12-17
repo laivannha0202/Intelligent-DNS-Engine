@@ -16,7 +16,9 @@ if (cd filters/pending && sha256sum --quiet -c SHA256SUMS) && cmp -s "$file" fil
   if health && python3 scripts/acceptance.py refresh; then
    older=$(readlink filters/previous || :); last=$(readlink filters/serving)
    swap "$last" previous; swap "$rev" current; swap "$rev" serving; unlink filters/pending
-   [[ -s filters/serving/fetch-state.json ]] && install -m600 filters/serving/fetch-state.json config/fetch-state.json
+   if [[ -s filters/serving/fetch-state.json ]]; then
+    python3 scripts/source_guard.py confirmed filters/serving
+   fi
    mapfile -t keep < <(ls -1dt filters/rev.* 2>/dev/null | head -7)
    for d in filters/rev.*; do case " ${keep[*]} " in *" $d "*) ;; *) [[ $d -ef filters/serving || $d -ef filters/previous || $d -ef filters/current ]] || rm -rf -- "$d";; esac; done
    echo 'Native refresh verified'; exit 0

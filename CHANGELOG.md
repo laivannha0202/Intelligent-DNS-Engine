@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.7 - release candidate (lab only)
+### Fixed
+- Reject anomalous source updates before merging any rules. Reuse only verified serving inputs, retain accepted HTTP validators, and report stale sources and recovery. A failed build no longer removes unrelated promoted sources. No change to the 30% turnover guard or Master publication gates.
+
 ## 1.0.0-rc.6 - release candidate (lab candidate, not tagged)
 Low-memory Master Update. In the development comparison on a 949 MiB / 2-CPU WSL2 VM, identical inputs produced the same Master SHA-256 and semantic-gate result as rc.5 (25,746 names, 18,173 blocked, 0 mismatches). These are lab measurements, not production guarantees.
 ### Fixed

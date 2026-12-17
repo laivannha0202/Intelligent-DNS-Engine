@@ -77,6 +77,7 @@ for d,n in hh.items():
 def dig(h):
     o=subprocess.run(['dig','+time=3','+tries=1','@8.8.8.8',h,'A','+noall','+comment'],capture_output=True,text=True).stdout
     return 'nx' if 'NXDOMAIN' in o else 'live' if 'status: NOERROR' in o else 'err'
+fetch_state=json.loads(Path('config/fetch-state.json').read_text()) if Path('config/fetch-state.json').exists() else {}
 hist=collections.defaultdict(list)
 if Path('config/source-history.jsonl').exists():
     for l in open('config/source-history.jsonl'):
@@ -146,7 +147,10 @@ for i in ids:
     score-=20*bool([f for f in flags if f.startswith('OWNER')])+10*bool([f for f in flags if f.startswith(('size-jump','rules-on-top'))])
     score=max(0,min(100,round(score)))
     act='keep'
-    if flags and any(f.startswith(('OWNER','rules-on-top')) for f in flags):act='REVIEW-integrity'
+    if fetch_state.get(i,{}).get('fail_count'):
+        flags.append('stale-serving-last-good')
+        act='REVIEW-integrity'
+    elif flags and any(f.startswith(('OWNER','rules-on-top')) for f in flags):act='REVIEW-integrity'
     elif not eff and score<50:act='retire-proven-no-coverage-loss'
     elif not eff:act='redundant-watch'
     elif score<50:act='watch'

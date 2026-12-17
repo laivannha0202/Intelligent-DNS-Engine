@@ -134,7 +134,7 @@ ide update >"$L/stale.out" 2>&1; rc=$?; sk=$(cat /tmp/stalekey); FS=$(fsfile); e
 python3 - "$sk" <<'PY' && ok "existing source returning HTTP 404: last good copy kept, failure counted, exponential backoff set" || bad "stale-serving state"
 import json,os,sys,time
 v=json.load(open(os.environ['FS']))[sys.argv[1]]
-assert v['status']=='stale-serving-last-good' and v['fail_count']==1 and v['backoff_until']>time.time()+3000 and 'HTTP 404' in v['last_error'],v
+assert v['status']=='STALE_SERVING_LAST_GOOD' and v['fail_count']==1 and v['backoff_until']>time.time()+3000 and 'HTTP 404' in v['last_error'],v
 PY
 [[ $rc == 0 ]] && ok "a failing existing source does not abort the update" || bad "stale source run (rc=$rc)"
 # the failing source contributes its last good copy, so the Master is unchanged unless another list changed in the meantime

@@ -14,7 +14,7 @@ This document states the lifecycle as the code implements it. Where a state name
 
 - `convert`: `plain` keeps only plain `||host^` rules; `exceptions` is for allow-list-style sources (`ubou`, `ubq`, both disabled).
 - `enabled`: `false` means the source is neither downloaded nor applied, including the exceptions-only lists `ubou` and `ubq`. A missing flag means enabled.
-- Per-source download state is kept in `config/fetch-state.json`: `etag`, `lm`, `checked`, `sha`, `last_ok`, `last_fail`, `last_error`, `fail_count`, `backoff_until`, `status` (`ok`, `not-modified` or `stale-serving-last-good`). A failing source with a last good copy keeps serving that copy.
+- `config/fetch-state.json` separates accepted `sha`, `etag`, `lm`, `last_ok`, `last_update` from `rejected_sha`, `last_rejected`, `last_error`, `fail_count` and `backoff_until`. A failed input reuses verified serving bytes only. `CONTENT_REJECTED` and `NEEDS_REVIEW` identify content requiring investigation. Compare the rejected hash with the official upstream commit. Never relax the turnover threshold or accept new exceptions automatically.
 - After a failure, `backoff_until` is 1 hour × 2^n, capped at 24 hours. A source in backoff with a serving copy is not fetched before that time. A new source that fails aborts the run. The state is saved even when nothing changed.
 - The source-state version is 2, so the first update after upgrading rebuilds the Master once through the normal gates.
 - Numeric ids (for example `646`, `673`) are HostlistsRegistry or HaGeZi entries. String ids (`ep`, `ag2`) are direct upstream lists.
@@ -27,9 +27,7 @@ Every source URL must be `https://`. `tools/validate_config.py` enforces this, a
 ```text
                  discover-sources.py                    discover-sources.py --promote
  (web/registry) --> discovered --> [evaluate] --> rejected | watch | qualified --> promotable --> active + managed (config/sources.json)
-                                                        ^                                          |
-                                                        |                                          v
-                                                        +------------- update-blocklists.sh fails: quarantine-discovered.py --> quarantined (removed from sources.json)
+ managed --> rejected input --> verified last good copy or stop the entire build
 
  managed (config/sources.json) --> retired by source-quality.py --apply   (only zero-coverage-loss sources)
  managed (config/sources.json) --> quarantined (manual: ide source quarantine) --> restored (ide source restore) or record removed (ide source remove)
@@ -60,7 +58,7 @@ Every source URL must be `https://`. `tools/validate_config.py` enforces this, a
 | `qualified` to `watch` | `discover-sources.py` | licence not verified as open and source not curated | Reason `license-not-verified-open:<licence>` |
 | `promotable` to `active` | `discover-sources.py --promote` | Weekly `ide-discover` timer (Mon 02:20 UTC) runs `--promote`; also manual `sudo ide discover --promote` | Adds at most `MAX_PROMOTE` (1) source per run; backs up `config/sources.json` and `policy.json` to `config/backup-promote/` |
 | `active` to next run | `update-blocklists.sh` | normal weekly/4x daily update | The normal updater applies every gate; promotion does not bypass gates |
-| update failure after promotion to `quarantined` | `quarantine-discovered.py`, called by `update-blocklists.sh` | updater exit code is neither 0 nor 3 | Removes **all** auto-promoted ids (`d*`) from `sources.json`, `policy.json`, and the source manifest; backs them up; marks registry entries `quarantined`. Then the updater retries once |
+| Failure after promotion | Update | No trusted copy | Stop without modifying the registry or serving Master. Quarantine only an explicitly reviewed ID. |
 | `managed` to removed | `source-quality.py --apply` | Monthly `ide-quality` timer (1st of month, 04:10 UTC) runs `--apply` automatically; manual `ide quality` is report only | Retires only sources where effective-exclusive coverage is 0 and score is below 50 (`retire-proven-no-coverage-loss`); backs up to `config/backup-quality/` first |
 | `managed` to manual `quarantined` record | `ide source quarantine ID --reason TEXT` | Operator | Separate from the automatic registry status `quarantined`. See "Quarantine, review, restore and remove a source" below |
 | manual `quarantined` record to `managed` | `ide source restore ID [--force]` | Operator | Needs a passing `ide source review` within 7 days, unless `--force` |
@@ -104,7 +102,7 @@ The report lists each candidate with its status, origin, repository, trust, doma
 sudo ide discover --promote
 ```
 
-The updater then gates the new source on the next run. If a run fails, the quarantine step removes it. The `ide-discover` timer runs this promotion every week; a manual run only promotes earlier.
+The updater gates the new source on the next run. Failures do not remove promotions. The `ide-discover` timer runs this promotion every week; a manual run only promotes earlier.
 
 ### Run quality review now
 
@@ -182,7 +180,7 @@ Tài liệu này mô tả vòng đời theo đúng những gì mã thực hiện
 
 - `convert`: `plain` chỉ giữ quy tắc `||host^` đơn giản; `exceptions` dành cho nguồn kiểu danh sách cho phép (`ubou`, `ubq`, cả hai đang tắt).
 - `enabled`: `false` nghĩa là nguồn không được tải và không được áp dụng, kể cả các danh sách chỉ có ngoại lệ `ubou` và `ubq`. Thiếu cờ nghĩa là bật.
-- Trạng thái tải của từng nguồn nằm trong `config/fetch-state.json`: `etag`, `lm`, `checked`, `sha`, `last_ok`, `last_fail`, `last_error`, `fail_count`, `backoff_until`, `status` (`ok`, `not-modified` hoặc `stale-serving-last-good`). Nguồn lỗi nhưng còn bản tốt gần nhất sẽ tiếp tục phục vụ bản đó.
+- `config/fetch-state.json` tách `sha`, `etag`, `lm`, `last_ok`, `last_update` của bản tốt khỏi `rejected_sha`, `last_rejected`, `last_error`, `fail_count`, `backoff_until`. Khi có `CONTENT_REJECTED` và `NEEDS_REVIEW`, đối chiếu SHA với commit upstream. Không tự nới ngưỡng turnover hoặc tự duyệt ngoại lệ.
 - Sau lỗi, `backoff_until` là 1 giờ × 2^n, tối đa 24 giờ. Nguồn đang backoff và còn bản phục vụ sẽ không được tải trước thời điểm đó. Nguồn mới mà lỗi sẽ làm dừng lần chạy. Trạng thái luôn được lưu, kể cả khi không có gì thay đổi.
 - Phiên bản trạng thái nguồn là 2, nên lần cập nhật đầu tiên sau khi nâng cấp sẽ dựng lại Master một lần qua các cổng thông thường.
 
@@ -201,7 +199,7 @@ Các trạng thái registry: `discovered`, `rejected`, `watch`, `qualified`, `pr
 - **Promotable**: `qualified` trong ít nhất 2 lần chạy liên tiếp.
 - **Active**: sau `discover-sources.py --promote`, nguồn được thêm vào `config/sources.json`. Tối đa một nguồn mỗi lần chạy; timer `ide-discover` hằng tuần chạy việc này. Bản sao lưu được ghi vào `config/backup-promote/`.
 - **Managed**: URL đã có trong `config/sources.json`.
-- **Quarantined**: khi cập nhật lỗi sau khi tự động thăng cấp, `quarantine-discovered.py` xóa mọi nguồn có id `d*` khỏi `sources.json`, `policy.json` và manifest, rồi đánh dấu `quarantined`. Cập nhật thử lại một lần.
+- **Quarantined**: không tự xóa nguồn sau khi cập nhật lỗi. Chỉ cách ly ID cụ thể đã rà soát. Nếu không có bản tốt đã xác minh thì dừng build và giữ Master cũ.
 - **Retire**: `source-quality.py --apply` chỉ gỡ nguồn có độ phủ độc quyền hiệu dụng bằng 0 và điểm dưới 50. Timer `ide-quality` hằng tháng chạy `--apply` tự động.
 
 ### Chưa triển khai

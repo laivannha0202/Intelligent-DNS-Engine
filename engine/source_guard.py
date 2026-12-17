@@ -1,0 +1,311 @@
+"""Select a complete, verified input set before building shared rule indexes."""
+import hashlib
+import http.client
+import json
+import re
+import shutil
+import socket
+import ssl
+import time
+import sys
+import urllib.error
+from pathlib import Path
+
+import safefetch
+
+
+class Rejected(ValueError):
+    """An attributable content error, never a local I/O or programming error."""
+
+
+class Unavailable(Exception):
+    pass
+
+
+def checksum(path):
+    with path.open('rb') as stream:
+        h = hashlib.sha256()
+        for chunk in iter(lambda: stream.read(131072), b''):
+            h.update(chunk)
+        return h.hexdigest()
+
+
+def rules(path):
+    with path.open(encoding='utf-8-sig') as stream:
+        for n, line in enumerate(stream, 1):
+            s = line.strip()
+            if not s or s.startswith(('!', '#', '[Adblock')):
+                continue
+            if (len(s) > 8192 or any(x in s for x in ('##', '#@#', '#$#', '\x00'))
+                    or ('/' in s.split('$')[0] and not s.lstrip('@').startswith(('/', '://')))
+                    or not re.fullmatch(r'(?:@@)?(?:[|.*:/~-]|[A-Za-z0-9_])[^<>]*', s)
+                    or s.lower().startswith(('error ', 'not found', 'bad gateway', 'http://', 'https://'))
+                    or (any(c.isspace() for c in s) and not s.startswith(('0.0.0.0 ', '127.0.0.1 ', ':: ', '/', '@@/', '0.0.0.0\t', '127.0.0.1\t', '::\t')) and '$' not in s)):
+                raise Rejected('unsupported syntax at line %d' % n)
+            yield s
+
+
+def validate(path, ref, converted=False, base=None):
+    size = path.stat().st_size
+    if not size:
+        raise Rejected('empty source')
+    if not converted and (not 256 < size < 33554432 or
+                          (base and not .65 * base.stat().st_size < size < 1.55 * base.stat().st_size)):
+        raise Rejected('size guard')
+    if not ref:
+        found = False
+        for rule in rules(path):
+            found = True
+            if not ('.' in rule or rule.startswith(('/', '@@/', '||', '@@||'))):
+                raise Rejected('unsupported source content')
+        if not found:
+            raise Rejected('empty source')
+        return
+    # Only one source at a time; the global masks do not exist yet. Never
+    # materialize a symmetric difference or a second copy of matching rules.
+    old = dict.fromkeys(rules(ref), False)
+    if not old:
+        raise Rejected('empty reference')
+    added = set()
+    limit = max(100, len(old) * .30)
+    for rule in rules(path):
+        if rule in old:
+            old[rule] = True
+        else:
+            if (rule.startswith(('@@', '/')) or '$' in rule or '*' in rule
+                    or (rule.startswith('||') and '.' not in rule)):
+                raise Rejected('manual review: new exception/regex/modifier/broad rule')
+            if not re.fullmatch(r'(?:\|\|[\w.-]+\^|(?:0\.0\.0\.0|127\.0\.0\.1|::)\s+[\w.-]+|[\w.-]+\.[\w-]+)', rule):
+                raise Rejected('unsupported rule')
+            added.add(rule)
+            if len(added) > limit:
+                raise Rejected('source turnover')
+    removed = len(old) - sum(old.values())
+    if removed == len(old) and not added:
+        raise Rejected('empty source')
+    if removed + len(added) > limit:
+        raise Rejected('source turnover: +%d -%d of %d' % (len(added), removed, len(old)))
+    if any(s.startswith('@@') and not kept for s, kept in old.items()):
+        raise Rejected('manual review: removed exception')
+
+
+def raw_exceptions(path, pattern):
+    found = set()
+    with path.open(encoding='utf-8-sig') as f:
+        for line in f:
+            if '\x00' in line or ('<' in line and re.search(r'<(?:!doctype\b|html\b|body\b)', line, re.I)):
+                raise Rejected('unexpected raw content')
+            if line.startswith('@@'):
+                match = pattern.match(line.strip().lower())
+                if match:
+                    found.add(match[1])
+    return found
+
+
+def fetch(url, path, limit, headers):
+    for attempt in range(3):
+        delay = 0
+        with path.open('wb') as out:
+            try:
+                code, head, _ = safefetch.request(url, maxbytes=limit, timeout=15, deadline=90,
+                                                 headers=headers, dest=out)
+            except safefetch.UnsafeURL as exc:
+                if not isinstance(exc.__cause__, socket.gaierror):
+                    raise
+                error = 'DNS lookup failed'
+            except ValueError as exc:
+                if str(exc) not in ('too large', 'unexpected content-encoding'):
+                    raise
+                raise Rejected(str(exc)) from exc
+            except (ConnectionError, TimeoutError, socket.timeout, ssl.SSLError, urllib.error.URLError,
+                    http.client.HTTPException) as exc:
+                error = type(exc).__name__
+            else:
+                head = {k.lower(): v for k, v in head.items()}
+                if code == 304 and headers:
+                    return None
+                if code == 200:
+                    if head.get('content-type', '').split(';')[0].strip().lower() in ('text/html', 'application/xhtml+xml'):
+                        raise Rejected('unexpected HTML')
+                    if 'content-length' in head and str(out.tell()) != head['content-length'].strip():
+                        raise Rejected('incomplete response')
+                    return head
+                error = 'HTTP %d' % code
+                if code not in (429, 500, 502, 503, 504):
+                    break
+                if str(head.get('retry-after', '')).isdigit():
+                    delay = min(30, int(head['retry-after']))
+        if attempt < 2:
+            time.sleep(delay or (2, 6)[attempt])
+    raise Unavailable(error)
+
+
+class Selection:
+    def __init__(self, stage, state, exception_pattern, agh):
+        self.stage = stage
+        self.state = state
+        self.selected = {}
+        self.prior = {}
+        self.changed = set()
+        self.pattern = exception_pattern
+        self.agh = Path(agh)
+        self.live = Path('filters/serving')
+        self.manifest = {}
+        self.snapshot = {}
+        if self.live.is_symlink() or self.live.exists():
+            if not self.live.samefile('filters/current'):
+                raise ValueError('serving/current mismatch')
+            for line in (self.live / 'SHA256SUMS').read_text().splitlines():
+                sha, name = line.split(None, 1)
+                self.manifest[str(Path(name))] = sha
+            self.verify(Path('fetch-state.json'))
+            self.snapshot = json.loads((self.live / 'fetch-state.json').read_text())
+
+    def verify(self, rel):
+        if checksum(self.live / rel) != self.manifest.get(str(rel)):
+            raise ValueError('FAILED_NO_LAST_GOOD: checksum mismatch ' + str(rel))
+
+    def reject(self, sid, rel, reason, sha, content):
+        st = self.prior[sid]
+        now = time.time()
+        count = st.get('fail_count', 0) + 1
+        record = dict(st, last_fail=now, last_error=reason, fail_count=count,
+                      backoff_until=now + min(86400, 3600 * 2**min(count, 5)),
+                      status='STALE_SERVING_LAST_GOOD')
+        if content:
+            record.update(rejected_sha=sha, last_rejected=now, review='NEEDS_REVIEW', event='CONTENT_REJECTED')
+        else:
+            record['event'] = 'UNAVAILABLE'
+        if not st.get('sha'):
+            record['status'] = 'FAILED_NO_LAST_GOOD'
+        self.selected[sid] = record
+        self.changed.discard(sid)
+        print('source', sid, record['status'], reason, flush=True)
+        # Persist only failures, never fresh validators, if a later gate aborts.
+        (self.stage / 'failures.json').write_text(json.dumps({k: v for k, v in self.selected.items() if v.get('fail_count')}))
+        if not st.get('sha'):
+            raise ValueError('FAILED_NO_LAST_GOOD: ' + sid + ': ' + reason)
+        shutil.copyfile(self.live / rel, self.stage / rel)
+
+    def select(self, sid, spec, hours):
+        raw = spec.get('convert') in ('plain', 'exceptions')
+        rel = Path('sources') / ('raw' if raw else '') / (sid + '.txt')
+        path = self.stage / rel
+        ref = self.live / rel
+        accepted = self.snapshot.get(sid, {})
+        st = self.state.get(sid, {})
+        if ref.exists() or accepted.get('sha') or str(rel) in self.manifest:
+            if not ref.is_file() or checksum(ref) != accepted.get('sha'):
+                raise ValueError('FAILED_NO_LAST_GOOD: ' + sid + ' serving checksum')
+            if not raw and self.manifest.get(str(rel)) != accepted['sha']:
+                raise ValueError('FAILED_NO_LAST_GOOD: ' + sid + ' revision checksum')
+            if spec.get('convert') == 'plain':
+                self.verify(Path('sources') / (sid + '.txt'))
+            if st.get('sha') != accepted['sha']:
+                st = accepted
+        else:
+            if st.get('status') == 'FAILED_NO_LAST_GOOD' and st.get('backoff_until', 0) > time.time():
+                raise ValueError('FAILED_NO_LAST_GOOD in backoff: ' + sid)
+            st = st if st.get('status') == 'FAILED_NO_LAST_GOOD' else {}
+            ref = None
+        self.prior[sid] = st
+        now = time.time()
+        failed = st.get('fail_count', 0)
+        if ref and (st.get('backoff_until', 0) > now or (not failed and now - st.get('checked', 0) < hours * 3600 * .9)):
+            shutil.copyfile(ref, path)
+            self.selected[sid] = dict(st, status='BACKOFF' if failed else 'HEALTHY')
+            if failed:
+                print('source', sid, 'BACKOFF', st.get('last_error'), flush=True)
+            return
+        headers = {}
+        if st.get('etag'):
+            headers['If-None-Match'] = st['etag']
+        elif st.get('lm'):
+            headers['If-Modified-Since'] = st['lm']
+        sha = None
+        try:
+            head = fetch(spec['url'], path, 33554432 if raw else 16777216, headers)
+            if head is None:
+                shutil.copyfile(ref, path)
+                sha = st['sha']
+            else:
+                sha = checksum(path)
+                if sha != st.get('sha'):
+                    if raw:
+                        minimum = 5000 if sid in ('ubof', 'ubop', 'ubob') else 20000
+                        if not minimum < path.stat().st_size < 33554432:
+                            raise Rejected('raw size guard')
+                        exceptions = raw_exceptions(path, self.pattern)
+                        if spec.get('convert') == 'exceptions' and not exceptions:
+                            raise Rejected('empty exception source')
+                        if ref and exceptions != raw_exceptions(ref, self.pattern):
+                            raise Rejected('manual review: changed conversion exceptions')
+                    else:
+                        local = self.agh / 'data/filters' / ('%s.txt' % spec['id'])
+                        validate(path, ref, base=ref or (local if local.exists() else None))
+                    self.changed.add(sid)
+        except (Rejected, UnicodeDecodeError, Unavailable) as exc:
+            content = not isinstance(exc, Unavailable)
+            if content and sha is None and str(exc) in ('unexpected HTML', 'incomplete response'):
+                sha = checksum(path)
+            self.reject(sid, rel, str(exc), sha, content)
+            return
+        result = dict(st, checked=now, last_ok=now, sha=sha, fail_count=0, backoff_until=0,
+                      status='RECOVERED' if failed else ('UPDATED' if sid in self.changed else 'UNCHANGED'))
+        for key in ('last_error', 'event', 'review'):
+            result.pop(key, None)
+        if head is not None:
+            result.update(etag=head.get('etag', ''), lm=head.get('last-modified', ''))
+        if sid in self.changed:
+            result['last_update'] = now
+        self.selected[sid] = result
+
+    def check_converted(self, ids):
+        retry = False
+        for sid in ids:
+            rel = Path('sources') / (sid + '.txt')
+            ref = self.live / rel
+            try:
+                validate(self.stage / rel, ref if ref.exists() else None, converted=True)
+            except Rejected as exc:
+                if sid not in self.changed:
+                    raise  # cannot attribute a cross-source conversion failure
+                self.reject(sid, rel.parent / 'raw' / rel.name, str(exc), self.selected[sid]['sha'], True)
+                retry = True
+        return retry
+
+
+def commit_state(mode, stage):
+    target = Path('config/fetch-state.json')
+    current = json.loads(target.read_text()) if target.exists() else {}
+    if mode == 'failures':
+        current.update(json.loads((stage / 'failures.json').read_text()))
+        result = current
+    else:
+        result = json.loads((stage / 'fetch-state.json').read_text())
+        if mode == 'unchanged':
+            # No new revision: keep validators paired with the bytes on disk.
+            live = json.loads(Path('filters/serving/fetch-state.json').read_text())
+            for sid, record in list(result.items()):
+                if sid not in ('cb', 'sem') and record.get('sha') != live.get(sid, {}).get('sha'):
+                    if sid in live:
+                        prior = current.get(sid, {})
+                        if prior.get('sha') != live[sid]['sha']:
+                            prior = live[sid]
+                        result[sid] = dict(prior, checked=record['checked'])
+                    else:
+                        del result[sid]
+        elif mode == 'confirmed':
+            with Path('config/source-history.jsonl').open('a') as history:
+                for sid, record in result.items():
+                    if record.get('sha') and record['sha'] != current.get(sid, {}).get('sha'):
+                        history.write(json.dumps(dict(ts=time.time(), id=sid, sha=record['sha'])) + '\\n')
+        else:
+            raise ValueError(mode)
+    temp = target.with_suffix('.json.new')
+    temp.write_text(json.dumps(result, indent=1))
+    temp.replace(target)
+
+
+if __name__ == '__main__':
+    commit_state(sys.argv[1], Path(sys.argv[2]))

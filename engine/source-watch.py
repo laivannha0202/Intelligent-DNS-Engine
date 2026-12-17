@@ -15,9 +15,11 @@ with out.open('w',newline='') as f:
   if 'last-modified' in h:
    try:age=round((time.time()-email.utils.mktime_tz(email.utils.parsedate_tz(h['last-modified'])))/86400,1)
    except Exception:pass
-  chk=round((time.time()-st[i]['checked'])/3600,1) if i in st else ''
+  last=st.get(i,{}).get('last_ok') or st.get(i,{}).get('checked')
+  chk=round((time.time()-last)/3600,1) if last else ''
   verdict='OK'
-  if code not in ('200','301','302'):verdict='UNAVAILABLE';warn+=1
+  if st.get(i,{}).get('fail_count'):verdict=st[i].get('review') or st[i]['status'];warn+=1
+  elif code not in ('200','301','302'):verdict='UNAVAILABLE';warn+=1
   elif age!='' and age>90:verdict='STALE>90d';warn+=1
   w.writerow([i,x['name'],code,age,'yes' if 'etag' in h else 'no',chk,verdict]);time.sleep(1)
 print('warnings',warn,out)
