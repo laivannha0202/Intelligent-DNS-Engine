@@ -1,15 +1,16 @@
 # Changelog
 
 ## 1.0.0-rc.6 - release candidate (lab candidate, not tagged)
-Low-memory Master Update. Built and validated in a 952 MiB / 2-CPU WSL2 VM that mimics the production VPS (zram + swapfile, 128 MiB DNS cache, resident AdGuard Home with ~250 MiB working set). Output is byte-identical to rc.5: same Master SHA-256 and the same semantic-gate result (25,746 names, 18,173 blocked, 0 mismatches) as the rc.5 pipeline on the same inputs.
+Low-memory Master Update. In the development comparison on a 949 MiB / 2-CPU WSL2 VM, identical inputs produced the same Master SHA-256 and semantic-gate result as rc.5 (25,746 names, 18,173 blocked, 0 mismatches). These are lab measurements, not production guarantees.
 ### Fixed
 - **Master Update could not finish on the 952 MiB VPS** (rc.5 first scheduled run: `RuntimeError: RAM guard in gate`, nothing published). Peak memory per stage, same host and inputs (rc.5 -> rc.6): `deduplicate.py` 310 -> 145 MiB, `publish-gate.py` 147 -> 14 MiB, semantic-gate script 80 -> 30-60 MiB, staging AdGuard Home 216 -> 169 MiB (gate) and 171 -> 139 MiB (validation); lowest MemAvailable during the whole update 170 -> 322 MiB. Wall time 3m18s -> 3m27s, CPU time unchanged.
 - `acceptance.py refresh` crashed on hosts installed by `installer/install.sh` (no `benchmarks/p2/before.json`, which only the legacy Phase-5 layout had), so the first native-refresh confirmation was rejected and the candidate rolled back. The first healthy measurement now becomes the reference (all endpoint guards still apply).
 ### Changed
 - `deduplicate.py`: stages reordered so the per-rule index (~110 MiB) is released before the profile files and the semantic reducer are built; convert-time indexes are released after use; churn guard uses sorted streams (`engine/pubdiff.py`). `IDE_MEMTRACE=1` prints RSS at stage boundaries.
 - `semdedup.py`: streaming implementation (files read three times instead of held as lists, interned domain strings, one set per rule kind); randomized equivalence test against the frozen rc.5 implementation (`tests/test_semdedup_stream.py`).
-- `publish-gate.py`: bounded-memory comparison with the live Master (`engine/pubdiff.py`).
-- `semantic-gate.py`: unchanged corpus and checks; the kept-rule sample is picked by index (same uniform sample, no 570k-entry list), answers are streamed through a temporary file, the query log is read only until 1,500 names are found, and the names are answered in slices of `GATE_CHUNK` (default 4000) by freshly loaded staging instances (AdGuard Home keeps a parsed rule object, ~6-12 KB, per distinct rule that has matched; one instance answering 18k blocked names grew by ~100 MiB).
+- Daily updates compare sorted streams and release cold staging file cache before starting DNS validation. The live resolver's cache is unchanged.
+- The semantic gate keeps the sampling budget, checks exceptions on both sides, rejects incomplete answers and timeouts, and compares disk-backed decisions in batches of 4,000 names.
+- Repair keeps an existing host configuration paired with AdGuard Home instead of replacing it with installer defaults.
 - `stage.py`: staging instances run with `GOGC=25` (`STAGE_GOGC`; ~35 MiB lower peak while loading ~600k rules, +0.3 s). RAM guards now raise `Deferred` and exit 75 (DEFERRED, nothing published, retried at the next tick, `SuccessExitStatus=75` units) instead of failing; thresholds are unchanged (300 MiB to start an instance, 170 / 165 / 150 MiB while running). `STAGE_PPROF=1` (lab only) enables AdGuard Home's pprof on 127.0.0.1:16060.
 ### Added
 - NextDNS quota estimate (`engine/nextdns_quota.py`, daily `ide-report`; no new timer): hourly counters of uncached NextDNS answers from the local query log, levels 70/85/95/100 %, always labelled ESTIMATED (lower bound, not an official figure). `IDE_NEXTDNS_LIMIT` (300000) and `IDE_NEXTDNS_RESET_DAY` (1).
