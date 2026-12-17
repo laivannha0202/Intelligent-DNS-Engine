@@ -127,7 +127,7 @@ Behaviour to know:
 - Without `--doh`, a non-loopback `--listen-ip` gets DoT (853/TCP) and DoQ (853/UDP) on that address, while DoH (443) stays on `127.0.0.1`. With `--doh`, the admin web UI also binds the listen address (`--admin-bind` becomes `<listen-ip>:3000` unless you pass `--admin-bind` yourself), and AdGuard Home serves DoH and the web UI on the same HTTPS listener. Restrict port 443 (and 3000) in your firewall. The admin password is still required.
 - `/etc/ide/ide.conf` records `IDE_DOH=1` when the listen address is loopback or `--doh` is given, otherwise `IDE_DOH=0`. The healthcheck tests port 443 only when `IDE_DOH=1`.
 - Installing the same `VERSION` again is a no-op. A different `VERSION` should go through `upgrade.sh`.
-- `--repair` re-applies files, units and config to an existing install. It keeps `AdGuardHome.yaml` and the Master. If the install was uninstalled (`VERSION.uninstalled` exists), reinstall needs `--repair`.
+- `--repair` re-applies engine files and units, keeping the existing `ide.conf`, `AdGuardHome.yaml` and Master. Use the original installation paths. After a keep-data uninstall (`VERSION.uninstalled` exists), reinstall needs `--repair`.
 - The pinned AdGuard Home version is in `installer/versions.env` (currently `v1.0.2`). It is downloaded over HTTPS and checked against the vendor `checksums.txt`.
 - The Tranco ranking and the Public Suffix List are downloaded at install time and are not redistributed.
 - The first Master is built by `engine/bootstrap.sh` before AdGuard Home first starts. An undo stack rolls back changes if the install fails.
@@ -495,7 +495,7 @@ Hành vi cần biết:
 - Khi không có `--doh`, `--listen-ip` không phải loopback nhận DoT (853/TCP) và DoQ (853/UDP) trên địa chỉ đó, còn DoH (443) vẫn ở `127.0.0.1`. Với `--doh`, giao diện quản trị cũng gắn vào địa chỉ lắng nghe (`--admin-bind` thành `<listen-ip>:3000`, trừ khi bạn tự truyền `--admin-bind`), và AdGuard Home phục vụ DoH và giao diện quản trị trên cùng một listener HTTPS. Hãy giới hạn cổng 443 (và 3000) bằng tường lửa. Mật khẩu quản trị vẫn bắt buộc.
 - `/etc/ide/ide.conf` ghi `IDE_DOH=1` khi địa chỉ lắng nghe là loopback hoặc có `--doh`, ngược lại ghi `IDE_DOH=0`. Healthcheck chỉ kiểm tra cổng 443 khi `IDE_DOH=1`.
 - Cài lại cùng `VERSION` là không làm gì. `VERSION` khác nên dùng `upgrade.sh`.
-- `--repair` áp dụng lại tệp, unit và cấu hình cho cài đặt có sẵn. Giữ `AdGuardHome.yaml` và Master. Nếu đã gỡ cài đặt (có `VERSION.uninstalled`), cài lại cần `--repair`.
+- `--repair` áp dụng lại tệp engine và unit, giữ `ide.conf`, `AdGuardHome.yaml` và Master hiện có. Dùng đúng đường dẫn cài đặt ban đầu. Nếu đã gỡ cài đặt và giữ dữ liệu (có `VERSION.uninstalled`), cài lại cần `--repair`.
 - Phiên bản AdGuard Home được ghim trong `installer/versions.env` (hiện là `v1.0.2`). Tệp được tải qua HTTPS và kiểm tra với `checksums.txt` của nhà cung cấp.
 - Danh sách xếp hạng Tranco và Public Suffix List được tải khi cài và không được phân phối lại.
 - Master đầu tiên do `engine/bootstrap.sh` dựng trước khi AdGuard Home khởi động lần đầu. Ngăn xếp hoàn tác sẽ khôi phục thay đổi nếu cài đặt thất bại.

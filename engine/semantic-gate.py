@@ -2,8 +2,8 @@
 """Differential proof: the semantically reduced Master must make byte-identical filtering decisions to the unreduced one,
 measured through the real AdGuard Home engine (two staging instances, same binary as production).
 Usage: semantic-gate.py BEFORE.txt AFTER.txt REMOVED.csv REPORT.json
-Exit 0 only when 0 mismatches over: every removed rule (+ a subdomain), all exceptions (+ subdomain), the valid corpus, household
-names from the query log, 20k popular names, and a random sample of kept rules (+ subdomain); A for everything, AAAA+HTTPS for a subset."""
+Require complete matching answers for sampled removals, wildcard probes, exceptions, valid and household names,
+top 3000 and sampled kept rules. A for everything, AAAA+HTTPS for the rich subset."""
 import csv,gc,json,os,random,re,socket,struct,sys,tempfile,time
 os.environ.setdefault("STAGE_GOMEMLIMIT","210MiB")
 import idecfg
@@ -24,7 +24,7 @@ rows=list(csv.reader(open(removed_csv,encoding='utf-8')))[1:];rows_n=len(rows)
 LIM=int(os.environ.get('GATE_REMOVED_SAMPLE','6000'))      # 0 = exhaustive (offline proof); default keeps each pipeline run under ~5 minutes
 if LIM and len(rows)>LIM:
     wild=[r for r in rows if r[2]=='wildcard_covered_by_plain_parent'];rest=[r for r in rows if r[2]!='wildcard_covered_by_plain_parent']
-    sample=wild+random.sample(rest,LIM)
+    sample=wild+random.sample(rest,min(LIM,len(rest)))
 else:sample=rows
 for _,rule,reason,_c in sample:
     if reason=='wildcard_covered_by_plain_parent':
@@ -36,13 +36,19 @@ for _,rule,reason,_c in sample:
         p=rule.split()
         if len(p)==2:add(p[1],random.random()<.1)
 def plain_kept(l):return l.startswith('||') and l.endswith('^') and '*' not in l
+# A dropped exception must still contribute probes even when absent from AFTER.
 n_plain=0
-for l in open(after,encoding='utf-8'):
-    l=l.strip()
-    if l.startswith('@@||'):
-        m=re.match(r'^@@\|\|([a-z0-9._-]+)\^?',l)
-        if m:add(m[1],True)
-    elif plain_kept(l):n_plain+=1
+for is_after,path in enumerate((before,after)):
+    with open(path,encoding='utf-8') as rules:
+        for line in rules:
+            l=line.strip()
+            if l.startswith('@@||'):
+                m=re.match(r'^@@\|\|([a-zA-Z0-9._*-]+)',l)
+                if not m:raise ValueError('unsupported exception probe')
+                host=m[1]
+                for fill in (('zq','a','ad','x1') if '*' in host else ('',)):
+                    add(host.replace('*',fill),True)
+            elif is_after and plain_kept(l):n_plain+=1
 # Same uniform 2,500-rule sample as before (random.sample over the same population gives the same picks for a list and for a range),
 # but the ~570k-entry list of kept rules is no longer held in RAM: pick indices first, then read just those lines.
 picks=random.sample(range(n_plain),min(2500,n_plain));want=set(picks);got={};n=0
@@ -82,17 +88,19 @@ def skip(b,o):
         o+=1+n
 def ask(s,n,qt):
     q=pkt(n,qt)
-    for _ in range(2):
-        s.send(q)
-        try:a=s.recv(4096)
-        except socket.timeout:continue
-        if a[:2]!=q[:2]:continue
-        rc=a[3]&15;an=int.from_bytes(a[6:8],'big');o=skip(a,12)+4;res=[]
-        for _i in range(an):
-            o=skip(a,o);t,_,_,ln=struct.unpack('!HHIH',a[o:o+10]);o+=10
-            res.append((t,a[o:o+ln].hex() if t in (1,28) else ''));o+=ln
-        return (rc,tuple(sorted(res)))
-    return ('timeout',())
+    s.send(q)
+    a=s.recv(65535)
+    if a[:2]!=q[:2]:raise ValueError('wrong DNS transaction')
+    if len(a)<len(q) or a[2]&0x82!=0x80 or a[4:6]!=q[4:6] or a[12:len(q)]!=q[12:]:
+        raise ValueError('incomplete or unrelated DNS response')
+    rc=a[3]&15
+    if rc not in (0,3):raise ValueError('staging DNS error: %d'%rc)
+    an=int.from_bytes(a[6:8],'big');o=len(q);res=[]
+    for _i in range(an):
+        o=skip(a,o);t,_,_,ln=struct.unpack('!HHIH',a[o:o+10]);o+=10
+        if o+ln>len(a) or (t==1 and ln!=4) or (t==28 and ln!=16):raise ValueError('incomplete DNS answer')
+        res.append((t,a[o:o+ln].hex()));o+=ln
+    return (rc,tuple(sorted(res)))
 import threading
 def stub():
     # instant NOERROR/NODATA upstream on 127.0.0.1:15393 so unblocked names never wait on a real resolver
@@ -106,13 +114,9 @@ def stub():
 _stub=stub()
 CHUNK=max(500,int(os.environ.get('GATE_CHUNK','4000')))   # names answered per staging instance
 def collect(path):
-    # Decision per name from AdGuard Home's own matcher (filtering/check_host; never touches an upstream). For names it blocks,
-    # the real DNS answers (A, plus AAAA+HTTPS for 'rich' names) are compared as well.
-    # Memory: AdGuard Home keeps a parsed rule object (~6-12 KB, measured) for every distinct rule that has matched since the list was loaded,
-    # so one instance answering all ~26k names (18k of them blocked, each matching a different rule) grows by ~100 MiB. The corpus is therefore
-    # answered in slices of CHUNK names by a freshly loaded instance each (same list, same questions, same comparison; only the process is recycled).
-    # Answers go to a temporary file (one line per name, same order) instead of a list in RAM; the two runs are compared as streams.
-    fd,ans_path=tempfile.mkstemp(dir=os.path.dirname(os.path.abspath(report)),suffix='.ans');nblock=n_out=0;hwm=0;load_first=None;qs=0.0;cpu=0.0
+    # Compare actual DNS answers against a deterministic loopback upstream.
+    # Bound staging heap growth by recycling the process, not by shrinking the corpus.
+    fd,ans_path=tempfile.mkstemp(dir=work,suffix='.ans');nblock=n_out=0;hwm=0;load_first=None;qs=0.0;cpu=0.0
     with os.fdopen(fd,'w',encoding='utf-8') as af:
         for lo in range(0,len(order),CHUNK):
             with server([path]) as (p,load):
@@ -128,23 +132,18 @@ def collect(path):
                 s.close()
             t2=os.times();cpu+=t2.children_user+t2.children_system-t0.children_user-t0.children_system   # after the instance exited: its CPU time is only charged then
     return ans_path,{'load_s':load_first,'hwm_mib':hwm,'names':n_out,'blocked':nblock,'check_s':round(qs,1),'cpu_s':round(cpu,2),'instances':-(-len(order)//CHUNK)}
-ra,pa=collect(before);rb,pb=collect(after)
-bad=0;examples=[];timeouts_before=0
-try:
+bad=0;examples=[]
+with tempfile.TemporaryDirectory(dir=Path(report).resolve().parent) as work:
+    ra,pa=collect(before);rb,pb=collect(after)
     with open(ra,encoding='utf-8') as fa,open(rb,encoding='utf-8') as fb:
-        for i,(la,lb) in enumerate(zip(fa,fb)):
-            la,lb=la.rstrip('\n'),lb.rstrip('\n')
-            if 'timeout' in la:timeouts_before+=1
+        for name in order:
+            la,lb=fa.readline(),fb.readline()
+            if not la.endswith('\n') or not lb.endswith('\n'):raise ValueError('short answer file')
             if la!=lb:
                 bad+=1
-                if len(examples)<25:examples.append(str((order[i],('','','',la),('','','',lb))))
-        n_a=sum(1 for _ in open(ra,encoding='utf-8'));n_b=sum(1 for _ in open(rb,encoding='utf-8'))
-        if n_a!=n_b or n_a!=len(order):bad+=abs(n_a-n_b)+1       # a short answer file is a failure, never a pass
-finally:
-    for f in (ra,rb):
-        try:os.unlink(f)
-        except OSError:pass
+                if len(examples)<25:examples.append(str((name,la.strip(),lb.strip())))
+        if fa.read(1) or fb.read(1):raise ValueError('extra answers')
 rep={'names':len(order),'rich_names':len(rich),'mismatches':bad,'blocked_in_sample_before':pa['blocked'],'blocked_in_sample_after':pb['blocked'],
-     'timeouts_before':timeouts_before,'before':pa,'after':pb,'mismatch_examples':examples,'removed_rules':rows_n}
+     'timeouts_before':0,'before':pa,'after':pb,'mismatch_examples':examples,'removed_rules':rows_n}
 Path(report).write_text(json.dumps(rep,indent=1));print(json.dumps(rep,indent=1))
-sys.exit(1 if bad or rep['timeouts_before']>5 else 0)
+sys.exit(1 if bad or not order else 0)

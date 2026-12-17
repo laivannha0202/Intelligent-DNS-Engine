@@ -183,6 +183,7 @@ cd "$REPO" || exit 1
 ready
 
 # -- uninstall: default keeps data and AdGuard Home; then existing-AGH refusal; then purge
+host_config=$(sha256sum /etc/ide/ide.conf)
 t "uninstall (keep data)" bash installer/uninstall.sh -y
 [[ ! -e /usr/local/bin/ide && -z $(systemctl list-unit-files --no-legend 'ide-*' | head -1) ]] && ok "units and CLI removed" || bad "uninstall residue"
 [[ -f $P/filters/serving/master.txt && -f $A/AdGuardHome.yaml ]] && ok "data and AdGuard Home kept" || bad "uninstall deleted data"
@@ -193,6 +194,8 @@ ready
 t "AdGuard Home active after repair" systemctl is-active --quiet AdGuardHome
 t "timers active after repair" bash -c 'for u in $(systemctl list-unit-files --no-legend "ide-*.timer" | cut -d" " -f1); do systemctl is-active --quiet "$u" || exit 1; done'
 t "ide doctor after repair" ide doctor
+t "repair preserves host configuration" sha256sum --check --status - <<<"$host_config"
+t "repair leaves approved manifest clean" ide drift
 [[ $(dnsq pagead2.googlesyndication.com) == 0.0.0.0 ]] && ok "blocking intact after repair (Master kept, no rebuild needed)" || bad "blocking after repair"
 t "uninstall --purge --remove-agh" bash installer/uninstall.sh -y --purge --remove-agh
 [[ ! -e $P && ! -e $A && ! -e /etc/ide ]] && ok "purge removed engine, AdGuard Home and configuration" || bad "purge residue"

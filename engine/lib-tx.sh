@@ -29,13 +29,26 @@ rollback_tx() { # undo the journal in reverse order; never aborts half-way
   done < "$tx/timers.before"
   set -e
 }
-clear_prior_failures() { # A unit whose last run FAILED before this transaction (the code being replaced, or a low-memory update guard) must not veto the verification of the new code that has just
-  # replaced it: timers are quiesced, so nothing has run since. The failure is reported here and stays in `journalctl -u UNIT`.
-  local s r
-  for s in $(systemctl list-unit-files --no-legend 'ide-*.service' 'adguard-*.service' 2>/dev/null | awk '{print $1}'); do
-    r=$(systemctl show "$s" -p Result --value 2>/dev/null); [[ -z $r || $r == success ]] && continue
-    echo "[${TXNAME:-migrate}] cleared the failure state of $s (last result: $r, before this transaction; see: journalctl -u $s)"
-    systemctl reset-failed "$s" 2>/dev/null || true
-  done
+snapshot_prior_failures() {
+  local timer s stamp
+  : > "$TX/failed-jobs"
+  while read -r timer _; do
+    # Only the project's timer-backed jobs, including adopted legacy units.
+    [[ -f $SRC/systemd/ide-${timer#*-} ]] || continue
+    s=${timer%.timer}.service
+    systemctl is-failed --quiet "$s" || continue
+    stamp=$(systemctl show "$s" -p ExecMainExitTimestampMonotonic --value)
+    [[ $stamp =~ ^[1-9][0-9]*$ ]] || continue
+    printf '%s %s\n' "$s" "$stamp" >> "$TX/failed-jobs"
+  done < "$TX/timers.before"
+}
+clear_prior_failures() {
+  local s stamp
+  while read -r s stamp; do
+    systemctl is-failed --quiet "$s" || continue
+    [[ $(systemctl show "$s" -p ExecMainExitTimestampMonotonic --value) == "$stamp" ]] || continue
+    systemctl reset-failed "$s"
+    echo "[${TXNAME:-migrate}] cleared the failure state of $s (prior run; see journalctl -u $s)"
+  done < "$TX/failed-jobs"
 }
 restart_timers() { local tx=$1 unit en act; [[ -f $tx/timers.before ]] || return 0; while read -r unit en act; do [[ $act == active ]] && systemctl start "$unit" 2>/dev/null; done < "$tx/timers.before"; return 0; }

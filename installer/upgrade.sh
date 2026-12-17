@@ -74,6 +74,7 @@ on_exit() {
 trap on_exit EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
 
 fp quiesce
+snapshot_prior_failures
 for t in $(awk '$3=="active"{print $1}' "$TX/timers.before"); do systemctl stop "$t"; done
 exec 9>>"$P/update.lock"; flock -w "${IDE_LOCK_WAIT:-600}" 9 || { echo 'update.lock busy' >&2; exit 75; }
 exec 7>>"$P/health.lock"; flock -w 60 7 || { echo 'health.lock busy' >&2; exit 75; }

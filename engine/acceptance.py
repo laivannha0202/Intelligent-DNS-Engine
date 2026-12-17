@@ -35,13 +35,14 @@ for scheme in (('tls','https','quic') if idecfg.TLS_HOST else ()):
    ms,r,n=query(h);samples.append((ms,r,n));time.sleep(.16)
   protocols[scheme]=[sum(bool(r or not n) for ms,r,n in samples),*summary([ms for ms,r,n in samples])]
 end=usage();warm=[x for x in rows if x[0]];result=dict(start=start,end=end,all=summary([x[2] for x in rows]),warm=summary([x[2] for x in warm]),errors=sum(bool(x[3] or not x[4]) for x in rows),servfail=sum(x[3]==2 for x in rows),timeouts=sum(x[3]==-1 for x in rows),rr=dict(collections.Counter(x[2] for x in rr)),blocked=blocked,protocols=protocols)
-print(result,flush=True);(report/(phase+'.json')).write_text(json.dumps(result,indent=2))
+print(result,flush=True)
 if any(v[0] for v in protocols.values()) or end['oom_kill']>start['oom_kill'] or end['available']<185 or result['errors'] or not all(blocked[:2]):raise RuntimeError('endpoint guard')
+out=report/(phase+'.json')
+tmp=out.with_suffix('.json.new')
+tmp.write_text(json.dumps(result,indent=2))
+tmp.replace(out)
 if phase=='refresh':
- ref_path=report/'before.json'
- if not ref_path.exists():   # hosts installed by installer/install.sh never ran the legacy 'before' measurement: this first healthy measurement (all endpoint guards above passed) becomes the reference
-  ref_path.write_text(json.dumps(dict(result,blocked=blocked),indent=2));print('no reference found: baseline established from this measurement',flush=True)
- reference=json.loads(ref_path.read_text())
+ reference=json.loads((report/'before.json').read_text())
  if any(x and not y for x,y in zip(reference['blocked'],blocked)) or result['warm'][1]>max(5,reference['warm'][1]*3) or result['warm'][2]>max(80,reference['warm'][2]*4):raise RuntimeError('refresh regression')
 if phase=='after':
  before=json.loads((report/'before.json').read_text())

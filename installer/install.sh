@@ -95,6 +95,13 @@ rollback(){ local rc=$?; trap - ERR; say "FAILED (exit $rc); rolling back change
 (( dry )) || trap rollback ERR
 
 # 1 preflight
+keep_conf=0
+if (( repair && ! migrate )) && [[ -s $ETC/ide/ide.conf && -f $A/AdGuardHome.yaml ]]; then
+  if ! grep -Fxq "IDE_HOME=$prefix" "$ETC/ide/ide.conf" || ! grep -Fxq "AGH_DIR=$agh" "$ETC/ide/ide.conf"; then
+    say "repair paths do not match ide.conf"; exit 64
+  fi
+  keep_conf=1
+fi
 say "preflight"; bash "$SRC/installer/preflight.sh" --listen-ip "$listen" --agh-dir "$agh" --prefix "$prefix" ${destdir:+--no-systemd-check} | tee /tmp/ide-preflight.$$ || { [[ $dry == 1 ]] || { rm -f /tmp/ide-preflight.$$; exit 1; }; }
 arch=$(sed -n 's/^ARCH=//p' /tmp/ide-preflight.$$); memmb=$(sed -n 's/^MEM_TOTAL_MB=\([0-9]*\).*/\1/p' /tmp/ide-preflight.$$); rm -f /tmp/ide-preflight.$$
 if [[ -z $profile ]]; then if (( memmb < 1500 )); then profile=lite; elif (( memmb < 4000 )); then profile=balanced; else profile=performance; fi; say "profile chosen from RAM (${memmb} MiB): $profile"; fi
@@ -180,9 +187,11 @@ fi
 
 fail_at engine
 # 6 configuration file (/etc/ide/ide.conf): host values live here, nowhere else
-say "writing $ETC/ide/ide.conf"
-iface=$(ip -o route get 1.1.1.1 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' || true)
-if (( ! dry )); then
+if (( keep_conf )); then
+  say "keeping existing $ETC/ide/ide.conf with AdGuardHome.yaml"
+elif (( ! dry )); then
+  say "writing $ETC/ide/ide.conf"
+  iface=$(ip -o route get 1.1.1.1 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' || true)
   install -d -m755 "$ETC/ide"
   if [[ -e $ETC/ide/ide.conf ]]; then cb=$ETC/ide/ide.conf.bak.$(date +%s); cp -p "$ETC/ide/ide.conf" "$cb"; undo "mv -f '$cb' '$ETC/ide/ide.conf'"; else undo "rm -f '$ETC/ide/ide.conf'"; fi
   { echo "# Intelligent-DNS-Engine host configuration (generated $(date -u +%FT%TZ)); edit, then run: ide doctor"
