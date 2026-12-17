@@ -7,6 +7,8 @@ Classes (output column `class`):
   confirmed   - >= 2 independent STRONG signals
   suspicious  - 1 strong signal, or >= 2 medium signals
   unknown     - only weak signals (informational)
+  shared_infrastructure - would be confirmed/suspicious, but the name lives on shared infrastructure (CDN/cloud/platform): needs a hostname-exact review, never a suffix rule
+  already_covered       - blocked natively right now (e.g. AdGuard Home CNAME check): counted in the summary, not listed as a gap
 Signals (a frequency or a keyword such as ads/track/stat is NEVER a signal by itself):
   strong : cname-target-blocked, cname-into-tracker-family, multi-list-consensus (staging/consensus*.json if present)
   medium : sibling-of-tracker-family, rotating-subdomain-pattern (many random-looking subdomains of one apex, each rarely queried)
@@ -205,8 +207,8 @@ def classify(ctx, name, agg, siblings, state_entry, now):
     else:
         return None, [], risk
     # weak signals alone never rise above 'unknown'; shared infrastructure caps at suspicious
-    if cls == 'confirmed' and 'shared-infrastructure' in risk:
-        cls = 'suspicious'
+    if cls in ('confirmed', 'suspicious') and 'shared-infrastructure' in risk:
+        cls = 'shared_infrastructure'
     return cls, strong + medium + weak, risk
 
 
@@ -286,6 +288,7 @@ def main():
     summary = {}
     live_cache = {}
     live_budget = int(os.environ.get('IDE_QLOG_LIVE_CHECKS', '80'))
+    covered_now = collections.Counter()
     for w in WINDOWS:
         covered = first_ts[:19] <= cuts[w]
         rows = []
@@ -297,9 +300,10 @@ def main():
                 continue
             if cls in ('confirmed', 'suspicious') and any(x.startswith('cname-target-blocked') for x in sig) and (q in live_cache or len(live_cache) < live_budget):
                 if live_blocked(q, live_cache):
+                    covered_now[w] += 1
                     continue                      # blocked natively right now: historical entry, not a gap
             rows.append([cls, q, a['n'], len(a['clients']), ';'.join(sig), ';'.join(risk), '|'.join(sorted(a['cn']))[:120]])
-        order = {'confirmed': 0, 'suspicious': 1, 'unknown': 2}
+        order = {'confirmed': 0, 'suspicious': 1, 'shared_infrastructure': 2, 'unknown': 3}
         rows.sort(key=lambda r: (order[r[0]], -r[2]))
         p = 'staging/qlog-candidates-%s.csv' % w
         tmp = p + '.tmp'
@@ -309,7 +313,7 @@ def main():
             c.writerows(rows)
         os.replace(tmp, p)
         counts = collections.Counter(r[0] for r in rows)
-        summary[w] = {'covered': covered, 'names': len(per_window[w]['agg']), **dict(counts)}
+        summary[w] = {'covered': covered, 'names': len(per_window[w]['agg']), 'already_covered': covered_now[w], **dict(counts)}
         print(w, 'covered' if covered else 'PARTIAL (log shorter than window)', 'names', len(per_window[w]['agg']), dict(counts), '->', p)
     # history: first/last seen, bounded
     for q in seen_today:

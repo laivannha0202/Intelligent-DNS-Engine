@@ -54,10 +54,11 @@ class Classify(unittest.TestCase):
         cls, _, _ = q.classify(ctx, 'm.site.example', agg(cn=['x.cloudfront.net', 'edge.akamaiedge.net']), {}, None, NOW)
         self.assertIsNone(cls)
 
-    def test_shared_infrastructure_name_caps_at_suspicious(self):
+    def test_shared_infrastructure_name_is_own_class(self):
         ctx = make_ctx(self.tmp, blocked=['adnet.example'], ext=['t.github.io'])
         cls, _, risk = q.classify(ctx, 't.github.io', agg(cn=['a.adnet.example']), {}, None, NOW)
-        self.assertEqual(cls, 'suspicious')
+        self.assertEqual(cls, 'shared_infrastructure')
+        self.assertIn('shared-infrastructure', risk)
         self.assertIn('shared-infrastructure', risk)
 
     def test_critical_and_legitimate_never_candidates(self):

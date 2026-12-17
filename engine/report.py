@@ -11,6 +11,7 @@ import sys
 import time
 
 import idecfg
+import nextdns_quota
 
 
 def pct(v, p):
@@ -113,9 +114,18 @@ def master():
     return d
 
 
+def quota():
+    if not idecfg.NEXTDNS_ID:
+        return {'configured': False}
+    try:
+        return nextdns_quota.run(os.path.join(idecfg.AGH, 'data', 'querylog.json'), os.path.join(idecfg.HOME, 'config', 'nextdns-quota-state.json'))
+    except Exception as e:
+        return {'error': str(e)[:120]}
+
+
 def main():
     rep = {'generated_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'system': system(), 'dns_canary': canary(),
-           'queries': querylog(), 'master': master(), 'timers': timers(), 'drift_exit': subprocess.call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'drift.py')], stdout=subprocess.DEVNULL)}
+           'queries': querylog(), 'nextdns_quota': quota(), 'master': master(), 'timers': timers(), 'drift_exit': subprocess.call([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'drift.py')], stdout=subprocess.DEVNULL)}
     os.makedirs(os.path.join(idecfg.HOME, 'reports'), exist_ok=True)
     out = os.path.join(idecfg.HOME, 'reports', 'health-%s.json' % time.strftime('%Y%m%d'))
     with open(out, 'w') as f:
