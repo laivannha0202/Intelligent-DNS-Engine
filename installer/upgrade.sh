@@ -113,6 +113,7 @@ fp verify
 [[ $(cat "$P/VERSION") == "$new" ]] || { echo 'VERSION mismatch after apply' >&2; exit 1; }
 for f in "$STG"/units/*.service; do [[ -f $f ]] || continue; systemctl cat "$(basename "$f")" >/dev/null || { echo "systemd rejects $(basename "$f")" >&2; exit 1; }; done
 dns_ok || { echo 'DNS health check failed after applying' >&2; exit 1; }
+clear_prior_failures
 "$P/scripts/ide" doctor || { echo 'ide doctor reported problems' >&2; exit 1; }
 
 fp commit

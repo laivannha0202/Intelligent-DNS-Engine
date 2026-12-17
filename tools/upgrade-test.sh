@@ -41,8 +41,12 @@ systemctl start AdGuardHome; ready; sleep 2
 [[ $rc != 0 && $(state) == "$s0" ]] && ok 'upgrade whose verification fails (DNS down) is rolled back completely' || { bad "verification failure (rc=$rc)"; diff /root/up.base /root/up.cur | head -6 | sed 's/^/        diff: /'; }
 pid0=$(systemctl show AdGuardHome -p MainPID --value)
 
+# a unit whose last run failed BEFORE the upgrade (e.g. a Master update stopped by the low-memory guard) must not veto the verification of the new code
+mkdir -p "$S/ide-report.service.d"; printf '[Service]\nExecStart=\nExecStart=/bin/false\n' >"$S/ide-report.service.d/zz-fail.conf"; systemctl daemon-reload; systemctl start ide-report.service 2>/dev/null; rm -rf "$S/ide-report.service.d"; systemctl daemon-reload
+prior=$(systemctl show ide-report.service -p Result --value)
 bash "$U/installer/upgrade.sh" -y >/root/up.out 2>&1; rc=$?
 [[ $rc == 0 && $(cat "$P/VERSION") == 9.9.9-rc.1 ]] && grep -q 'upgraded-marker' "$P/scripts/ide-run.sh" && ok 'upgrade succeeds on a healthy system' || { bad "upgrade (rc=$rc)"; tail -8 /root/up.out | sed 's/^/        /'; }
+[[ $prior == exit-code && $(systemctl show ide-report.service -p Result --value) == success ]] && grep -q 'cleared the failure state of ide-report.service' /root/up.out && ok 'a failure that predates the upgrade does not veto it (reported, then cleared)' || bad "prior failure handling (before=$prior)"
 [[ $(systemctl show AdGuardHome -p MainPID --value) == "$pid0" ]] && ok 'AdGuard Home not restarted' || bad 'AdGuard Home restarted'
 [[ $(ls "$S"/ide-master-update.timer "$S"/adguard-master-update.timer 2>/dev/null | wc -l) == 1 && $(timers) == "$t0" ]] && ok 'no duplicate or missing timers after the upgrade' || bad "timers: $(timers)"
 dnsok && ok 'DNS answers after the upgrade' || bad 'DNS after upgrade'

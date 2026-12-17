@@ -167,6 +167,7 @@ for f in "$STG"/dropins/*.conf; do [[ -f $f ]] || continue; u=$(basename "$f" .c
 done
 for t in retention backup report; do systemctl is-enabled --quiet "ide-$t.timer" || { echo "ide-$t.timer not enabled" >&2; exit 1; }; done
 dns_ok || { echo 'DNS health check failed after applying' >&2; exit 1; }
+clear_prior_failures
 IDE_CONF=/etc/ide/ide.conf "$home/scripts/ide" doctor || { echo 'ide doctor reported problems' >&2; exit 1; }
 
 fp commit

@@ -29,4 +29,13 @@ rollback_tx() { # undo the journal in reverse order; never aborts half-way
   done < "$tx/timers.before"
   set -e
 }
+clear_prior_failures() { # A unit whose last run FAILED before this transaction (the code being replaced, or a low-memory update guard) must not veto the verification of the new code that has just
+  # replaced it: timers are quiesced, so nothing has run since. The failure is reported here and stays in `journalctl -u UNIT`.
+  local s r
+  for s in $(systemctl list-unit-files --no-legend 'ide-*.service' 'adguard-*.service' 2>/dev/null | awk '{print $1}'); do
+    r=$(systemctl show "$s" -p Result --value 2>/dev/null); [[ -z $r || $r == success ]] && continue
+    echo "[${TXNAME:-migrate}] cleared the failure state of $s (last result: $r, before this transaction; see: journalctl -u $s)"
+    systemctl reset-failed "$s" 2>/dev/null || true
+  done
+}
 restart_timers() { local tx=$1 unit en act; [[ -f $tx/timers.before ]] || return 0; while read -r unit en act; do [[ $act == active ]] && systemctl start "$unit" 2>/dev/null; done < "$tx/timers.before"; return 0; }
