@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.9 - release candidate
+- Recover reviewed feeds from local snapshots tied to the source URL and both SHA-256 digests. An explicitly reviewed direct-feed delta must match its exact count; automatic updates and the Master limits are unchanged.
+- Omit individually reviewed blocking rules by source and digest without exposing private query names. Track the omission file for configuration drift.
+- Publish the project code under MIT. Third-party data retains its original terms.
+
 ## 1.0.0-rc.8 - release candidate
 - Isolate unsupported rule changes, shared suffixes and likely private conflicts before merging. The final publication and DNS checks still apply.
 - Allow manual review of additive conversion exceptions for a specific old/new source digest pair. Removing exceptions is still rejected.

@@ -22,6 +22,14 @@ For `resources`, compare the live and candidate RSS, p95 and p99 in the journal.
 
 For `changed conversion exceptions`, review the actual raw diff first. Only additions can be approved: in the engine home, create a root-only `config/reviewed-exceptions.json` mapping each source ID to `[serving_raw_sha256, reviewed_raw_sha256]` (two hex strings in that order). Verify both hashes independently. Do not edit serving files. This approval cannot authorize a different download, an exception removal, a turnover violation or a failed DNS gate. Remove the entry after confirmation.
 
+### Replaying a reviewed snapshot
+
+Use only a root-owned, mode 0700 directory outside the checkout. Save the downloaded bytes as `<id>.txt`. In `manifest.json`, map each source ID to `{"url": "...", "from": "...", "to": "..."}` using the configured HTTPS URL, the verified serving source SHA-256, and the SHA-256 of the reviewed download. A direct feed with unusually high turnover may also specify `turnover`: the exact count of distinct added plus removed rules after omissions (at most 100,000). Verify provenance and the diff before authorizing this; never set it on a timer. Conversion exception approvals are separate.
+
+For a known false positive or unsupported blocking rule, `config/omitted-rules.json` maps source IDs to arrays of SHA-256 digests of exact trimmed rule lines (UTF-8 without newline). It applies to direct feeds only. Exceptions are never omitted. Keep this file private and review configuration drift. Split large updates into separately tested revisions; do not raise the Master limit.
+
+From the installed engine home, run `sudo env IDE_REVIEW_DIR=/absolute/review/path ./scripts/ide-run.sh --heavy -- ./scripts/update-blocklists.sh --dry-run`. Remove `--dry-run` to publish after reviewing the results. Confirm the intended source IDs actually changed and wait for native confirmation before a second revision. Delete the one-time snapshots and exception approvals when done.
+
 ## Exit code 75 (deferred)
 
 A task that needs the governor or the update lock exits 75 when it is deferred. The systemd units set `SuccessExitStatus=75`, so a deferred run is not a failure.

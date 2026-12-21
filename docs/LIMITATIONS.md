@@ -31,8 +31,7 @@ IDE works at DNS level. It answers or refuses names. It cannot:
 
 - **The Master blocklist is not redistributed.** Each host builds its own from `config/sources.json`.
 - Source licences vary. The status of each is in [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md). Several are `unverified`.
-- The corpora `config/p2/blind.tsv` and `config/p2/marginal.tsv` are labelled domain samples derived from third-party lists. Their licence review is **pending** before any public release. They are in the repository today.
-- No project licence has been chosen. `LICENSE.md` says all rights are reserved pending the owner's decision. Do not assume a licence for contributions or redistribution.
+- [MIT](../LICENSE.md) covers project code, not the third-party samples in `config/p2/blind.tsv` and `config/p2/marginal.tsv`. Check their upstream terms before redistributing.
 
 ## Relay module (NextDNS)
 
@@ -129,8 +128,7 @@ IDE hoạt động ở tầng DNS. Nó trả lời hoặc từ chối tên miề
 
 - **Master không được phân phối lại.** Mỗi máy tự xây từ `config/sources.json`.
 - Giấy phép của nguồn khác nhau. Trạng thái từng nguồn nằm trong [THIRD_PARTY_LICENSES.md](../THIRD_PARTY_LICENSES.md); nhiều nguồn ở trạng thái `unverified`.
-- Các tập `config/p2/blind.tsv` và `config/p2/marginal.tsv` là mẫu tên miền có nhãn, lấy từ danh sách bên thứ ba. Việc rà soát giấy phép **đang chờ** trước khi phát hành công khai.
-- Dự án chưa chọn giấy phép. `LICENSE.md` ghi mọi quyền được bảo lưu chờ quyết định của chủ sở hữu.
+- [MIT](../LICENSE.md) áp dụng cho mã dự án, không áp dụng cho mẫu bên thứ ba trong `config/p2/blind.tsv` và `config/p2/marginal.tsv`. Kiểm tra điều khoản của nguồn trước khi phân phối lại.
 
 ## Module relay (NextDNS)
 

@@ -3,7 +3,7 @@
  - a source in config/sources.json or profiles/vietnam.sources.json has no row in THIRD_PARTY_LICENSES.md (matched by id),
  - LICENSE.md is missing, or a vendored third-party licence text appears in the tree without being listed,
  - the Master blocklist or a build artifact is tracked (redistribution policy),
- - the shipped corpora are not flagged as 'review pending' in THIRD_PARTY_LICENSES.md.
+ - the shipped corpora are missing from THIRD_PARTY_LICENSES.md.
 It does not decide legal compatibility; unverified rows are reported as warnings."""
 import json
 import re
@@ -30,8 +30,8 @@ for f in tracked:
     if re.search(r'(^|/)(LICENSE|COPYING)(\.txt)?$', f) and f != 'LICENSE.md':
         warns.append('vendored licence file %s: list its component in THIRD_PARTY_LICENSES.md' % f)
 for corpus in ('blind.tsv', 'marginal.tsv'):
-    if corpus not in tp or 'pending' not in tp.lower():
-        errors.append('%s not flagged as review-pending in THIRD_PARTY_LICENSES.md' % corpus)
+    if not any(corpus in line and 'upstream terms' in line and 'permission to publish' in line for line in tp.splitlines()):
+        errors.append('%s missing publication permission or upstream terms notice' % corpus)
 unver = len(re.findall(r'unverified', tp))
 if unver:
     warns.append('%d "unverified" licence statements remain (informational)' % unver)

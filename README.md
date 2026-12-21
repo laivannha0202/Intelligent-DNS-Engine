@@ -10,9 +10,9 @@
 
 | | |
 |---|---|
-| **Version** | `1.0.0-rc.5` - **release candidate**, not a stable release |
+| **Version** | `1.0.0-rc.9` - **release candidate**, not a stable release |
 | **AdGuard Home** | official binary `v1.0.2`, pinned in `installer/versions.env`, downloaded over HTTPS and verified against the vendor `checksums.txt` |
-| **Release** | [v1.0.0-rc.5 pre-release](https://github.com/laivannha0202/Intelligent-DNS-Engine/releases/tag/v1.0.0-rc.5) (private repository: sign in to GitHub to open it) |
+| **Source** | [v1.0.0-rc.9](https://github.com/laivannha0202/Intelligent-DNS-Engine/tree/v1.0.0-rc.9) · [MIT](LICENSE.md) |
 | **Architectures** | `x86_64` tested; `arm64` only emulated (see [Testing](#15-testing-and-validation)) |
 | **Operating systems tested** | Ubuntu 20.04, 22.04, 24.04 (full install under systemd). Debian, other distributions: **not tested** |
 | **Resources** | validated on **2 vCPU / 952 MiB RAM**; the installer refuses below 700 MiB RAM or 3 GiB free disk; typical AdGuard Home RSS 175-183 MiB with a 577k-rule Master |
@@ -24,27 +24,18 @@
 
 > Everything below was checked against the code in this repository. Run it on the **server** (Ubuntu with systemd). Replace the example addresses (`203.0.113.10`, `198.51.100.0/24`, `dns.example.com`) with your own.
 
-**1. Get the code at the release tag** (the repository is private: GitHub asks for a username and a *read-only fine-grained token*; never put the token in the URL):
+**1. Clone the public source** (no token required):
 
 ```bash
-git clone --branch v1.0.0-rc.5 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+git clone --branch v1.0.0-rc.9 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
 cd Intelligent-DNS-Engine
-# or with a read-only deploy key:
-# GIT_SSH_COMMAND='ssh -i ~/.ssh/ide_deploy -o IdentitiesOnly=yes' \
-#   git clone --branch v1.0.0-rc.5 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
 ```
 
-**2. Check what you got:**
+**2. Verify the checkout:**
 
 ```bash
-cat VERSION                       # 1.0.0-rc.5
-git describe --tags --exact-match # v1.0.0-rc.3
-```
-
-*Optional - verify the published archives* (SHA-256 of every release asset; the token is read from the environment, never printed):
-
-```bash
-GITHUB_TOKEN=YOUR_READ_ONLY_TOKEN bash tools/fetch-release.sh v1.0.0-rc.3 /tmp/ide-release
+cat VERSION                       # 1.0.0-rc.9
+git describe --tags --exact-match # v1.0.0-rc.9
 ```
 
 **3. Dry run** (prints the plan, changes nothing, needs no root):
@@ -325,7 +316,7 @@ Logs, tool versions and commit SHAs: [`docs/reports/ci-evidence/`](docs/reports/
 
 ## 17. License and third-party credits
 
-No project license has been chosen yet: all rights reserved by the repository owner ([LICENSE.md](LICENSE.md)). AdGuard Home is GPL-3.0 and is downloaded, not redistributed; the compiled Master blocklist is **not** redistributed (each host builds its own). Source lists, registries, the Tranco ranking and the Public Suffix List keep their own terms: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES.md). Research notes: [research/](research).
+Project code and documentation: [MIT](LICENSE.md). AdGuard Home (GPL-3.0) is downloaded separately. Each host builds its own Master. Third-party data, including the sample corpora, retains its [upstream terms](THIRD_PARTY_LICENSES.md).
 
 ## Documentation
 

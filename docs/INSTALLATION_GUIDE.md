@@ -37,31 +37,13 @@ The `lite` profile was measured on a 2 vCPU / 952 MiB host: AdGuard Home RSS abo
 
 Pick a tag from the repository's releases (for example `v1.0.0-rc.2`). Releases are built locally with `tools/build-release.sh`, which writes `intelligent-dns-engine-<tag>.tar.gz`, a `.zip`, `MANIFEST.json`, `RELEASE_NOTES.md` and `SHA256SUMS` to `dist/`, built with `git archive` from the tagged commit, so only tracked files are included. A GitHub Release, if one is created, is uploaded manually from `dist/`. Verify a build with `tools/verify-release.sh [dist] [--rebuild]`.
 
-The repository is private. Clone the tag (HTTPS shown; the SSH URL works the same way):
+Clone the public tag over HTTPS without a token:
 
 ```bash
-git clone --branch v1.0.0-rc.2 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+git clone --branch v1.0.0-rc.9 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
 cd Intelligent-DNS-Engine
-git describe --tags --exact-match        # must print v1.0.0-rc.2
-cat VERSION                              # must print 1.0.0-rc.2
-```
-
-Authenticate with one of these, never by putting a token in the URL:
-
-- HTTPS: git asks for your GitHub username and, as the password, a read-only fine-grained token with Contents: Read on this repository. Use a git credential helper or your OS keychain (`git config --global credential.helper ...`) if you do not want to be prompted each time.
-- SSH with a read-only deploy key, for example:
-
-```bash
-GIT_SSH_COMMAND='ssh -i /path/to/YOUR_DEPLOY_KEY -o IdentitiesOnly=yes' \
-  git clone --branch v1.0.0-rc.2 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
-```
-
-Optional: if a GitHub Release exists for the tag, `tools/fetch-release.sh` downloads its assets, verifies `SHA256SUMS`, and checks that `VERSION` inside the archive equals the tag. It reads the token from the environment and never prints it:
-
-```bash
-read -rs GITHUB_TOKEN && export GITHUB_TOKEN     # paste the token; nothing is echoed
-bash tools/fetch-release.sh v1.0.0-rc.2 /tmp/ide-release
-unset GITHUB_TOKEN
+git describe --tags --exact-match        # v1.0.0-rc.9
+cat VERSION                              # 1.0.0-rc.9
 ```
 
 Copy the verified tree to the server (`YOUR_HOST` is your server):
@@ -405,31 +387,13 @@ Hồ sơ `lite` được đo trên máy 2 vCPU / 952 MiB: RSS của AdGuard Home
 
 Chọn một tag từ mục releases của kho mã (ví dụ `v1.0.0-rc.2`). Bản phát hành được build cục bộ bằng `tools/build-release.sh`, ghi vào `dist/` gồm `intelligent-dns-engine-<tag>.tar.gz`, `.zip`, `MANIFEST.json`, `RELEASE_NOTES.md` và `SHA256SUMS`, dựng bằng `git archive` từ commit có tag, nên chỉ chứa tệp đã được theo dõi. GitHub Release, nếu được tạo, được tải lên thủ công từ `dist/`. Xác minh bản build bằng `tools/verify-release.sh [dist] [--rebuild]`.
 
-Kho mã là riêng tư. Clone đúng tag (HTTPS được hiển thị; URL SSH dùng tương tự):
+Tải mã công khai theo thẻ qua HTTPS, không cần token:
 
 ```bash
-git clone --branch v1.0.0-rc.2 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+git clone --branch v1.0.0-rc.9 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
 cd Intelligent-DNS-Engine
-git describe --tags --exact-match        # phải in v1.0.0-rc.2
-cat VERSION                              # phải in 1.0.0-rc.2
-```
-
-Xác thực bằng một trong các cách sau, không bao giờ đặt token vào URL:
-
-- HTTPS: git hỏi tên người dùng GitHub và, làm mật khẩu, một token fine-grained chỉ đọc có Contents: Read trên kho này. Dùng git credential helper hoặc trình quản lý khóa của hệ điều hành (`git config --global credential.helper ...`) nếu không muốn bị hỏi mỗi lần.
-- SSH với deploy key chỉ đọc, ví dụ:
-
-```bash
-GIT_SSH_COMMAND='ssh -i /path/to/YOUR_DEPLOY_KEY -o IdentitiesOnly=yes' \
-  git clone --branch v1.0.0-rc.2 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
-```
-
-Tùy chọn: nếu đã có GitHub Release cho tag, `tools/fetch-release.sh` tải tài sản, kiểm tra `SHA256SUMS` và kiểm tra `VERSION` trong tệp nén khớp với tag. Script đọc token từ biến môi trường và không in ra:
-
-```bash
-read -rs GITHUB_TOKEN && export GITHUB_TOKEN     # dán token; không hiển thị
-bash tools/fetch-release.sh v1.0.0-rc.2 /tmp/ide-release
-unset GITHUB_TOKEN
+git describe --tags --exact-match        # v1.0.0-rc.9
+cat VERSION                              # 1.0.0-rc.9
 ```
 
 Sao chép cây đã xác minh lên máy chủ (`YOUR_HOST` là máy chủ của bạn):

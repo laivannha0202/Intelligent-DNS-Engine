@@ -61,7 +61,7 @@ Do not run the installer, a timer or a live service on a production host to chec
 
 ## Licence of contributions
 
-The project has no licence yet (`LICENSE.md`: all rights reserved pending the owner's decision). Do not assume your contribution is licensed for reuse. Ask the maintainer before submitting material you do not own.
+Submit original contributions under the [MIT licence](LICENSE.md). Do not submit third-party material without permission and attribution.
 
 ## Security issues
 
@@ -134,7 +134,7 @@ Không chạy trình cài đặt, timer hay dịch vụ đang sống trên máy 
 
 ## Giấy phép đóng góp
 
-Dự án chưa có giấy phép (`LICENSE.md`: mọi quyền được bảo lưu chờ quyết định của chủ sở hữu). Không giả định đóng góp của bạn được phép tái sử dụng. Hỏi người bảo trì trước khi gửi tài liệu bạn không sở hữu.
+Đóng góp mã do bạn viết theo [giấy phép MIT](LICENSE.md). Chỉ gửi tài liệu bên thứ ba khi có quyền phân phối và ghi rõ nguồn.
 
 ## Lỗ hổng bảo mật
 

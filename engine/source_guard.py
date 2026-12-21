@@ -2,6 +2,7 @@
 import hashlib
 import http.client
 import json
+import os
 import re
 import shutil
 import socket
@@ -86,7 +87,22 @@ def _private_hosts(log):
     return suffixes, exact
 
 
-def validate(path, ref, converted=False, base=None, private=None):
+def _omit_reviewed(path, hashes):
+    """Drop only individually reviewed blocking rules, never exceptions."""
+    omitted = 0
+    tmp = path.with_suffix('.filtered')
+    with path.open('rb') as src, tmp.open('wb') as dest:
+        for line in src:
+            rule = line.strip()
+            if rule and not rule.startswith((b'@@', b'!', b'#', b'[')) and hashlib.sha256(rule).hexdigest() in hashes:
+                omitted += 1
+            else:
+                dest.write(line)
+    tmp.replace(path)
+    return omitted
+
+
+def validate(path, ref, converted=False, base=None, private=None, reviewed_turnover=0):
     size = path.stat().st_size
     if not size:
         raise Rejected('empty source')
@@ -109,6 +125,11 @@ def validate(path, ref, converted=False, base=None, private=None):
         raise Rejected('empty reference')
     added = set()
     limit = max(100, len(old) * .30)
+    if reviewed_turnover:
+        # A snapshot may use only its reviewed delta, never an unbounded waiver.
+        if type(reviewed_turnover) is not int or not 0 < reviewed_turnover <= 100000:
+            raise ValueError('invalid reviewed turnover')
+        limit = max(limit, reviewed_turnover)
     for rule in rules(path):
         if rule in old:
             old[rule] = True
@@ -121,8 +142,10 @@ def validate(path, ref, converted=False, base=None, private=None):
             if len(added) > limit:
                 raise Rejected('source turnover')
     removed = len(old) - sum(old.values())
-    if removed == len(old) and not added:
-        raise Rejected('empty source')
+    if removed == len(old) and (not added or reviewed_turnover):
+        raise Rejected('no retained rules')
+    if reviewed_turnover and removed + len(added) != reviewed_turnover:
+        raise Rejected('reviewed turnover mismatch')
     if removed + len(added) > limit:
         raise Rejected('source turnover: +%d -%d of %d' % (len(added), removed, len(old)))
     for rule, kept in old.items():
@@ -196,6 +219,13 @@ class Selection:
         self.manifest = {}
         self.snapshot = {}
         self.private = None
+        omissions = Path('config/omitted-rules.json')
+        self.omissions = json.loads(omissions.read_text()) if omissions.exists() else {}
+        self.review = {}
+        directory = os.environ.get('IDE_REVIEW_DIR')
+        if directory:
+            self.review_dir = Path(directory)
+            self.review = json.loads((self.review_dir / 'manifest.json').read_text())
         if self.live.is_symlink() or self.live.exists():
             if not self.live.samefile('filters/current'):
                 raise ValueError('serving/current mismatch')
@@ -256,7 +286,10 @@ class Selection:
         self.prior[sid] = st
         now = time.time()
         failed = st.get('fail_count', 0)
-        if ref and (st.get('backoff_until', 0) > now or (not failed and now - st.get('checked', 0) < hours * 3600 * .9)):
+        review = self.review.get(sid)
+        if review and (not ref or review['from'] != accepted['sha'] or review['url'] != spec['url']):
+            raise ValueError('review baseline or URL mismatch: ' + sid)
+        if ref and not review and (st.get('backoff_until', 0) > now or (not failed and now - st.get('checked', 0) < hours * 3600 * .9)):
             shutil.copyfile(ref, path)
             self.selected[sid] = dict(st, status='BACKOFF' if failed else 'HEALTHY')
             if failed:
@@ -269,11 +302,25 @@ class Selection:
             headers['If-Modified-Since'] = st['lm']
         sha = None
         try:
-            head = fetch(spec['url'], path, 33554432 if raw else 16777216, headers)
+            limit = 33554432 if raw else 16777216
+            if review:
+                snapshot = self.review_dir / (sid + '.txt')
+                if not snapshot.is_file() or snapshot.stat().st_size > limit:
+                    raise ValueError('invalid review input: ' + sid)
+                shutil.copyfile(snapshot, path)
+                if checksum(path) != review['to']:
+                    raise ValueError('review digest mismatch: ' + sid)
+                head = {}  # Never reuse a validator for different bytes.
+            else:
+                head = fetch(spec['url'], path, limit, headers)
             if head is None:
                 shutil.copyfile(ref, path)
                 sha = st['sha']
             else:
+                if not raw and self.omissions.get(sid):
+                    count = _omit_reviewed(path, set(self.omissions[sid]))
+                    if count:
+                        print('source', sid, 'omitted reviewed rules:', count, flush=True)
                 sha = checksum(path)
                 if sha != st.get('sha'):
                     if raw:
@@ -292,7 +339,8 @@ class Selection:
                                     raise Rejected('manual review: changed conversion exceptions')
                     else:
                         local = self.agh / 'data/filters' / ('%s.txt' % spec['id'])
-                        validate(path, ref, base=ref or (local if local.exists() else None), private=self.private)
+                        validate(path, ref, base=ref or (local if local.exists() else None), private=self.private,
+                                 reviewed_turnover=review.get('turnover', 0) if review else 0)
                     self.changed.add(sid)
         except (Rejected, UnicodeDecodeError, Unavailable) as exc:
             content = not isinstance(exc, Unavailable)

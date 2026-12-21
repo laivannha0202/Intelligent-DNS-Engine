@@ -53,7 +53,7 @@ def main():
         badge('integration', 'integration', '%d/%d x%d distros' % (min(p for p, _ in tot), min(p for p, _ in tot) + max(f for _, f in tot), len(tot)) if good else 'FAIL', '#2da44e' if good else '#cf222e')
     else:
         badge('integration', 'integration', 'unknown', '#6e7781')
-    badge('license', 'license', 'all rights reserved', '#6e7781')
+    badge('license', 'license', 'MIT', '#2da44e')
 
 
 if __name__ == '__main__':

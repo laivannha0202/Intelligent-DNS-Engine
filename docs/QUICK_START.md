@@ -6,23 +6,13 @@ Requirements: Linux with systemd, root access, a fixed public IP (example `203.0
 
 ## 1. Get a verified release
 
-The repository is private. Clone the release tag:
+Clone the public tag without a token:
 
 ```bash
-git clone --branch v1.0.0-rc.2 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+git clone --branch v1.0.0-rc.9 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
 cd Intelligent-DNS-Engine
-git describe --tags --exact-match        # must print v1.0.0-rc.2
-cat VERSION                              # must print 1.0.0-rc.2
-```
-
-Git asks for your GitHub username and, as the password, a read-only fine-grained token (Contents: Read). Never put the token in the URL. A read-only deploy key also works; see [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md).
-
-Optional: if a GitHub Release exists for the tag, download its assets and check `SHA256SUMS`. The script reads the token from the environment and never prints it:
-
-```bash
-read -rs GITHUB_TOKEN && export GITHUB_TOKEN     # paste the token; nothing is echoed
-bash tools/fetch-release.sh v1.0.0-rc.2 /tmp/ide-release
-unset GITHUB_TOKEN
+git describe --tags --exact-match        # v1.0.0-rc.9
+cat VERSION                              # 1.0.0-rc.9
 ```
 
 Do not pipe a remote script into a shell. Read `installer/install.sh` before you run it.
@@ -79,23 +69,13 @@ Yêu cầu: Linux có systemd, quyền root, địa chỉ IP công cộng cố �
 
 ## 1. Lấy bản phát hành đã xác minh
 
-Kho mã là riêng tư. Clone đúng tag phát hành:
+Tải mã công khai theo thẻ, không cần token:
 
 ```bash
-git clone --branch v1.0.0-rc.2 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+git clone --branch v1.0.0-rc.9 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
 cd Intelligent-DNS-Engine
-git describe --tags --exact-match        # phải in v1.0.0-rc.2
-cat VERSION                              # phải in 1.0.0-rc.2
-```
-
-Git hỏi tên người dùng GitHub và, làm mật khẩu, một token chỉ đọc (fine-grained, Contents: Read). Không đặt token vào URL. Deploy key chỉ đọc cũng được; xem [INSTALLATION_GUIDE.md](INSTALLATION_GUIDE.md).
-
-Tùy chọn: nếu đã có GitHub Release cho tag, tải tài sản và kiểm tra `SHA256SUMS`. Script đọc token từ biến môi trường và không in ra:
-
-```bash
-read -rs GITHUB_TOKEN && export GITHUB_TOKEN     # dán token; không hiển thị
-bash tools/fetch-release.sh v1.0.0-rc.2 /tmp/ide-release
-unset GITHUB_TOKEN
+git describe --tags --exact-match        # v1.0.0-rc.9
+cat VERSION                              # 1.0.0-rc.9
 ```
 
 Không đưa script từ xa vào shell. Đọc `installer/install.sh` trước khi chạy.

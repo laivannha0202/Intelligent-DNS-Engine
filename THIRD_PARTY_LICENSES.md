@@ -6,7 +6,7 @@ This file lists the upstream projects behind the software and data that Intellig
 
 - **The compiled Master blocklist is not redistributed.** The repository contains `config/sources.json` (URLs and ids), not the built list. Each host builds its own list from the URLs.
 - The installer downloads AdGuard Home (pinned version, checksum-verified), the Tranco ranking, and the Public Suffix List at install time. These are not redistributed in the repository.
-- Two corpora are in the repository: `config/p2/blind.tsv` and `config/p2/marginal.tsv`. They are labelled domain samples derived from third-party lists. Their licence review is pending. They must be reviewed before any public release.
+- The MIT licence covers the project's own code and documentation, not third-party data. The owner confirmed permission to publish `config/p2/blind.tsv` and `config/p2/marginal.tsv` in this repository. These labelled samples retain their upstream terms; verify your own redistribution rights. The third column identifies the source.
 - Gate every source on a verified licence. Do not add sources with non-commercial, no-derivatives, all-rights-reserved or missing licences (research: Part B, redistribution section).
 
 ## Software
@@ -69,9 +69,8 @@ These are not sources in `config/sources.json` and are listed so their licence s
 | `LoganBarnett/dns-smart-block` | no licence | Must not be used |
 | `notracking`, `Spam404/lists`, `kboghdady` lists | `unverified` | Not configured |
 
-## Items that need action before public release
+## Before redistributing third-party content
 
 1. Verify the list-level licence of each `unverified` source, or remove the source.
 2. Verify the Tranco and Public Suffix List licence text from the upstream projects (the MPL-2.0 for PSL is not research-verified).
-3. Complete the licence review of `config/p2/blind.tsv` and `config/p2/marginal.tsv`.
-4. Choose the project licence (`LICENSE.md` currently reserves all rights).
+3. Check redistribution rights before changing the sample datasets.

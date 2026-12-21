@@ -85,7 +85,7 @@ Initial build (bootstrap) runs `gate.py initial`.
 
 ## Corpora in the repository
 
-`config/p2/blind.tsv` and `config/p2/marginal.tsv` are labelled domain samples derived from third-party lists. `tools/validate_config.py` checks they have 600 rows each. Their licence review is pending (see [LIMITATIONS.md](LIMITATIONS.md)).
+`config/p2/blind.tsv` and `config/p2/marginal.tsv` are labelled domain samples derived from third-party lists. `tools/validate_config.py` checks they have 600 rows each. Their upstream terms still apply (see [LIMITATIONS.md](LIMITATIONS.md)).
 
 ## Checking a result
 

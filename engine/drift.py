@@ -26,6 +26,7 @@ def tracked():
     files = [os.path.join(idecfg.AGH, 'AdGuardHome.yaml'), os.environ.get('IDE_CONF', '/etc/ide/ide.conf')]
     files += glob.glob(os.path.join(idecfg.HOME, 'scripts', '*.py')) + glob.glob(os.path.join(idecfg.HOME, 'scripts', '*.sh'))
     files += [os.path.join(idecfg.HOME, 'config', n) for n in ('sources.json', 'policy.json', 'custom-block.txt', 'p3-exclude.txt', 'qlog-exclude-clients.txt')]
+    files.append(os.path.join(idecfg.HOME, 'config', 'omitted-rules.json'))
     files += glob.glob('/etc/systemd/system/ide-*') + glob.glob('/etc/systemd/system/adguard-*') + ['/etc/systemd/system/AdGuardHome.service']
     files += glob.glob('/etc/systemd/system/adguard-*.d/*')
     srv = os.path.join(idecfg.HOME, 'filters', 'serving', 'master.txt')

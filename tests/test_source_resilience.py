@@ -99,7 +99,7 @@ class SourceResilience(unittest.TestCase):
             '%s  %s\n' % (sha(p.read_bytes()), p.relative_to(self.current).as_posix()) for p in paths
         ), encoding='utf-8')
 
-    def _run(self, responses):
+    def _run(self, responses, review=None):
         import base64
         self.sequence += 1
         path = self.home / ('responses%d.json' % self.sequence)
@@ -115,6 +115,10 @@ class SourceResilience(unittest.TestCase):
                    PYTHONPATH=str(self.fake))
         env.pop('SRC_CFG', None)
         env.pop('POL_CFG', None)
+        env.pop('IDE_REVIEW_DIR', None)
+        if review:
+            (self.fake / 'manifest.json').write_text(json.dumps(review))
+            env['IDE_REVIEW_DIR'] = str(self.fake)
         result = subprocess.run([sys.executable, str(ENGINE), str(stage), 'download'],
                                 env=env, capture_output=True, text=True, timeout=30)
         return result, stage
@@ -197,6 +201,36 @@ class SourceResilience(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self._assert_stale(stage, '646', GOOD)
         self._assert_output(stage, self.good['646'], CHANGED_SECURITY)
+
+    def test_reviewed_turnover_is_bound_to_exact_input_and_baseline(self):
+        candidate = rules('ads', 0, 300) + rules('new', 0, 100) + b'@@||allowed.example.net^\n'
+        path = self.fake / '646.txt'
+        path.write_bytes(candidate)
+        entry = {'url': self.sources['646']['url'], 'from': sha(GOOD), 'to': sha(candidate), 'turnover': 200}
+        result, stage = self._run({'651': SECURITY}, {'646': entry})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self._assert_output(stage, candidate, SECURITY)
+        result, stage = self._run({'651': CHANGED_SECURITY}, {'646': dict(entry, turnover=201)})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self._assert_stale(stage, '646', candidate)
+        self._assert_output(stage, GOOD, CHANGED_SECURITY)
+        path.write_bytes(candidate + b'||tampered.example.org^\n')
+        result, _ = self._run({'651': SECURITY}, {'646': entry})
+        self.assertIn('review digest mismatch', result.stderr)
+        entry['from'] = sha(SECURITY)
+        result, _ = self._run({'651': SECURITY}, {'646': entry})
+        self.assertIn('review baseline or URL mismatch', result.stderr)
+        self._assert_revision_intact()
+
+    def test_omissions_exclude_only_exact_blocks_and_keep_exceptions(self):
+        bad = b'-unsupported.example.org^'
+        good = GOOD + b'||new.example.org^\n'
+        (self.config / 'omitted-rules.json').write_text(json.dumps({
+            '646': [sha(bad), sha(b'@@||allowed.example.net^')]}))
+        result, stage = self._run({'646': good + bad + b'\n', '651': SECURITY})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self._assert_output(stage, good, SECURITY)
+        self.assertEqual((stage / 'sources/646.txt').read_bytes(), good)
 
     def test_multiple_failures_and_valid_change(self):
         # A third source changes, forcing the stage to build rather than exit 3.

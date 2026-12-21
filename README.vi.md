@@ -10,9 +10,9 @@
 
 | | |
 |---|---|
-| **Phiên bản** | `1.0.0-rc.3` - **release candidate**, không phải bản ổn định |
+| **Phiên bản** | `1.0.0-rc.9` - **release candidate**, không phải bản ổn định |
 | **AdGuard Home** | binary chính thức `v1.0.2`, được ghim trong `installer/versions.env`, tải qua HTTPS và xác minh với `checksums.txt` của nhà cung cấp |
-| **Bản phát hành** | [v1.0.0-rc.3 pre-release](https://github.com/laivannha0202/Intelligent-DNS-Engine/releases/tag/v1.0.0-rc.3) (repository riêng tư: đăng nhập GitHub để mở) |
+| **Mã nguồn** | [v1.0.0-rc.9](https://github.com/laivannha0202/Intelligent-DNS-Engine/tree/v1.0.0-rc.9) · [MIT](LICENSE.md) |
 | **Kiến trúc** | `x86_64` đã kiểm thử; `arm64` chỉ được giả lập (xem [Kiểm thử](#15-kiểm-thử-và-xác-thực)) |
 | **Hệ điều hành đã kiểm thử** | Ubuntu 20.04, 22.04, 24.04 (cài đặt đầy đủ dưới systemd). Debian, các bản phân phối khác: **chưa kiểm thử** |
 | **Tài nguyên** | đã xác thực trên **2 vCPU / 952 MiB RAM**; trình cài đặt từ chối khi RAM dưới 700 MiB hoặc dung lượng trống dưới 3 GiB; RSS điển hình của AdGuard Home 175-183 MiB với Master 577k luật |
@@ -24,27 +24,18 @@
 
 > Mọi nội dung dưới đây đã được kiểm tra với mã nguồn trong repository này. Hãy chạy trên **máy chủ** (Ubuntu có systemd). Thay các địa chỉ ví dụ (`203.0.113.10`, `198.51.100.0/24`, `dns.example.com`) bằng địa chỉ của bạn.
 
-**1. Lấy mã nguồn tại thẻ phát hành** (repository là riêng tư: GitHub sẽ hỏi tên người dùng và một *token chỉ đọc dạng fine-grained*; không bao giờ đặt token vào URL):
+**1. Tải mã nguồn công khai** (không cần token):
 
 ```bash
-git clone --branch v1.0.0-rc.5 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+git clone --branch v1.0.0-rc.9 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
 cd Intelligent-DNS-Engine
-# or with a read-only deploy key:
-# GIT_SSH_COMMAND='ssh -i ~/.ssh/ide_deploy -o IdentitiesOnly=yes' \
-#   git clone --branch v1.0.0-rc.5 --depth 1 git@github.com:laivannha0202/Intelligent-DNS-Engine.git
 ```
 
-**2. Kiểm tra những gì đã tải về:**
+**2. Kiểm tra phiên bản:**
 
 ```bash
-cat VERSION                       # 1.0.0-rc.5
-git describe --tags --exact-match # v1.0.0-rc.3
-```
-
-*Tùy chọn - xác minh các gói phát hành đã công bố* (SHA-256 của mọi tệp phát hành; token được đọc từ biến môi trường, không bao giờ được in ra):
-
-```bash
-GITHUB_TOKEN=YOUR_READ_ONLY_TOKEN bash tools/fetch-release.sh v1.0.0-rc.3 /tmp/ide-release
+cat VERSION                       # 1.0.0-rc.9
+git describe --tags --exact-match # v1.0.0-rc.9
 ```
 
 **3. Chạy thử** (in ra kế hoạch, không thay đổi gì, không cần quyền root):
@@ -326,7 +317,7 @@ Nhật ký, phiên bản công cụ và commit SHA: [`docs/reports/ci-evidence/`
 
 ## 17. Giấy phép và ghi công bên thứ ba
 
-Chưa chọn giấy phép cho dự án: mọi quyền được bảo lưu bởi chủ repository ([LICENSE.md](LICENSE.md)). AdGuard Home là GPL-3.0 và được tải xuống, không phân phối lại; danh sách chặn Master đã biên dịch **không** được phân phối lại (mỗi máy tự build). Các danh sách nguồn, registry, xếp hạng Tranco và Public Suffix List giữ nguyên điều khoản riêng của chúng: [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES.md). Ghi chú nghiên cứu: [research/](research).
+Mã và tài liệu dự án dùng [MIT](LICENSE.md). AdGuard Home (GPL-3.0) được tải riêng. Mỗi máy tự xây bộ lọc Master. Dữ liệu bên thứ ba, kể cả các mẫu kiểm thử, giữ nguyên [điều khoản nguồn](THIRD_PARTY_LICENSES.md).
 
 ## Tài liệu
 

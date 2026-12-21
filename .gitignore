@@ -27,6 +27,8 @@ config/source-history.jsonl
 config/qlog-state.json
 config/qlog-fp.txt
 config/drift-manifest.json
+config/omitted-rules.json
+config/reviewed-exceptions.json
 config/psl.dat
 config/top20k.txt
 config/quality/
