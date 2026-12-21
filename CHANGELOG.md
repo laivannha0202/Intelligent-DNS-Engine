@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.8 - release candidate
+- Isolate unsupported rule changes, shared suffixes and likely private conflicts before merging. The final publication and DNS checks still apply.
+- Allow manual review of additive conversion exceptions for a specific old/new source digest pair. Removing exceptions is still rejected.
+- Compare 400 DNS probes per profile to reduce sensitivity to isolated latency spikes without raising the latency or RAM ceilings.
+- Clean up temporary backup fixtures after tests.
+
 ## 1.0.0-rc.7 - release candidate (lab only)
 ### Fixed
 - Reject anomalous source updates before merging any rules. Reuse only verified serving inputs, retain accepted HTTP validators, and report stale sources and recovery. A failed build no longer removes unrelated promoted sources. No change to the 30% turnover guard or Master publication gates.

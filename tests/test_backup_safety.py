@@ -28,9 +28,15 @@ def make(members, path):
             t.addfile(ti, io.BytesIO(data) if data else None)
 
 
+def _tempdir(case):
+    directory = tempfile.TemporaryDirectory()
+    case.addCleanup(directory.cleanup)
+    return directory.name
+
+
 class Inspect(unittest.TestCase):
     def setUp(self):
-        self.d = tempfile.mkdtemp(); self.a = os.path.join(self.d, 'a.tar.gz')
+        self.d = _tempdir(self); self.a = os.path.join(self.d, 'a.tar.gz')
 
     def bad(self, members):
         make(members, self.a)
@@ -63,12 +69,12 @@ class Inspect(unittest.TestCase):
 
     def test_extract_resets_owner_and_stays_inside(self):
         make([('opt/x', 'dir', None), ('opt/x/f', 'file', b'hello')], self.a)
-        dest = tempfile.mkdtemp(); bs.extract(self.a, dest)
+        dest = _tempdir(self); bs.extract(self.a, dest)
         self.assertEqual(Path(dest, 'opt/x/f').read_bytes(), b'hello')
 
     def test_extract_refuses_symlink_destination(self):
         make([('f', 'file', None)], self.a)
-        real = tempfile.mkdtemp(); link = os.path.join(self.d, 'lnk')
+        real = _tempdir(self); link = os.path.join(self.d, 'lnk')
         try:
             os.symlink(real, link)
         except (OSError, NotImplementedError):
@@ -79,7 +85,7 @@ class Inspect(unittest.TestCase):
 
 class CheckDir(unittest.TestCase):
     def build(self, tamper=None):
-        d = tempfile.mkdtemp(); a = os.path.join(d, 'engine.tar.gz'); make([('opt/f', 'file', b'1')], a)
+        d = _tempdir(self); a = os.path.join(d, 'engine.tar.gz'); make([('opt/f', 'file', b'1')], a)
         man = {'created_utc': 'x', 'includes_secrets': False, 'ide_version': '1', 'archives': ['engine.tar.gz']}
         json.dump(man, open(os.path.join(d, 'MANIFEST.json'), 'w'))
         with open(os.path.join(d, 'SHA256SUMS'), 'w') as f:

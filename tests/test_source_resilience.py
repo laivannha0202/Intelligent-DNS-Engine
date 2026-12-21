@@ -157,6 +157,11 @@ class SourceResilience(unittest.TestCase):
             'size': b'||tiny.example.net^\n',
             'unsupported': GOOD + b'example.net##.advertisement\n',
             'removed exception': rules('ads'),
+            'bare domain': GOOD + b'bare.example.net\n',
+            'loopback hosts': GOOD + b'127.0.0.1 local.example.net\n',
+            'empty label': GOOD + b'||broken..example.net^\n',
+            'long label': GOOD + b'||' + b'a' * 64 + b'.example.net^\n',
+            'shared suffix': GOOD + b'||pages.dev^\n',
             'encoding': GOOD + b'\\xff\\n',
             'wildcard': GOOD + b'||*.example.net^\\n',
             'regex': GOOD + b'/tracker[0-9]/\\n',
@@ -170,6 +175,28 @@ class SourceResilience(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self._assert_stale(stage, '646', None if isinstance(candidate, tuple) else candidate)
                 self._assert_output(stage, GOOD, CHANGED_SECURITY)
+
+    def test_private_conflict_isolated_without_leaking_queries(self):
+        log = self.home / 'agh/data/querylog.json'
+        log.parent.mkdir(parents=True)
+        log.write_text(json.dumps({'QH': 'Login.Account.Example.', 'Result': {'IsFiltered': False}}) + '\n')
+        candidate = GOOD + b'||account.example^\n'
+        other = CHANGED_SECURITY + b'0.0.0.0 account.example\n'
+        result, stage = self._run({'646': candidate, '651': other})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self._assert_stale(stage, '646', candidate)
+        self._assert_output(stage, GOOD, other)
+        report = (stage / 'failures.json').read_text()
+        self.assertIn('private-review', report)
+        self.assertNotIn('account.example', (report + result.stdout + result.stderr).lower())
+
+    def test_removed_complex_rule_preserves_previous_source(self):
+        self.good['646'] = GOOD + b'||*.legacy.example.net^\n'
+        self._install_revision()
+        result, stage = self._run({'646': GOOD, '651': CHANGED_SECURITY})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self._assert_stale(stage, '646', GOOD)
+        self._assert_output(stage, self.good['646'], CHANGED_SECURITY)
 
     def test_multiple_failures_and_valid_change(self):
         # A third source changes, forcing the stage to build rather than exit 3.
@@ -283,6 +310,22 @@ class SourceResilience(unittest.TestCase):
             self.assertEqual((stage / 'sources/raw/ep.txt').read_bytes(), raw)
             self._assert_output(stage, GOOD + self.good['ep'], CHANGED_SECURITY)
             self.assertNotIn('poison', (stage / 'CONVERT_EXCLUDED.csv').read_text())
+        reviewed = raw + b'@@||another.example.org^\n'
+        approvals = self.config / 'reviewed-exceptions.json'
+        approvals.write_text(json.dumps({'ep': [sha(raw), sha(reviewed)]}))
+        result, stage = self._run({'646': GOOD, '651': CHANGED_SECURITY, 'ep': reviewed})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((stage / 'sources/raw/ep.txt').read_bytes(), reviewed)
+        self._assert_output(stage, GOOD + self.good['ep'], CHANGED_SECURITY)
+        changed = reviewed + b'@@||other.example.net^\n'
+        result, stage = self._run({'646': GOOD, '651': CHANGED_SECURITY, 'ep': changed})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((stage / 'sources/raw/ep.txt').read_bytes(), raw)
+        removed = reviewed.replace(b'@@||protected.example.net^\n', b'')
+        approvals.write_text(json.dumps({'ep': [sha(raw), sha(removed)]}))
+        result, stage = self._run({'646': GOOD, '651': CHANGED_SECURITY, 'ep': removed})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((stage / 'sources/raw/ep.txt').read_bytes(), raw)
         (rawdir / 'ep.txt').write_bytes(raw + b'!tamper')
         result, _ = self._run({'646': GOOD, '651': SECURITY, 'ep': raw})
         self.assertIn('FAILED_NO_LAST_GOOD', result.stderr)

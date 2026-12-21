@@ -31,7 +31,9 @@ for k,paths in profiles.items():
    r=api('filtering/check_host?'+urllib.parse.urlencode({'name':h}))['reason'];res[h]=r
    if not i%128 and memory()<165:raise Deferred('RAM guard in gate: MemAvailable %d MiB < 165 MiB'%memory())
   ts=[]
-  for h in ads[:2]*60:
+  # With 120 probes p99 is the second slowest packet. Use the same
+  # 400-probe window for both profiles so isolated scheduler stalls do not dominate.
+  for h in ads[:2]*200:
    ms,code,n=query(h);time.sleep(.01)
    if code not in (0,3):raise ValueError('DNS canary')
    ts.append(ms)

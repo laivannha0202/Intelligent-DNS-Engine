@@ -45,7 +45,48 @@ def rules(path):
             yield s
 
 
-def validate(path, ref, converted=False, base=None):
+_PUBLISHABLE = re.compile(r'(?:\|\|((?:[A-Za-z0-9_-]{1,63}\.)+[a-zA-Z0-9-]{2,63})\^|0\.0\.0\.0\s+((?:[A-Za-z0-9_-]{1,63}\.)+[a-zA-Z0-9-]{2,63}))')
+_SHARED = {'co.uk','com.vn','com.au','co.jp','github.io','appspot.com','cloudfront.net','amazonaws.com','azurewebsites.net','pages.dev','googleapis.com','workers.dev'}
+
+
+def check_delta(rule, adding, private=None):
+    match = _PUBLISHABLE.fullmatch(rule) if len(rule) <= 270 else None
+    if not match:
+        raise Rejected('review syntax changes')
+    if adding:
+        host = (match[1] or match[2]).lower()
+        if host in _SHARED:
+            raise Rejected('shared suffix')
+        if private and host in private[0 if match[1] else 1]:
+            raise Rejected('private-review')
+
+
+def _private_hosts(log):
+    # Only the staging DNS gate can verify the final effective decision.
+    # Catch direct conflicts early without recording any query names.
+    exact = set()
+    if not log.exists():
+        return None
+    with log.open(encoding='utf-8') as stream:
+        for line in stream:
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue  # AdGuard may still be appending the last record.
+            host = entry.get('QH', '').lower().rstrip('.')
+            if not entry.get('Result', {}).get('IsFiltered') and re.fullmatch(r'[a-z0-9_.-]{1,253}', host):
+                exact.add(host)
+                if len(exact) == 2000:
+                    break
+    suffixes = exact.copy()
+    for host in exact:
+        while host.count('.') > 1:
+            host = host.partition('.')[2]
+            suffixes.add(host)
+    return suffixes, exact
+
+
+def validate(path, ref, converted=False, base=None, private=None):
     size = path.stat().st_size
     if not size:
         raise Rejected('empty source')
@@ -75,8 +116,7 @@ def validate(path, ref, converted=False, base=None):
             if (rule.startswith(('@@', '/')) or '$' in rule or '*' in rule
                     or (rule.startswith('||') and '.' not in rule)):
                 raise Rejected('manual review: new exception/regex/modifier/broad rule')
-            if not re.fullmatch(r'(?:\|\|[\w.-]+\^|(?:0\.0\.0\.0|127\.0\.0\.1|::)\s+[\w.-]+|[\w.-]+\.[\w-]+)', rule):
-                raise Rejected('unsupported rule')
+            check_delta(rule, True, private)
             added.add(rule)
             if len(added) > limit:
                 raise Rejected('source turnover')
@@ -85,8 +125,11 @@ def validate(path, ref, converted=False, base=None):
         raise Rejected('empty source')
     if removed + len(added) > limit:
         raise Rejected('source turnover: +%d -%d of %d' % (len(added), removed, len(old)))
-    if any(s.startswith('@@') and not kept for s, kept in old.items()):
-        raise Rejected('manual review: removed exception')
+    for rule, kept in old.items():
+        if not kept:
+            if rule.startswith('@@'):
+                raise Rejected('manual review: removed exception')
+            check_delta(rule, False)
 
 
 def raw_exceptions(path, pattern):
@@ -152,6 +195,7 @@ class Selection:
         self.live = Path('filters/serving')
         self.manifest = {}
         self.snapshot = {}
+        self.private = None
         if self.live.is_symlink() or self.live.exists():
             if not self.live.samefile('filters/current'):
                 raise ValueError('serving/current mismatch')
@@ -160,6 +204,7 @@ class Selection:
                 self.manifest[str(Path(name))] = sha
             self.verify(Path('fetch-state.json'))
             self.snapshot = json.loads((self.live / 'fetch-state.json').read_text())
+            self.private = _private_hosts(self.agh / 'data/querylog.json')
 
     def verify(self, rel):
         if checksum(self.live / rel) != self.manifest.get(str(rel)):
@@ -238,11 +283,16 @@ class Selection:
                         exceptions = raw_exceptions(path, self.pattern)
                         if spec.get('convert') == 'exceptions' and not exceptions:
                             raise Rejected('empty exception source')
-                        if ref and exceptions != raw_exceptions(ref, self.pattern):
-                            raise Rejected('manual review: changed conversion exceptions')
+                        if ref:
+                            previous = raw_exceptions(ref, self.pattern)
+                            if exceptions != previous:
+                                approvals = Path('config/reviewed-exceptions.json')
+                                approved = json.loads(approvals.read_text()) if approvals.exists() else {}
+                                if not previous < exceptions or approved.get(sid) != [accepted['sha'], sha]:
+                                    raise Rejected('manual review: changed conversion exceptions')
                     else:
                         local = self.agh / 'data/filters' / ('%s.txt' % spec['id'])
-                        validate(path, ref, base=ref or (local if local.exists() else None))
+                        validate(path, ref, base=ref or (local if local.exists() else None), private=self.private)
                     self.changed.add(sid)
         except (Rejected, UnicodeDecodeError, Unavailable) as exc:
             content = not isinstance(exc, Unavailable)
@@ -266,7 +316,8 @@ class Selection:
             rel = Path('sources') / (sid + '.txt')
             ref = self.live / rel
             try:
-                validate(self.stage / rel, ref if ref.exists() else None, converted=True)
+                validate(self.stage / rel, ref if ref.exists() else None, converted=True,
+                         private=self.private if sid in self.changed else None)
             except Rejected as exc:
                 if sid not in self.changed:
                     raise  # cannot attribute a cross-source conversion failure

@@ -14,6 +14,14 @@ ide drift
 
 `ide doctor` retries the DNS healthcheck three times before it reports a failure. An integration run on Ubuntu 24.04 once showed four doctor failures that did not reproduce on rerun; the retry was added for that case.
 
+## Filter update rejected
+
+`review syntax changes`, `shared suffix` and `private-review` can isolate a changed source before merging. The updater keeps its verified previous copy and can publish unrelated changes. Review `reports/last-rejected.csv` and the update journal. A private conflict may involve a parent domain; query names are not included in the rejection reason. The final DNS check still rejects a combined revision that newly blocks a private sample.
+
+For `resources`, compare the live and candidate RSS, p95 and p99 in the journal. Each profile uses 400 DNS probes; a latency failure does not necessarily mean the server ran out of RAM.
+
+For `changed conversion exceptions`, review the actual raw diff first. Only additions can be approved: in the engine home, create a root-only `config/reviewed-exceptions.json` mapping each source ID to `[serving_raw_sha256, reviewed_raw_sha256]` (two hex strings in that order). Verify both hashes independently. Do not edit serving files. This approval cannot authorize a different download, an exception removal, a turnover violation or a failed DNS gate. Remove the entry after confirmation.
+
 ## Exit code 75 (deferred)
 
 A task that needs the governor or the update lock exits 75 when it is deferred. The systemd units set `SuccessExitStatus=75`, so a deferred run is not a failure.
