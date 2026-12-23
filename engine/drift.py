@@ -41,6 +41,27 @@ def snapshot():
 def main(argv):
     mpath = os.path.join(idecfg.HOME, 'config', 'drift-manifest.json')
     cur = snapshot()
+    if '--confirmed-master' in argv:
+        # Never approve configuration changes as a side effect of a refresh.
+        if not os.path.exists(mpath):
+            return 3
+        with open(mpath) as f:
+            manifest = json.load(f)
+        key = os.path.join(idecfg.HOME, 'filters', 'serving', 'master.txt')
+        previous = os.path.join(idecfg.HOME, 'filters', 'previous', 'master.txt')
+        with open(os.path.join(os.path.dirname(key), 'PASS')) as f:
+            approved = f.read().strip()
+        old = manifest['files'].get(key)
+        manifest['files'][key] = approved
+        if cur.get(key) != approved or old != sha(previous) or manifest['files'] != cur:
+            print('unexpected drift: keeping the previous baseline')
+            return 3
+        manifest['master_confirmed_utc'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+        with open(mpath + '.tmp', 'w') as f:
+            json.dump(manifest, f, indent=1)
+        os.chmod(mpath + '.tmp', 0o600)
+        os.replace(mpath + '.tmp', mpath)
+        return 0
     if '--accept' in argv:
         os.makedirs(os.path.dirname(mpath), exist_ok=True)
         tmp = mpath + '.tmp'

@@ -102,7 +102,12 @@ def _omit_reviewed(path, hashes):
     return omitted
 
 
-def validate(path, ref, converted=False, base=None, private=None, reviewed_turnover=0):
+class Turnover(Rejected):
+    pass
+
+
+def validate(path, ref, converted=False, base=None, private=None, reviewed_turnover=0,
+             omissions=None, mirrored=False):
     size = path.stat().st_size
     if not size:
         raise Rejected('empty source')
@@ -130,6 +135,8 @@ def validate(path, ref, converted=False, base=None, private=None, reviewed_turno
         if type(reviewed_turnover) is not int or not 0 < reviewed_turnover <= 100000:
             raise ValueError('invalid reviewed turnover')
         limit = max(limit, reviewed_turnover)
+    if mirrored:
+        limit = min(100000, len(old) * 1.10)
     for rule in rules(path):
         if rule in old:
             old[rule] = True
@@ -137,17 +144,30 @@ def validate(path, ref, converted=False, base=None, private=None, reviewed_turno
             if (rule.startswith(('@@', '/')) or '$' in rule or '*' in rule
                     or (rule.startswith('||') and '.' not in rule)):
                 raise Rejected('manual review: new exception/regex/modifier/broad rule')
-            check_delta(rule, True, private)
+            try:
+                check_delta(rule, True, private)
+            except Rejected as exc:
+                # Omit a small number of new blocks, never exceptions, modifiers
+                # or removals. A malformed response still rejects the whole feed.
+                if omissions is None or (str(exc) not in ('private-review', 'shared suffix')
+                                         and not re.fullmatch(r'-[A-Za-z0-9.-]+\.[A-Za-z]{2,63}\^', rule)):
+                    raise
+                omissions.add(hashlib.sha256(rule.encode()).hexdigest())
+                if len(omissions) > min(32, max(1, len(old) // 1000)):
+                    raise Rejected('too many incompatible additions')
+                continue
             added.add(rule)
             if len(added) > limit:
-                raise Rejected('source turnover')
+                raise Turnover('source turnover')
     removed = len(old) - sum(old.values())
+    if mirrored and (removed > len(old) * .60 or not .85 * len(old) <= len(old) - removed + len(added) <= 1.15 * len(old)):
+        raise Rejected('mirror replacement too large')
     if removed == len(old) and (not added or reviewed_turnover):
         raise Rejected('no retained rules')
     if reviewed_turnover and removed + len(added) != reviewed_turnover:
         raise Rejected('reviewed turnover mismatch')
     if removed + len(added) > limit:
-        raise Rejected('source turnover: +%d -%d of %d' % (len(added), removed, len(old)))
+        raise Turnover('source turnover: +%d -%d of %d' % (len(added), removed, len(old)))
     for rule, kept in old.items():
         if not kept:
             if rule.startswith('@@'):
@@ -219,6 +239,8 @@ class Selection:
         self.manifest = {}
         self.snapshot = {}
         self.private = None
+        self.auto = os.environ.get('IDE_AUTO_RECOVERY') == '1' and not os.environ.get('IDE_REVIEW_DIR')
+        self.bulk = None
         omissions = Path('config/omitted-rules.json')
         self.omissions = json.loads(omissions.read_text()) if omissions.exists() else {}
         self.review = {}
@@ -253,6 +275,9 @@ class Selection:
             record['event'] = 'UNAVAILABLE'
         if not st.get('sha'):
             record['status'] = 'FAILED_NO_LAST_GOOD'
+        if self.auto and content and st.get('sha'):
+            # Retry content rejections on the next regular six-hour tick.
+            record['backoff_until'] = min(record['backoff_until'], now + 5 * 3600)
         self.selected[sid] = record
         self.changed.discard(sid)
         print('source', sid, record['status'], reason, flush=True)
@@ -261,6 +286,65 @@ class Selection:
         if not st.get('sha'):
             raise ValueError('FAILED_NO_LAST_GOOD: ' + sid + ': ' + reason)
         shutil.copyfile(self.live / rel, self.stage / rel)
+
+    def coordinate(self, sources, policy):
+        # Check direct and derived advertising inputs together. A retry of a
+        # converted list must not use yesterday's direct-list coverage index.
+        if not self.auto or not self.snapshot:
+            return set()
+        now = time.time()
+        group = {i for i in sources if policy[i].get('group') in
+                 ('ads-tracking', 'converted-ads-tracking', 'exceptions')}
+        for i in group:
+            st = self.state.get(i, {})
+            if st.get('backoff_until', 0) <= now and (
+                    st.get('fail_count') or now - st.get('checked', 0) >= policy[i]['hours'] * 3240):
+                return group
+        return set()
+
+    def _direct(self, sid, url, path, ref, base, review):
+        omitted = set() if self.auto and ref else None
+        try:
+            validate(path, ref, base=base, private=self.private, omissions=omitted,
+                     reviewed_turnover=review.get('turnover', 0) if review else 0)
+        except Turnover:
+            match = re.fullmatch(r'https://cdn\.jsdelivr\.net/gh/hagezi/dns-blocklists@latest/adblock/([a-z0-9.-]+\.txt)', url)
+            if not self.auto or not match or self.bulk or omitted or self.omissions.get(sid):
+                raise
+        else:
+            match = None
+        if match:
+            # Release the first validator's rule index before the second pass.
+            mirror = self.stage / 'mirror.tmp'
+            try:
+                fetch('https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/' + match[1],
+                      mirror, 16777216, {})
+                if checksum(mirror) != checksum(path):
+                    raise Rejected('turnover: official mirror mismatch')
+            finally:
+                if mirror.exists():
+                    mirror.unlink()
+            validate(path, ref, base=base, private=self.private, mirrored=True)
+            self.bulk = sid
+        if omitted:
+            _omit_reviewed(path, omitted)
+            print('source', sid, 'isolated new blocks:', len(omitted), flush=True)
+        return len(omitted) if omitted else 0
+
+    def isolate_bulk(self, sources):
+        if not self.bulk:
+            return
+        # One large verified rotation per publication. Do not advance validators
+        # or timestamps of the other candidates: they remain due next tick.
+        for sid in sorted(self.changed - {self.bulk}):
+            if sid not in self.snapshot:
+                continue
+            raw = sources[sid].get('convert') in ('plain', 'exceptions')
+            rel = Path('sources') / ('raw' if raw else '') / (sid + '.txt')
+            shutil.copyfile(self.live / rel, self.stage / rel)
+            self.selected[sid] = self.prior[sid]
+            self.changed.remove(sid)
+        print('isolated mirror-verified rotation:', self.bulk, flush=True)
 
     def select(self, sid, spec, hours):
         raw = spec.get('convert') in ('plain', 'exceptions')
@@ -283,6 +367,8 @@ class Selection:
                 raise ValueError('FAILED_NO_LAST_GOOD in backoff: ' + sid)
             st = st if st.get('status') == 'FAILED_NO_LAST_GOOD' else {}
             ref = None
+        if raw and accepted.get('retained_exceptions'):
+            st = dict(st, retained_exceptions=accepted['retained_exceptions'])
         self.prior[sid] = st
         now = time.time()
         failed = st.get('fail_count', 0)
@@ -301,6 +387,8 @@ class Selection:
         elif st.get('lm'):
             headers['If-Modified-Since'] = st['lm']
         sha = None
+        retained = accepted.get('retained_exceptions', [])
+        isolated = st.get('isolated_blocks', 0)
         try:
             limit = 33554432 if raw else 16777216
             if review:
@@ -313,6 +401,8 @@ class Selection:
                 head = {}  # Never reuse a validator for different bytes.
             else:
                 head = fetch(spec['url'], path, limit, headers)
+            if not raw and head is not None:
+                isolated = 0
             if head is None:
                 shutil.copyfile(ref, path)
                 sha = st['sha']
@@ -332,16 +422,24 @@ class Selection:
                             raise Rejected('empty exception source')
                         if ref:
                             previous = raw_exceptions(ref, self.pattern)
-                            if exceptions != previous:
+                            if self.auto and spec.get('convert') == 'plain':
+                                # These are exclusions from plain-host extraction,
+                                # never @@ rules added to the live allowlist.
+                                retained = sorted((previous | set(retained)) - exceptions)
+                                if len(previous ^ exceptions) > 10 or len(retained) > 100:
+                                    raise Rejected('conversion exception budget')
+                            elif exceptions != previous:
                                 approvals = Path('config/reviewed-exceptions.json')
                                 approved = json.loads(approvals.read_text()) if approvals.exists() else {}
                                 if not previous < exceptions or approved.get(sid) != [accepted['sha'], sha]:
                                     raise Rejected('manual review: changed conversion exceptions')
                     else:
                         local = self.agh / 'data/filters' / ('%s.txt' % spec['id'])
-                        validate(path, ref, base=ref or (local if local.exists() else None), private=self.private,
-                                 reviewed_turnover=review.get('turnover', 0) if review else 0)
-                    self.changed.add(sid)
+                        isolated = self._direct(sid, spec['url'], path, ref, ref or (local if local.exists() else None), review)
+                        if isolated:
+                            sha = checksum(path)
+                    if sha != st.get('sha'):
+                        self.changed.add(sid)
         except (Rejected, UnicodeDecodeError, Unavailable) as exc:
             content = not isinstance(exc, Unavailable)
             if content and sha is None and str(exc) in ('unexpected HTML', 'incomplete response'):
@@ -352,6 +450,10 @@ class Selection:
                       status='RECOVERED' if failed else ('UPDATED' if sid in self.changed else 'UNCHANGED'))
         for key in ('last_error', 'event', 'review'):
             result.pop(key, None)
+        if raw:
+            result['retained_exceptions'] = retained
+        elif head is not None:
+            result['isolated_blocks'] = isolated
         if head is not None:
             result.update(etag=head.get('etag', ''), lm=head.get('last-modified', ''))
         if sid in self.changed:

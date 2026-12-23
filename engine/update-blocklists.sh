@@ -41,7 +41,9 @@ unshare -n sh -ec 'ip link set lo up; exec python3 scripts/gate.py "$1" "$1" dai
 scripts/healthcheck.sh
 awk '/MemAvailable:/ {exit ($2<320000)}' /proc/meminfo || exit 75
 [[ $# == 0 ]] || exit 0
-if cmp -s "$stage/master.txt" "$target"; then
+# Automatic recovery also commits a verified source-only revision. Otherwise
+# changes hidden by deduplication would be fetched and rejected forever.
+if [[ ${IDE_AUTO_RECOVERY:-0} != 1 ]] && cmp -s "$stage/master.txt" "$target"; then
  echo 'Rules unchanged after normalization'
  python3 scripts/source_guard.py unchanged "$stage"
  exit 0

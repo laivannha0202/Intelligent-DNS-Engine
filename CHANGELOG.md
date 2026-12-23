@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0-rc.10 - release candidate
+- Opt in to coordinated feed checks, automatic isolation of incompatible new blocks and bounded conversion-exclusion changes with `IDE_AUTO_RECOVERY=1`. Failed inputs keep serving verified data.
+- Verify large HaGeZi rotations against the official mirror and publish them separately. Keep Master limits and DNS gates in force. After native confirmation only the approved Master digest may advance.
+
 ## 1.0.0-rc.9 - release candidate
 - Recover reviewed feeds from local snapshots tied to the source URL and both SHA-256 digests. An explicitly reviewed direct-feed delta must match its exact count; automatic updates and the Master limits are unchanged.
 - Omit individually reviewed blocking rules by source and digest without exposing private query names. Track the omission file for configuration drift.

@@ -19,6 +19,9 @@ if (cd filters/pending && sha256sum --quiet -c SHA256SUMS) && cmp -s "$file" fil
    if [[ -s filters/serving/fetch-state.json ]]; then
     python3 scripts/source_guard.py confirmed filters/serving
    fi
+   if [[ ${IDE_AUTO_RECOVERY:-0} == 1 ]]; then
+    python3 scripts/drift.py --confirmed-master || echo 'WARNING: baseline unchanged; inspect ide drift' >&2
+   fi
    mapfile -t keep < <(ls -1dt filters/rev.* 2>/dev/null | head -7)
    for d in filters/rev.*; do case " ${keep[*]} " in *" $d "*) ;; *) [[ $d -ef filters/serving || $d -ef filters/previous || $d -ef filters/current ]] || rm -rf -- "$d";; esac; done
    echo 'Native refresh verified'; exit 0

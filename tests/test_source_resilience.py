@@ -99,13 +99,14 @@ class SourceResilience(unittest.TestCase):
             '%s  %s\n' % (sha(p.read_bytes()), p.relative_to(self.current).as_posix()) for p in paths
         ), encoding='utf-8')
 
-    def _run(self, responses, review=None):
+    def _run(self, responses, review=None, auto=False):
         import base64
         self.sequence += 1
         path = self.home / ('responses%d.json' % self.sequence)
         data = {}
         for sid, value in responses.items():
-            data[self.sources[sid]['url']] = ({'error': value[1]} if isinstance(value, tuple)
+            url = sid if sid.startswith('https://') else self.sources[sid]['url']
+            data[url] = ({'error': value[1]} if isinstance(value, tuple)
                 else {'body': base64.b64encode(value).decode('ascii')})
         path.write_text(json.dumps(data), encoding='utf-8')
         stage = self.home / ('stage%d' % self.sequence)
@@ -116,6 +117,7 @@ class SourceResilience(unittest.TestCase):
         env.pop('SRC_CFG', None)
         env.pop('POL_CFG', None)
         env.pop('IDE_REVIEW_DIR', None)
+        env['IDE_AUTO_RECOVERY'] = '1' if auto else '0'
         if review:
             (self.fake / 'manifest.json').write_text(json.dumps(review))
             env['IDE_REVIEW_DIR'] = str(self.fake)
@@ -232,6 +234,55 @@ class SourceResilience(unittest.TestCase):
         self._assert_output(stage, good, SECURITY)
         self.assertEqual((stage / 'sources/646.txt').read_bytes(), good)
 
+    def test_auto_isolates_only_new_problem_blocks(self):
+        log = self.home / 'agh/data/querylog.json'
+        log.parent.mkdir(parents=True)
+        log.write_text(json.dumps({'QH': 'signin.account.example', 'Result': {'IsFiltered': False}}) + '\n')
+        safe = GOOD + b'||real-ad.example.net^\n'
+        for conflict in (b'||account.example^', b'-inapps.tracker.test^', b'||github.io^'):
+            result, stage = self._run({'646': safe + conflict + b'\n', '651': SECURITY}, auto=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self._assert_output(stage, safe, SECURITY)
+            entry = json.loads((stage / 'fetch-state.json').read_text())['646']
+            self.assertEqual((entry['sha'], entry['isolated_blocks']), (sha(safe), 1))
+        for unsafe in (b'@@||account.example^\n', b'||important.example^$important\n',
+                       b'||account.example^\n||github.io^\n'):
+            result, stage = self._run({'646': safe + unsafe, '651': CHANGED_SECURITY}, auto=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self._assert_stale(stage, '646', safe + unsafe)
+            self._assert_output(stage, GOOD, CHANGED_SECURITY)
+
+    def test_auto_confirms_rotation_and_defers_other_changes(self):
+        self.sources['646']['url'] = 'https://cdn.jsdelivr.net/gh/hagezi/dns-blocklists@latest/adblock/gambling.mini.txt'
+        mirror = 'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/adblock/gambling.mini.txt'
+        self._install_revision()
+        rotated = rules('ads', 0, 200) + rules('rotated', 0, 200) + b'@@||allowed.example.net^\n'
+        result, stage = self._run({'646': rotated, '651': CHANGED_SECURITY, mirror: rotated}, auto=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self._assert_output(stage, rotated, SECURITY)
+        state = json.loads((stage / 'fetch-state.json').read_text())
+        self.assertEqual((state['651']['checked'], state['651']['sha']), (0, sha(SECURITY)))
+        for candidate, upstream in ((rotated, GOOD), (rotated, ('error', 'offline')),
+                                    (rules('poison'), rules('poison')),
+                                    (rotated.split(b'@@')[0], rotated.split(b'@@')[0])):
+            result, stage = self._run({'646': candidate, '651': CHANGED_SECURITY, mirror: upstream}, auto=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self._assert_stale(stage, '646')
+            self._assert_output(stage, GOOD, CHANGED_SECURITY)
+
+    def test_auto_coordinates_not_yet_due_ad_feed_with_retry(self):
+        import time
+        policy = {k: {'hours': 24, 'group': 'ads-tracking'} for k in self.sources}
+        (self.config / 'policy.json').write_text(json.dumps(policy))
+        path = self.config / 'fetch-state.json'
+        state = json.loads(path.read_text())
+        state['646'].update(checked=time.time(), fail_count=1)
+        state['651']['checked'] = time.time()
+        path.write_text(json.dumps(state))
+        result, stage = self._run({'646': GOOD, '651': CHANGED_SECURITY}, auto=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self._assert_output(stage, GOOD, CHANGED_SECURITY)
+
     def test_multiple_failures_and_valid_change(self):
         # A third source changes, forcing the stage to build rather than exit 3.
         self.sources['647'] = {'id': 3, 'name': 'Vietnam', 'url': 'https://c.example/list', 'enabled': True}
@@ -344,6 +395,20 @@ class SourceResilience(unittest.TestCase):
             self.assertEqual((stage / 'sources/raw/ep.txt').read_bytes(), raw)
             self._assert_output(stage, GOOD + self.good['ep'], CHANGED_SECURITY)
             self.assertNotIn('poison', (stage / 'CONVERT_EXCLUDED.csv').read_text())
+        # Removed exclusions stay protective; new ones can only suppress
+        # extracted blocks, never become @@ rules in the Master.
+        auto = raw.replace(b'@@||protected.example.net^\n', b'@@||conv001.example.net^\n')
+        result, stage = self._run({'646': GOOD, '651': CHANGED_SECURITY, 'ep': auto}, auto=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        state = json.loads((stage / 'fetch-state.json').read_text())['ep']
+        self.assertEqual(state['retained_exceptions'], ['protected.example.net'])
+        self.assertEqual(state['sha'], sha(auto))
+        self._assert_output(stage, GOOD + self.good['ep'].replace(b'||conv001.example.net^\n', b''), CHANGED_SECURITY)
+        flood = raw + b''.join(b'@@||conv%03d.example.net^\n' % i for i in range(11))
+        result, stage = self._run({'646': GOOD, '651': CHANGED_SECURITY, 'ep': flood}, auto=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((stage / 'sources/raw/ep.txt').read_bytes(), raw)
+        self._assert_output(stage, GOOD + self.good['ep'], CHANGED_SECURITY)
         reviewed = raw + b'@@||another.example.org^\n'
         approvals = self.config / 'reviewed-exceptions.json'
         approvals.write_text(json.dumps({'ep': [sha(raw), sha(reviewed)]}))

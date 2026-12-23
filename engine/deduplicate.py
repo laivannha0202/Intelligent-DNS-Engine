@@ -20,8 +20,10 @@ if download:
  policy=json.load(open(os.environ.get('POL_CFG','config/policy.json')))
  sf=Path('config/fetch-state.json');state=json.loads(sf.read_text()) if sf.exists() else {}
  selection=source_guard.Selection(dest,state,EXC,idecfg.AGH)
+ together=selection.coordinate(sources,policy)
  for i in ids+aux:
-  selection.select(i,sources[i],policy[i]['hours'])
+  selection.select(i,sources[i],0 if i in together else policy[i]['hours'])
+ selection.isolate_bulk(sources)
  new_state=selection.selected
  cbp=Path('config/custom-block.txt')
  new_state['cb']={'sha':source_guard.checksum(cbp) if cbp.exists() else ''}
@@ -62,6 +64,7 @@ def convert():
  top=set(l.split(',')[1] for l in open('config/top20k.txt').read().split() if ',' in l)
  exc=set()
  for i in conv+aux:
+  if download:exc.update(new_state[i].get('retained_exceptions',()))
   for l in (src/'raw'/(i+'.txt')).open(errors='replace'):
    if l[:2]=='@@':
     m=EXC.match(l.strip().lower())

@@ -71,7 +71,16 @@ sleep 4
 
 python3 "$S/drift.py" >/dev/null 2>&1; [[ $? == 3 ]] && ok "drift: no manifest is reported" || bad "drift none"
 python3 "$S/drift.py" --accept >/dev/null; python3 "$S/drift.py" >/dev/null && ok "drift: accepted state is clean" || bad "drift clean"
+mkdir "$H/filters/rev.BBBBBBBB"
+printf '||c.example^\\n' > "$H/filters/rev.BBBBBBBB/master.txt"
+ln -sfn rev.BBBBBBBB "$H/filters/serving"
+echo wrong > "$H/filters/serving/PASS"
+python3 "$S/drift.py" --confirmed-master >/dev/null; [[ $? == 3 ]] && ok 'drift: refuses wrong Master digest' || bad 'drift digest'
+sha256sum "$H/filters/serving/master.txt" | cut -d' ' -f1 > "$H/filters/serving/PASS"
+python3 "$S/drift.py" --confirmed-master && python3 "$S/drift.py" >/dev/null && ok 'drift: confirmed Master advances alone' || bad 'drift promotion'
+ln -sfn rev.BBBBBBBB "$H/filters/previous"
 echo '{"x":1}' > "$H/config/policy.json"; python3 "$S/drift.py" >"$T/o"; [[ $? == 3 ]] && grep -q 'CHANGED.*policy.json' "$T/o" && ok "drift: change detected, not reverted" || bad "drift change"
 
+python3 "$S/drift.py" --confirmed-master >/dev/null; [[ $? == 3 ]] && ok 'drift: never approves changed policy' || bad 'drift policy'
 printf 'IDE_NEXTDNS_ID=\n' > "$T/c.conf"; relay_out=$(IDE_CONF=$T/c.conf python3 "$S/relay-health.py" 2>&1); [[ $relay_out == *'not configured'* ]] && ok "relay module is a no-op when unconfigured" || bad "relay noop"
 [[ $fail == 0 ]] && echo 'ALL SANDBOX TESTS PASSED' || { echo 'SANDBOX TESTS FAILED'; exit 1; }

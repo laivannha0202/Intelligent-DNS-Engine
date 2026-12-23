@@ -22,6 +22,15 @@ This document states the lifecycle as the code implements it. Where a state name
 
 Every source URL must be `https://`. `tools/validate_config.py` enforces this, and checks that ids are unique and that `sources.json` and `policy.json` agree.
 
+### Optional unattended recovery
+
+Set `IDE_AUTO_RECOVERY=1` in `/etc/ide/ide.conf` to enable these rules on scheduled updates. Leave it unset for the strict policy above. No new timer is needed.
+
+- Check ad feeds together when one is due. Retry rejected content at the next six-hour run. Network failures retain exponential backoff.
+- Isolate up to 32 new conflicting blocks per direct feed (at most one per 1,000 existing rules, minimum one). Direct exceptions and complex changes still fail closed. For plain conversion only, allow up to ten changed exclusion hosts per revision; retain removed protections (up to 100). No allow rules are generated.
+- For a large HaGeZi rotation, require matching CDN and official GitHub bytes, at least 40% of old rules retained, size within 15% by rule count and at most 100,000 changed rules or 110% of the original count, whichever is smaller. Defer unrelated changes. Never skip the final publication or DNS gates.
+- A failed check keeps the last verified data. Persistent upstream problems can still leave a feed stale. After native acceptance, only the Master digest can advance, and only if all other tracked files still match.
+
 ## Lifecycle as implemented
 
 ```text
@@ -183,6 +192,7 @@ Tài liệu này mô tả vòng đời theo đúng những gì mã thực hiện
 - `config/fetch-state.json` tách `sha`, `etag`, `lm`, `last_ok`, `last_update` của bản tốt khỏi `rejected_sha`, `last_rejected`, `last_error`, `fail_count`, `backoff_until`. Khi có `CONTENT_REJECTED` và `NEEDS_REVIEW`, đối chiếu SHA với commit upstream. Không tự nới ngưỡng turnover hoặc tự duyệt ngoại lệ.
 - Sau lỗi, `backoff_until` là 1 giờ × 2^n, tối đa 24 giờ. Nguồn đang backoff và còn bản phục vụ sẽ không được tải trước thời điểm đó. Nguồn mới mà lỗi sẽ làm dừng lần chạy. Trạng thái luôn được lưu, kể cả khi không có gì thay đổi.
 - Phiên bản trạng thái nguồn là 2, nên lần cập nhật đầu tiên sau khi nâng cấp sẽ dựng lại Master một lần qua các cổng thông thường.
+- Bật `IDE_AUTO_RECOVERY=1` trong `/etc/ide/ide.conf` để kiểm tra cùng lúc các nguồn quảng cáo liên quan và thử lại nội dung bị từ chối ở kỳ kế tiếp. Hệ thống tách quy tắc chặn mới có xung đột, giữ ngoại lệ bảo vệ cũ khi chuyển đổi và không thêm quy tắc cho phép vào Master. Thay đổi lớn của HaGeZi phải khớp bản GitHub chính thức và qua kiểm tra riêng. Nguồn không đạt vẫn dùng bản tốt gần nhất. Tắt bằng cách xóa tùy chọn này.
 
 - id số (ví dụ `646`, `673`) là mục từ HostlistsRegistry hoặc HaGeZi; id chuỗi (`ep`, `ag2`) là danh sách upstream trực tiếp.
 - `config/policy.json` có `hours` (tuổi tối thiểu trước khi tải lại) và `group` cho mỗi id.
