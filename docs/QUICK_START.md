@@ -9,10 +9,10 @@ Requirements: Linux with systemd, root access, a fixed public IP (example `203.0
 Clone the public tag without a token:
 
 ```bash
-git clone --branch v1.0.0-rc.9 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+git clone --branch v1.0.0-rc.10 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
 cd Intelligent-DNS-Engine
-git describe --tags --exact-match        # v1.0.0-rc.9
-cat VERSION                              # 1.0.0-rc.9
+git describe --tags --exact-match        # v1.0.0-rc.10
+cat VERSION                              # 1.0.0-rc.10
 ```
 
 Do not pipe a remote script into a shell. Read `installer/install.sh` before you run it.
@@ -72,10 +72,10 @@ Yêu cầu: Linux có systemd, quyền root, địa chỉ IP công cộng cố �
 Tải mã công khai theo thẻ, không cần token:
 
 ```bash
-git clone --branch v1.0.0-rc.9 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+git clone --branch v1.0.0-rc.10 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
 cd Intelligent-DNS-Engine
-git describe --tags --exact-match        # v1.0.0-rc.9
-cat VERSION                              # 1.0.0-rc.9
+git describe --tags --exact-match        # v1.0.0-rc.10
+cat VERSION                              # 1.0.0-rc.10
 ```
 
 Không đưa script từ xa vào shell. Đọc `installer/install.sh` trước khi chạy.

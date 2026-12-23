@@ -19,7 +19,7 @@ Do not run `curl ... | bash`. Install from a tagged release, verify the checksum
 | Ubuntu 20.04 | warns (allowed, not recommended for new public hosts) |
 | OS not in the tested list | warns |
 
-Tested: Ubuntu 20.04, 22.04, 24.04. Debian is not tested. The integration test passed 85/85 on Ubuntu 20.04.5, 22.04.5 and 24.04.5 under WSL2 with systemd (x86_64); ARM64 is emulated only (see [Status](../README.md#15-testing-and-validation)).
+Tested: Ubuntu 20.04, 22.04, 24.04. Debian is not tested. The integration test passed 85/85 on Ubuntu 20.04.5, 22.04.5 and 24.04.5 under WSL2 with systemd (x86_64); ARM64 is emulated only (see [Status](TESTING_GUIDE.md#status-of-tests-and-checks)).
 
 Port 53 detection ignores this installation's own AdGuard Home listener, so re-running or repairing an install is not blocked by it.
 
@@ -40,10 +40,10 @@ Pick a tag from the repository's releases (for example `v1.0.0-rc.2`). Releases 
 Clone the public tag over HTTPS without a token:
 
 ```bash
-git clone --branch v1.0.0-rc.9 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+git clone --branch v1.0.0-rc.10 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
 cd Intelligent-DNS-Engine
-git describe --tags --exact-match        # v1.0.0-rc.9
-cat VERSION                              # 1.0.0-rc.9
+git describe --tags --exact-match        # v1.0.0-rc.10
+cat VERSION                              # 1.0.0-rc.10
 ```
 
 Copy the verified tree to the server (`YOUR_HOST` is your server):
@@ -369,7 +369,7 @@ Không chạy `curl ... | bash`. Cài từ bản phát hành có tag, kiểm tra
 | Ubuntu 20.04 | cảnh báo (cho phép, không khuyến nghị cho máy mới hướng Internet) |
 | Hệ điều hành không nằm trong danh sách đã kiểm thử | cảnh báo |
 
-Đã kiểm thử: Ubuntu 20.04, 22.04, 24.04. Chưa kiểm thử Debian. Integration test đạt 85/85 trên Ubuntu 20.04.5, 22.04.5 và 24.04.5 dưới WSL2 có systemd (x86_64); ARM64 chỉ giả lập (xem [Trạng thái](../README.vi.md#15-kiểm-thử-và-xác-thực)).
+Đã kiểm thử: Ubuntu 20.04, 22.04, 24.04. Chưa kiểm thử Debian. Integration test đạt 85/85 trên Ubuntu 20.04.5, 22.04.5 và 24.04.5 dưới WSL2 có systemd (x86_64); ARM64 chỉ giả lập (xem [Trạng thái](TESTING_GUIDE.md#trạng-thái-kiểm-thử)).
 
 Kiểm tra cổng 53 bỏ qua listener AdGuard Home của chính bản cài đặt này, nên chạy lại hoặc sửa chữa cài đặt không bị nó chặn.
 
@@ -390,10 +390,10 @@ Chọn một tag từ mục releases của kho mã (ví dụ `v1.0.0-rc.2`). B�
 Tải mã công khai theo thẻ qua HTTPS, không cần token:
 
 ```bash
-git clone --branch v1.0.0-rc.9 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
+git clone --branch v1.0.0-rc.10 --depth 1 https://github.com/laivannha0202/Intelligent-DNS-Engine.git
 cd Intelligent-DNS-Engine
-git describe --tags --exact-match        # v1.0.0-rc.9
-cat VERSION                              # 1.0.0-rc.9
+git describe --tags --exact-match        # v1.0.0-rc.10
+cat VERSION                              # 1.0.0-rc.10
 ```
 
 Sao chép cây đã xác minh lên máy chủ (`YOUR_HOST` là máy chủ của bạn):
