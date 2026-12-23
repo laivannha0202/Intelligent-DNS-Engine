@@ -36,14 +36,11 @@ function Invoke-Step([string]$Name, [scriptblock]$Block, [string]$SkipReason = '
 $sc = $null
 foreach ($c in @((Get-Command shellcheck -ErrorAction SilentlyContinue), (Get-ChildItem "$env:APPDATA\Python\*\Scripts\shellcheck.exe" -ErrorAction SilentlyContinue | Select-Object -First 1))) { if ($c) { $sc = if ($c.Source) { $c.Source } else { $c.FullName }; break } }
 $gl = Get-Command gitleaks -ErrorAction SilentlyContinue
-$al = Get-Command actionlint -ErrorAction SilentlyContinue
 $pyexe = $py.Source
 Invoke-Step 'py-compile'        { & $pyexe -m compileall -q engine installer tools tests performance }
 Invoke-Step 'unit-tests'        { & $pyexe -m unittest discover -s tests -v }
 Invoke-Step 'config-validation' { & $pyexe tools\validate_config.py }
 Invoke-Step 'license-check'     { & $pyexe tools\license_check.py }
-Invoke-Step 'yaml-validation'   { & $pyexe -c "import glob,yaml;[yaml.safe_load(open(f,encoding='utf-8')) for f in glob.glob('.github/workflows/*.yml')];print('ok')" }
-Invoke-Step 'actionlint'        { & $al.Source } $(if (-not $al) { 'actionlint not installed' } else { '' })
 Invoke-Step 'shellcheck'        { & $sc --severity=error (Get-ChildItem engine\*.sh, installer\*.sh, tests\*.sh, tools\*.sh | ForEach-Object { $_.FullName }) engine\ide } $(if (-not $sc) { 'shellcheck not installed' } else { '' })
 Invoke-Step 'secret-scan'       { & $pyexe tools\privacy_scan.py; if ($LASTEXITCODE -eq 0 -and $gl) { & $gl.Source detect --redact --no-banner } ; if ($LASTEXITCODE -eq 0 -and $env:IDE_PRIVATE_DENYLIST) { & $pyexe tools\denylist_scan.py --history } }
 if ($Wsl) {

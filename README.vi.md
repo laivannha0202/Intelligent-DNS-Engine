@@ -290,7 +290,7 @@ Xem các lệnh ở trên và [MIGRATION_GUIDE](docs/MIGRATION_GUIDE.md). Nâng 
 
 ## 15. Kiểm thử và xác thực
 
-Cổng chất lượng: **local CI** (`tools/local-ci.sh`, `tools/local-ci.ps1`) cùng với **kiểm thử tích hợp cài đặt thật** (`tools/integration-test.sh`). Không sử dụng GitHub Actions và các workflow của nó (`.github/workflows/`) là tệp tùy chọn chưa bao giờ chạy.
+Cổng chất lượng: **local CI** (`tools/local-ci.sh`, `tools/local-ci.ps1`) cùng với **kiểm thử tích hợp cài đặt thật** (`tools/integration-test.sh`). Không sử dụng GitHub Actions.
 
 | Kiểm tra | Kết quả |
 |---|---|

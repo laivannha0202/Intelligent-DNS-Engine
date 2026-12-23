@@ -2,7 +2,7 @@
 
 This guide lists how to run the checks, what the local CI runs, and exactly what has and has not been tested. Check the status table before relying on any result.
 
-GitHub Actions is not used. The workflows in `.github/workflows/` are optional and have never run, so no check result in this project comes from GitHub. Local CI is the primary gate.
+GitHub Actions is not used. Local CI is the gate.
 
 ## Local CI (primary)
 
@@ -29,8 +29,7 @@ Steps, in order:
 | `py-compile` | `compileall` for `engine`, `installer`, `tools`, `tests`, `performance` |
 | `unit-tests` | 41 `unittest` tests |
 | `config-validation` | `tools/validate_config.py` |
-| `yaml-validation` | YAML parsing of configuration and workflow files |
-| `actionlint` | Workflow linting; skipped if `actionlint` is not installed |
+| `json-validation` | JSON parsing of configuration and profile files |
 | `shell-syntax` | `bash -n` on every shell script |
 | `shellcheck` | shellcheck on the scripts; skipped if shellcheck is not installed |
 | `sandbox-behaviour` | `tests/sandbox.sh`, 23 behavioural checks (Linux) |
@@ -104,16 +103,6 @@ tools/verify-release.sh [dist] [--rebuild]
 
 A GitHub Release, if created, is uploaded by hand (web UI or API) from these files.
 
-## Optional GitHub Actions workflows
-
-The following workflows exist but are not used and are not a release condition:
-
-- `ci.yml`: Python, shell, secrets and installer jobs.
-- `integration.yml`: manual fresh-install test on a GitHub-hosted runner.
-- `release.yml`: tag-triggered build.
-
-They have never run. The account reported `startup_failure` for them; the cause was not investigated. Do not describe any of these checks as passed.
-
 ## Installer checks that are safe to run
 
 These start no services:
@@ -157,7 +146,6 @@ sudo bash installer/install.sh -y --destdir /tmp/ide-stage --no-agh-install --sk
 | Real production host: `upgrade.sh`, `uninstall.sh`, `migrate.sh --apply` | **Not tested** | - |
 | DoQ | **Not tested** (the benchmark measures it only if `aioquic` is present; not measured) | - |
 | `cdn-bench.ps1` with PowerShell 7 | **Not tested** | - |
-| GitHub Actions workflows | **Never run** (`startup_failure`, not investigated); optional, not a gate | - |
 
 Do not describe the project as tested beyond this table.
 
@@ -193,7 +181,7 @@ Clean up with `rm -rf "$SANDBOX"` once the test is done.
 
 Hướng dẫn này liệt kê cách chạy các kiểm tra, local CI chạy gì, và chính xác những gì đã hoặc chưa được kiểm thử. Đọc bảng trạng thái trước khi tin vào bất kỳ kết quả nào.
 
-Không dùng GitHub Actions. Các workflow trong `.github/workflows/` là tùy chọn, chưa từng chạy, nên không có kết quả kiểm tra nào của dự án đến từ GitHub. Local CI là cổng kiểm tra chính.
+Không dùng GitHub Actions. Local CI là cổng kiểm tra.
 
 ## Local CI (chính)
 
@@ -220,8 +208,7 @@ Các bước, theo thứ tự:
 | `py-compile` | `compileall` cho `engine`, `installer`, `tools`, `tests`, `performance` |
 | `unit-tests` | 41 test `unittest` |
 | `config-validation` | `tools/validate_config.py` |
-| `yaml-validation` | Phân tích YAML của file cấu hình và workflow |
-| `actionlint` | Lint workflow; bỏ qua nếu chưa cài `actionlint` |
+| `json-validation` | Phân tích JSON của file cấu hình và profile |
 | `shell-syntax` | `bash -n` trên mọi script shell |
 | `shellcheck` | shellcheck trên các script; bỏ qua nếu chưa cài shellcheck |
 | `sandbox-behaviour` | `tests/sandbox.sh`, 23 kiểm tra hành vi (Linux) |
@@ -296,16 +283,6 @@ tools/verify-release.sh [dist] [--rebuild]
 
 Nếu tạo GitHub Release, file được tải lên thủ công (giao diện web hoặc API) từ các file này.
 
-## Workflow GitHub Actions (tùy chọn)
-
-Các workflow sau tồn tại nhưng không được dùng và không phải điều kiện phát hành:
-
-- `ci.yml`: các job Python, shell, bí mật và trình cài đặt.
-- `integration.yml`: test cài mới thủ công trên runner do GitHub cung cấp.
-- `release.yml`: build khi đẩy tag.
-
-Chúng chưa từng chạy. Tài khoản báo `startup_failure`; nguyên nhân chưa được điều tra. Không mô tả bất kỳ kiểm tra nào trong số này là đã đạt.
-
 ## Kiểm tra trình cài đặt an toàn để chạy
 
 Các lệnh này không khởi động dịch vụ:
@@ -349,7 +326,6 @@ sudo bash installer/install.sh -y --destdir /tmp/ide-stage --no-agh-install --sk
 | Máy production thật: `upgrade.sh`, `uninstall.sh`, `migrate.sh --apply` | **Chưa kiểm thử** | - |
 | DoQ | **Chưa kiểm thử** (benchmark chỉ đo khi có `aioquic`; chưa đo) | - |
 | `cdn-bench.ps1` với PowerShell 7 | **Chưa kiểm thử** | - |
-| Workflow GitHub Actions | **Chưa từng chạy** (`startup_failure`, chưa điều tra); tùy chọn, không phải cổng kiểm tra | - |
 
 Không mô tả dự án là đã kiểm thử vượt quá bảng này.
 

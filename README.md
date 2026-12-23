@@ -290,7 +290,7 @@ See the commands above and [MIGRATION_GUIDE](docs/MIGRATION_GUIDE.md). Upgrades 
 
 ## 15. Testing and validation
 
-Quality gate: **local CI** (`tools/local-ci.sh`, `tools/local-ci.ps1`) plus a **real-install integration test** (`tools/integration-test.sh`). GitHub Actions is not used and its workflows (`.github/workflows/`) are optional files that have never run.
+Quality gate: **local CI** (`tools/local-ci.sh`, `tools/local-ci.ps1`) plus a **real-install integration test** (`tools/integration-test.sh`). GitHub Actions is not used.
 
 | Check | Result |
 |---|---|

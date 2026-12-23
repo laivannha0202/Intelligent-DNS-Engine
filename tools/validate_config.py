@@ -58,8 +58,6 @@ with tempfile.TemporaryDirectory() as d:
                         '--password-hash', 'x', '--listen-ip', '203.0.113.5'], capture_output=True, text=True)
     if r.returncode == 0:
         errors.append('render_config must refuse a public listen IP without --allow-client')
-for w in (root / '.github/workflows').glob('*.yml'):
-    yaml.safe_load(w.read_text())
 print('validate_config: %d error(s)' % len(errors))
 for e in errors:
     print(' -', e)

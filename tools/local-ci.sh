@@ -1,5 +1,5 @@
 #!/bin/bash
-# Local CI: runs every check the (optional) GitHub workflows run, plus Linux behaviour tests, on this machine. Zero cost, no network service needed
+# Local CI: the project's static checks plus Linux behaviour tests, on this machine. Zero cost, no network service needed
 # except the data downloads of tests/installer_test.sh.
 #   tools/local-ci.sh [--strict] [--skip-network] [--only STEP[,STEP]] [--log-dir DIR]
 # Result: LOCAL CI PASS (no step failed; with --strict also no step skipped) or LOCAL CI FAIL. Exit code 0/1.
@@ -20,7 +20,6 @@ ver() { "$@" 2>&1 | head -1; }
  echo "- bash: ${BASH_VERSION}; python: $(ver "$PY" --version); PyYAML: $("$PY" -c 'import yaml;print(yaml.__version__)' 2>/dev/null || echo missing)"
  echo "- shellcheck: $(command -v shellcheck >/dev/null && shellcheck --version | sed -n 2p || echo 'not installed')"
  echo "- gitleaks: $(command -v gitleaks >/dev/null && gitleaks version || echo 'not installed')"
- echo "- actionlint: $(command -v actionlint >/dev/null && actionlint -version | head -1 || echo 'not installed')"
  echo "- cpus: $(nproc 2>/dev/null || echo ?); mem: $(awk '/MemTotal/{printf "%d MiB",$2/1024}' /proc/meminfo 2>/dev/null)"
 } > "$logdir/SUMMARY.head"
 is_linux=0; [[ $(uname -s) == Linux ]] && is_linux=1
@@ -41,11 +40,11 @@ step() { # name, requires (any|linux|net|tool:NAME), command...
   if (( rc == 0 )); then echo "PASS  $name (${dt}s)"; pass=$((pass+1)); printf '%s\tPASS\t0\t%d\t\n' "$name" "$dt" >> "$logdir/results.tsv"
   else echo "FAIL  $name (exit $rc, ${dt}s) -> $logdir/$name.log"; failn=$((failn+1)); printf '%s\tFAIL\t%d\t%d\t\n' "$name" "$rc" "$dt" >> "$logdir/results.tsv"; fi
 }
-yaml_check() { "$PY" - <<'PYEOF'
-import glob,sys,yaml
+json_check() { "$PY" - <<'PYEOF'
+import glob,json
 n=0
-for f in glob.glob('.github/workflows/*.yml')+glob.glob('profiles/*.json')+glob.glob('config/*.json'):
-    (yaml.safe_load if f.endswith('.yml') else __import__('json').load)(open(f,encoding='utf-8')); n+=1
+for f in glob.glob('profiles/*.json')+glob.glob('config/*.json'):
+    json.load(open(f,encoding='utf-8')); n+=1
 print('parsed',n,'files')
 PYEOF
 }
@@ -60,8 +59,7 @@ release_run() { [[ -d dist ]] && bash tools/verify-release.sh dist; }
 step py-compile any "$PY" -m compileall -q engine installer tools tests performance
 step unit-tests any "$PY" -m unittest discover -s tests -v
 step config-validation any "$PY" tools/validate_config.py
-step yaml-validation any yaml_check
-step actionlint tool:actionlint actionlint
+step json-validation any json_check
 step shell-syntax any shell_syntax
 step shellcheck tool:shellcheck shellcheck_run
 step sandbox-behaviour linux bash tests/sandbox.sh

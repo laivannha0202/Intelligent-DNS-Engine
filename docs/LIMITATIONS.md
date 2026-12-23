@@ -63,7 +63,6 @@ These items have no test result in the project records:
 | `uninstall.sh` on a production host | Not tested on a production host. Integration test passed under WSL2 |
 | `migrate.sh --apply` on a production host | Not run. Integration test passed on a Phase-5-style fixture under WSL2 |
 | `cdn-bench.ps1` with PowerShell 7 | Not tested |
-| GitHub Actions workflows | **Never run** (account-level `startup_failure`, not investigated). Optional; not a release condition. Local CI is the gate |
 | Publish, confirm and rollback steps of the update pipeline with the parameterised scripts | Published in the scheduled Phase 5 update at 05:31 UTC; the native refresh was confirmed without restart. The rollback path is covered by the integration test only. Production code is still unchanged Phase 5 |
 | Balanced and performance profiles | Values defined; no separate measurements |
 | DNSSEC validation logic inside dnsproxy | Unverified in research |
@@ -153,7 +152,6 @@ IDE hoạt động ở tầng DNS. Nó trả lời hoặc từ chối tên miề
 - `uninstall.sh` trên máy production: chưa kiểm thử trên máy production. Integration test đã đạt dưới WSL2.
 - `migrate.sh --apply` trên máy production: chưa chạy. Integration test đã đạt trên fixture kiểu Phase 5 dưới WSL2.
 - `cdn-bench.ps1` với PowerShell 7: chưa kiểm thử.
-- Workflow GitHub Actions: **chưa từng chạy** (tài khoản báo `startup_failure`, chưa điều tra). Tùy chọn; không phải điều kiện phát hành. Local CI là cổng kiểm tra.
 - Các bước publish, confirm và rollback của pipeline với script tham số hóa: bản cập nhật Phase 5 theo lịch lúc 05:31 UTC đã publish; làm mới native được xác nhận mà không khởi động lại. Đường rollback chỉ được kiểm tra trong integration test. Mã production vẫn là Phase 5 không đổi.
 - Profile balanced và performance: đã định nghĩa giá trị, chưa đo riêng.
 - Logic xác thực DNSSEC bên trong dnsproxy: chưa xác minh trong nghiên cứu.
